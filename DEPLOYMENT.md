@@ -1,12 +1,12 @@
 ﻿# Deployment Guide: oenexa-explorer
 
-## GitOps Architecture
-All deployments to Staging and Production are managed declaratively by **ArgoCD**.
-- **Staging Application:** \oenexa-staging-oenexa-explorer\
-- **Production Application:** \oenexa-prod-oenexa-explorer\
+## Decoupled Three-Tier Production Architecture
+`oenexa-explorer` runs as an isolated stateless SPA container (`nginx:1.27-alpine`) behind the edge reverse proxy (`oenexa-caddy`) and never binds port `80` or `8545` directly on the public VPS interface:
+- **Edge Gateway (`oenexa-caddy`):** Terminates public HTTP/HTTPS, enforces security headers, blocks `/metrics*` and `/actuator/*` (`403`), proxies `POST /`, `/rpc*`, `/api/*`, `/healthz`, `/livez`, and `/readyz` to `oenexa-node:8545`, and routes frontend browser requests to `oenexa-explorer:80`.
+- **Frontend SPA (`oenexa-explorer`):** Built via multi-stage Docker (`node:24-alpine` -> `nginx:1.27-alpine`), internal bridge `oenexa-net` only, same-origin `/rpc` calls.
+- **Backend Node (`oenexa-node`):** Sovereign L1 daemon on `oenexa-net` with P2P (`8765`) public and RPC/metrics (`8545`, `9090`) bound strictly to loopback/internal Docker DNS.
 
 ## Continuous Delivery Process
-1. PR merged to \main\ triggers CI pipeline (lint, test, security scan, docker build).
-2. Signed container image pushed to internal container registry with Cosign.
-3. ArgoCD detects updated tag in Git and reconciles cluster state.
-4. Health checks verified before traffic shift.
+1. Push/PR to `main` triggers `.github/workflows/ci-pipeline.yml` (`npm ci && npm test && npm run build`).
+2. Push to `main` triggers `.github/workflows/ci-cd.yml`: runs `quality-gates`, builds and pushes `ghcr.io/oenexa/oenexa-explorer:latest` + immutable `sha-*` tags, and deploys via SSH when `vars.ENABLE_VPS_DEPLOY == 'true'` (`docker compose pull oenexa-explorer && docker compose up -d --no-deps oenexa-explorer`).
+3. Rolling UI updates leave `oenexa-node` and live blockchain sync uninterrupted.

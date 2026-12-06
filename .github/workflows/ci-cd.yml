@@ -65,35 +65,45 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_VPS_DEPLOY == 'true'
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1.2.5
+      - name: Deploy OENEXA Explorer via SSH (when enabled)
         env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_ACTOR: ${{ github.actor }}
+          SERVER_HOST: ${{ vars.VPS_HOST }}
+          SERVER_USER: ${{ vars.VPS_USER }}
           SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
-        if: env.SSH_KEY != ''
-        with:
-          host: ${{ secrets.SERVER_HOST || '62.210.92.60' }}
-          username: ${{ secrets.SERVER_USER || 'ubuntu' }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: 22
-          timeout: 60s
-          command_timeout: 10m
-          script: |
-            set -e
-            echo "Deploying OENEXA Explorer on VPS (62.210.92.60)..."
-            if [ -d "/opt/oenexa/src/oenexa-explorer" ]; then
-              cd /opt/oenexa/src/oenexa-explorer
-              git fetch origin main
-              git reset --hard origin/main
-            fi
+        run: |
+          set -euo pipefail
+          test -n "${SERVER_HOST}"
+          test -n "${SERVER_USER}"
+          test -n "${SSH_KEY}"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${SSH_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          cleanup() {
+            ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "${SERVER_USER}@${SERVER_HOST}" \
+              'docker logout ghcr.io >/dev/null 2>&1 || true' || true
+            rm -f ~/.ssh/deploy_key
+          }
+          trap cleanup EXIT
+
+          printf '%s\n' "${GHCR_TOKEN}" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+            "${SERVER_USER}@${SERVER_HOST}" "docker login ghcr.io -u '${GHCR_ACTOR}' --password-stdin"
+
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "${SERVER_USER}@${SERVER_HOST}" '
+            set -euo pipefail
             cd /opt/oenexa
-            docker compose build oenexa-explorer
+            if [ -d src/oenexa-explorer/.git ]; then
+              git -C src/oenexa-explorer fetch origin main
+              git -C src/oenexa-explorer reset --hard origin/main
+            fi
+            docker compose pull oenexa-explorer
             docker compose up -d --no-deps oenexa-explorer
             docker compose ps oenexa-explorer
-
-      - name: Report missing SSH secret
-        env:
-          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
-        if: env.SSH_KEY == ''
-        run: echo "::warning::SERVER_SSH_KEY secret is not configured in this repository. Skipping automatic SSH deployment to VPS."
+          '

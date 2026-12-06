@@ -12,37 +12,38 @@ import { MatrixBackground } from './components/MatrixBackground'
 import { ONXCClient } from './services/rpcClient'
 import './App.css'
 
+const rpcEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {}
+
+export function resolveInitialRpcEndpoint(): string {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('onxc_rpc_endpoint')
+    if (saved) {
+      const s = saved.trim().toLowerCase()
+      const isStaticWeb = (s.includes(':8080') || s.includes(':5173') || s.includes(':3000')) && !s.includes('/rpc')
+      if (!isStaticWeb && (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/'))) {
+        return saved.trim()
+      }
+      localStorage.removeItem('onxc_rpc_endpoint')
+    }
+
+    if (rpcEnv.VITE_RPC_URL && rpcEnv.VITE_RPC_URL.trim() !== '') {
+      return rpcEnv.VITE_RPC_URL.trim()
+    }
+
+    if (window.location.port === '8545') {
+      return window.location.origin
+    }
+
+    // Behind reverse proxies (Caddy/Nginx on 80/443/8080/3001) or Vite dev proxy (5173), route via /rpc
+    return '/rpc'
+  }
+  return rpcEnv.VITE_RPC_URL?.trim() || 'http://localhost:8545'
+}
+
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard')
 
-  // Detect node origin: check stored endpoint, check if served directly on port 8545, or fallback to /rpc reverse proxy
-  const initialEndpoint = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('onxc_rpc_endpoint')
-      // If stored endpoint was mistakenly set to web static asset root without /rpc, discard it
-      if (saved) {
-        const s = saved.trim().toLowerCase()
-        const isStaticWeb = (s.includes(':8080') || s.includes(':5173') || s.includes(':3000')) && !s.includes('/rpc')
-        if (!isStaticWeb && (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/'))) {
-          return saved.trim()
-        }
-        localStorage.removeItem('onxc_rpc_endpoint')
-      }
-
-      if (window.location.port === '8545') {
-        return window.location.origin
-      }
-      // On containerized Nginx (port 8080) or Vite dev (port 5173), reverse proxy via /rpc
-      if (window.location.port === '8080' || window.location.port === '5173') {
-        return '/rpc'
-      }
-
-      const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:'
-      const hostname = window.location.hostname || 'localhost'
-      return `${protocol}//${hostname}:8545`
-    }
-    return 'http://localhost:8545'
-  }, [])
+  const initialEndpoint = useMemo(() => resolveInitialRpcEndpoint(), [])
 
   const [endpoint, setEndpoint] = useState<string>(initialEndpoint)
   const client = useMemo(() => new ONXCClient(endpoint), [endpoint])
