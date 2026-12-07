@@ -8,5 +8,5 @@
 
 ## Continuous Delivery Process
 1. Push/PR to `main` triggers `.github/workflows/ci-pipeline.yml` (`npm ci && npm test && npm run build`).
-2. Push to `main` triggers `.github/workflows/ci-cd.yml`: runs `quality-gates`, builds and pushes `ghcr.io/oenexa/oenexa-explorer:latest` + immutable `sha-*` tags, and deploys via SSH when `vars.ENABLE_VPS_DEPLOY == 'true'` (`docker compose pull oenexa-explorer && docker compose up -d --no-deps oenexa-explorer`).
+2. Push to `main` triggers `.github/workflows/ci-cd.yml`: runs `quality-gates`, builds and pushes `ghcr.io/oenexa/oenexa-explorer:latest` + immutable `sha-*` tags, and deploys via SSH into its isolated `/opt/oenexa/services/oenexa-explorer` Compose project when `vars.ENABLE_VPS_DEPLOY == 'true'` (`docker compose pull oenexa-explorer && docker compose up -d oenexa-explorer`).
 3. Rolling UI updates leave `oenexa-node` and live blockchain sync uninterrupted.

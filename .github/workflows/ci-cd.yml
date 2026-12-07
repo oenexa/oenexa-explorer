@@ -98,12 +98,12 @@ jobs:
 
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "${SERVER_USER}@${SERVER_HOST}" '
             set -euo pipefail
-            cd /opt/oenexa
-            if [ -d src/oenexa-explorer/.git ]; then
-              git -C src/oenexa-explorer fetch origin main
-              git -C src/oenexa-explorer reset --hard origin/main
+            cd /opt/oenexa/services/oenexa-explorer
+            if [ -d src/.git ]; then
+              git -C src fetch origin main
+              git -C src reset --hard origin/main
             fi
             docker compose pull oenexa-explorer
-            docker compose up -d --no-deps oenexa-explorer
+            docker compose up -d oenexa-explorer
             docker compose ps oenexa-explorer
           '

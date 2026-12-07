@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-08
+### Changed
+- Pointed `.github/workflows/ci-cd.yml` deploy target to the isolated `/opt/oenexa/services/oenexa-explorer` Compose stack and updated `DEPLOYMENT.md`.
+
 ## [1.2.0] - 2026-12-08
 ### Changed & Improved
 - Removed `OenexaEcosystemBar` (`OENEXA ECOSYSTEM` external portal links and `SSO · id.oenexa.com`) from `src/App.tsx`.
