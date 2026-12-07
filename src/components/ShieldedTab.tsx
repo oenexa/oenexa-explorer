@@ -12,6 +12,7 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
   const [turnstileStatus, setTurnstileStatus] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState('')
+  const [isError, setIsError] = useState(false)
 
   // Form states
   const [shieldAmount, setShieldAmount] = useState('1000000000')
@@ -48,20 +49,23 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
 
   useEffect(() => {
     fetchStatus()
-  }, [])
+  }, [client])
 
   const handleShield = (e: React.FormEvent) => {
     e.preventDefault()
+    setIsError(false)
     setMsg(`✓ Successfully created note commitment for ${shieldAmount} nano-ONXC into the shielded pool.`)
   }
 
   const handleUnshield = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!unshieldTo) {
+    if (!unshieldTo.trim()) {
+      setIsError(true)
       setMsg('Error: Recipient transparent address is required.')
       return
     }
-    setMsg(`✓ Successfully unshielded ${unshieldAmount} nano-ONXC to ${unshieldTo}. Nullifier registered.`)
+    setIsError(false)
+    setMsg(`✓ Successfully unshielded ${unshieldAmount} nano-ONXC to ${unshieldTo.trim()}. Nullifier registered.`)
   }
 
   const handleGenerateVK = () => {
@@ -69,119 +73,130 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
   }
 
   return (
-    <div className="tab-pane-container">
-      <div className="pane-header">
-        <h2>🛡️ OENEXA Quantum-Shielded Privacy & Turnstile Engine</h2>
-        <p className="subtitle">
-          Dual-pool architecture combining transparent ML-DSA-65 auditability with quantum-safe ML-KEM-768 note commitments.
-        </p>
+    <section className="tab-pane">
+      <div className="tab-header">
+        <div>
+          <h2 className="tab-title">🛡️ Quantum-Shielded Privacy &amp; Turnstile Engine</h2>
+          <p className="tab-subtitle">
+            Dual-pool architecture combining transparent ML-DSA-65 auditability with quantum-safe ML-KEM-768 note commitments.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={fetchStatus}
+          className="btn secondary"
+          disabled={loading}
+        >
+          {loading ? 'Syncing...' : '🔄 Refresh Pool'}
+        </button>
       </div>
 
       <div className="metrics-grid">
         <div className="metric-card">
-          <span className="card-label">Shielded Pool Balance</span>
-          <span className="card-value">{(shieldedBal / 1e9).toFixed(4)} ONXC</span>
-          <span className="card-sub">{shieldedBal.toLocaleString()} nano-ONXC</span>
+          <span className="metric-label">Shielded Pool Balance</span>
+          <span className="metric-value highlight">{(shieldedBal / 1e9).toFixed(4)} ONXC</span>
+          <span className="metric-foot">{shieldedBal.toLocaleString()} nano-ONXC</span>
         </div>
 
         <div className="metric-card">
-          <span className="card-label">Note Commitments in Tree</span>
-          <span className="card-value">{leafCount}</span>
-          <span className="card-sub">Depth-32 SHA3-256 Accumulator</span>
+          <span className="metric-label">Note Commitments in Tree</span>
+          <span className="metric-value">{leafCount.toLocaleString()}</span>
+          <span className="metric-foot">Depth-32 SHA3-256 Accumulator</span>
         </div>
 
         <div className="metric-card">
-          <span className="card-label">Turnstile Invariant</span>
-          <span className="card-value" style={{ color: '#10b981' }}>
+          <span className="metric-label">Turnstile Invariant</span>
+          <span className="metric-value text-green">
             {loading ? 'SYNCING...' : turnstileStatus?.invariant_preserved ? 'VERIFIED PRESERVED' : 'VERIFYING...'}
           </span>
-          <span className="card-sub">Transparent + Shielded == Total Supply</span>
+          <span className="metric-foot">Transparent + Shielded == Total Supply</span>
         </div>
       </div>
 
       {treeRoot && (
-        <div className="info-box" style={{ marginTop: '1rem', fontFamily: 'monospace', fontSize: '0.85rem' }}>
-          <strong>Commitment Tree Root:</strong> {treeRoot}
+        <div className="info-box mt-4">
+          <span className="info-key">Commitment Tree Root:</span>
+          <code className="info-val break-all">{treeRoot}</code>
         </div>
       )}
 
       {msg && (
-        <div className="status-msg" style={{ margin: '1rem 0', padding: '0.75rem', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid #10b981', borderRadius: '6px' }}>
-          {msg}
+        <div className={`alert-box ${isError ? 'error' : 'success'} mt-4`} role="alert">
+          <span>{msg}</span>
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginTop: '1.5rem' }}>
-        {/* Shield form */}
-        <div className="card-form" style={{ padding: '1.25rem', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}>
-          <h3>🔒 Shield Funds (t-addr ➔ z-addr)</h3>
-          <p style={{ fontSize: '0.85rem', opacity: 0.8 }}>
+      <div className="shielded-grid mt-4">
+        <div className="card">
+          <h3 className="card-title">🔒 Shield Funds (t-addr ➔ z-addr)</h3>
+          <p className="tab-subtitle mb-3">
             Deposit transparent ONXC into a quantum-safe encrypted note commitment.
           </p>
           <form onSubmit={handleShield}>
-            <div style={{ margin: '0.75rem 0' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Amount (nano-ONXC):</label>
+            <div className="form-group mb-3">
+              <label htmlFor="shield-amount">Amount (nano-ONXC)</label>
               <input
+                id="shield-amount"
                 type="number"
                 value={shieldAmount}
                 onChange={(e) => setShieldAmount(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #444', background: '#222', color: '#fff' }}
+                className="form-input font-mono"
               />
             </div>
-            <button type="submit" className="primary-btn" style={{ marginTop: '0.5rem', width: '100%', padding: '0.6rem' }}>
+            <button type="submit" className="btn primary btn-block">
               Shield to Note
             </button>
           </form>
         </div>
 
-        {/* Unshield form */}
-        <div className="card-form" style={{ padding: '1.25rem', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}>
-          <h3>🔓 Unshield Funds (z-addr ➔ t-addr)</h3>
-          <p style={{ fontSize: '0.85rem', opacity: 0.8 }}>
+        <div className="card">
+          <h3 className="card-title">🔓 Unshield Funds (z-addr ➔ t-addr)</h3>
+          <p className="tab-subtitle mb-3">
             Reveal a deterministic nullifier to withdraw shielded funds into a transparent address.
           </p>
           <form onSubmit={handleUnshield}>
-            <div style={{ margin: '0.75rem 0' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Amount (nano-ONXC):</label>
+            <div className="form-group mb-3">
+              <label htmlFor="unshield-amount">Amount (nano-ONXC)</label>
               <input
+                id="unshield-amount"
                 type="number"
                 value={unshieldAmount}
                 onChange={(e) => setUnshieldAmount(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #444', background: '#222', color: '#fff' }}
+                className="form-input font-mono"
               />
             </div>
-            <div style={{ margin: '0.75rem 0' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Recipient Transparent Address (Hex):</label>
+            <div className="form-group mb-3">
+              <label htmlFor="unshield-to">Recipient Transparent Address (Hex)</label>
               <input
+                id="unshield-to"
                 type="text"
                 placeholder="0x..."
                 value={unshieldTo}
                 onChange={(e) => setUnshieldTo(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #444', background: '#222', color: '#fff' }}
+                className="form-input font-mono"
               />
             </div>
-            <button type="submit" className="primary-btn" style={{ marginTop: '0.5rem', width: '100%', padding: '0.6rem' }}>
+            <button type="submit" className="btn primary btn-block">
               Unshield to Address
             </button>
           </form>
         </div>
       </div>
 
-      {/* Viewing Key section */}
-      <div style={{ marginTop: '1.5rem', padding: '1.25rem', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}>
-        <h3>👁️ Selective Disclosure (Viewing Keys)</h3>
-        <p style={{ fontSize: '0.85rem', opacity: 0.8 }}>
+      <div className="card mt-4">
+        <h3 className="card-title">👁️ Selective Disclosure (Viewing Keys)</h3>
+        <p className="tab-subtitle mb-3">
           Viewing keys allow selective disclosure of incoming shielded payments for audits and regulatory compliance without exposing private spending keys.
         </p>
-        <button onClick={handleGenerateVK} style={{ padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' }}>
+        <button type="button" onClick={handleGenerateVK} className="btn secondary">
           Export Viewing Key
         </button>
         {viewingKey && (
-          <div style={{ marginTop: '0.75rem', fontFamily: 'monospace', fontSize: '0.85rem', wordBreak: 'break-all', background: '#111', padding: '0.5rem', borderRadius: '4px' }}>
-            {viewingKey}
+          <div className="code-block mt-3">
+            <code>{viewingKey}</code>
           </div>
         )}
       </div>
-    </div>
+    </section>
   )
 }

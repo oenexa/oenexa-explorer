@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { Header } from './components/Header'
-import { OenexaEcosystemBar } from './components/OenexaEcosystemBar'
 import { Tabs, TabKey } from './components/Tabs'
 import { DashboardTab } from './components/DashboardTab'
 import { ExplorerTab } from './components/ExplorerTab'
@@ -10,6 +9,7 @@ import { RpcConsoleTab } from './components/RpcConsoleTab'
 import { ProofOfReservesTab } from './components/ProofOfReservesTab'
 import { MatrixBackground } from './components/MatrixBackground'
 import { ONXCClient } from './services/rpcClient'
+import type { ChainInfo } from './types/rpc'
 import './App.css'
 
 const rpcEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {}
@@ -57,10 +57,12 @@ export const App: React.FC = () => {
 
   const [connected, setConnected] = useState(false)
   const [height, setHeight] = useState(0)
+  const [chainInfo, setChainInfo] = useState<ChainInfo | null>(null)
 
   const checkLiveness = useCallback(async () => {
     try {
       const info = await client.getChainInfo()
+      setChainInfo(info)
       setConnected(true)
       setHeight(info.height)
     } catch {
@@ -79,11 +81,15 @@ export const App: React.FC = () => {
     localStorage.setItem('onxc_theme', 'dark')
   }, [])
 
+  const liveBaseFee = chainInfo?.baseFee ?? chainInfo?.base_fee ?? 7
+  const liveValidators = chainInfo?.validators ?? 1
+  const livePeers = chainInfo?.peer_count ?? 0
+  const tickerText = `[LIVE TELEMETRY] RPC: ${endpoint} (${connected ? 'ONLINE' : 'RECONNECTING'}) // BLOCK HEIGHT: #${height.toLocaleString('en-US')} // VALIDATORS: ${liveValidators} // PEERS: ${livePeers} // EIP-1559 BASE FEE: ${liveBaseFee} nano-ONXC // ML-DSA-65 + ML-KEM-768 MAINNET //`
+
   return (
     <div className="app-root theme-dark">
       <MatrixBackground />
       <div className="cyber-grid"></div>
-      <OenexaEcosystemBar activeProduct="chain" />
       <Header
         endpoint={endpoint}
         connected={connected}
@@ -93,8 +99,8 @@ export const App: React.FC = () => {
 
       <div className="cyber-ticker-container">
         <div className="cyber-ticker">
-          <span>[SYSTEM LOG] Node connected at {endpoint} // Block Height: {height} // MEMPOOL STATUS: OPTIMAL // ML-DSA-65 SIGNATURES VERIFIED // LAYER-2 ROLLUP: STANDBY // SYNC PROGRESS: 100% // PEER COUNT: 42 // EIP-1559 BASE FEE: 7 nano-ONXC //</span>
-          <span>[SYSTEM LOG] Node connected at {endpoint} // Block Height: {height} // MEMPOOL STATUS: OPTIMAL // ML-DSA-65 SIGNATURES VERIFIED // LAYER-2 ROLLUP: STANDBY // SYNC PROGRESS: 100% // PEER COUNT: 42 // EIP-1559 BASE FEE: 7 nano-ONXC //</span>
+          <span>{tickerText}</span>
+          <span aria-hidden="true">{tickerText}</span>
         </div>
       </div>
 
@@ -102,7 +108,14 @@ export const App: React.FC = () => {
         <Tabs activeTab={activeTab} onSelectTab={setActiveTab} />
 
         <main className="content-container">
-          {activeTab === 'dashboard' && <DashboardTab client={client} />}
+          {activeTab === 'dashboard' && (
+            <DashboardTab
+              client={client}
+              endpoint={endpoint}
+              connected={connected}
+              liveInfo={chainInfo}
+            />
+          )}
           {activeTab === 'explorer' && <ExplorerTab client={client} />}
           {activeTab === 'wallet' && <WalletTab client={client} />}
           {activeTab === 'shielded' && <ShieldedTab client={client} />}
@@ -113,7 +126,7 @@ export const App: React.FC = () => {
 
       <footer className="footer-container">
         <div className="footer-left">
-          <span>OENEXA (ONXC) Core v1.0.0</span>
+          <span>OENEXA (ONXC) Explorer v1.1.0</span>
           <span className="dot-sep">•</span>
           <span>NIST FIPS 204 (ML-DSA-65)</span>
           <span className="dot-sep">•</span>
@@ -122,7 +135,7 @@ export const App: React.FC = () => {
           <span>Dual-Pool Privacy</span>
         </div>
         <div className="footer-right">
-          <span>Turnstile Verified • EIP-1559 Elastic Fee</span>
+          <span>Mainnet L1 Explorer • EIP-1559 Elastic Fee</span>
         </div>
       </footer>
     </div>

@@ -71,7 +71,8 @@ export const MatrixBackground: React.FC = () => {
         width: '100vw',
         height: '100vh',
         zIndex: -3,
-        opacity: 0.4, // Keep it subtle so it doesn't distract from the UI
+        opacity: 0.18,
+        pointerEvents: 'none',
       }}
     />
   );

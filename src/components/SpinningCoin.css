@@ -1,16 +1,16 @@
 .coin-container {
   perspective: 1000px;
-  width: 80px;
-  height: 80px;
+  width: 56px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 15px;
+  flex-shrink: 0;
 }
 
 .coin-3d {
-  width: 60px;
-  height: 60px;
+  width: 46px;
+  height: 46px;
   position: relative;
   transform-style: preserve-3d;
   animation: spin 6s linear infinite;
@@ -52,7 +52,7 @@
 .coin-symbol {
   font-family: 'Rajdhani', sans-serif;
   font-weight: 700;
-  font-size: 24px;
+  font-size: 18px;
   color: #fff;
   text-shadow: 1px 1px 2px rgba(0,0,0,0.6);
   line-height: 1;
@@ -60,9 +60,9 @@
 
 .coin-text {
   font-family: 'Share Tech Mono', monospace;
-  font-size: 8px;
+  font-size: 7px;
   color: #fff;
-  opacity: 0.8;
+  opacity: 0.85;
   letter-spacing: 1px;
   margin-top: 2px;
 }

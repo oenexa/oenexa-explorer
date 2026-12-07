@@ -25,8 +25,10 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="header-container">
       <div className="brand-section">
-        <SpinningCoin />
-        <div>
+        <div className="header-coin-wrap">
+          <SpinningCoin />
+        </div>
+        <div className="brand-copy">
           <h1 className="brand-title">OENEXA (ONXC)</h1>
           <span className="brand-badge">NIST ML-DSA-65 • Dual-Pool Mainnet</span>
         </div>
@@ -35,7 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="status-section">
         <div className="metric-pill">
           <span className="pill-dot"></span>
-          <span>Block #{height}</span>
+          <span>Block #{height.toLocaleString('en-US')}</span>
         </div>
 
         <div className={`status-pill ${connected ? 'online' : 'offline'}`}>
@@ -52,11 +54,12 @@ export const Header: React.FC<HeaderProps> = ({
               className="endpoint-input"
               aria-label="RPC Endpoint"
             />
-            <button onClick={handleSaveEndpoint} className="btn-sm">Save</button>
-            <button onClick={() => setEditingUrl(false)} className="btn-sm secondary">Cancel</button>
+            <button type="button" onClick={handleSaveEndpoint} className="btn-sm primary">Save</button>
+            <button type="button" onClick={() => setEditingUrl(false)} className="btn-sm secondary">Cancel</button>
           </div>
         ) : (
           <button
+            type="button"
             onClick={() => {
               setTempUrl(endpoint)
               setEditingUrl(true)
@@ -67,7 +70,6 @@ export const Header: React.FC<HeaderProps> = ({
             {endpoint}
           </button>
         )}
-
       </div>
     </header>
   )

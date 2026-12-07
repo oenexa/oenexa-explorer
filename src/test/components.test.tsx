@@ -11,6 +11,7 @@ import { WalletTab } from '../components/WalletTab'
 
 
 import { RpcConsoleTab } from '../components/RpcConsoleTab'
+import { App } from '../App'
 import type { ONXCClient } from '../services/rpcClient'
 import type { ChainInfo, BlockInfo, FeeEstimate } from '../types/rpc'
 
@@ -181,5 +182,38 @@ describe('React Component Suite (TDD)', () => {
     })
   })
 
+  it('App shell renders clean enterprise UI without ecosystem link bar', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          chainId: '1',
+          height: 214590,
+          tipHash: '0xabc',
+          validators: 1,
+          peer_count: 0,
+          baseFee: 7,
+          gasLimit: 500000000,
+          gasTargetRatio: 0.5,
+        },
+      }),
+    } as Response)
+
+    try {
+      const { container } = render(<App />)
+      await waitFor(() => {
+        expect(screen.getByText(/Block #214,590/i)).toBeInTheDocument()
+      })
+      expect(screen.queryByTestId('oenexa-ecosystem-bar')).not.toBeInTheDocument()
+      expect(screen.queryByText(/OENEXA ECOSYSTEM/i)).not.toBeInTheDocument()
+      expect(container.querySelectorAll('a[href*="oenexa.com"]').length).toBe(0)
+      expect(screen.getByRole('tab', { name: /Dashboard/i })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: /Proof of Reserves/i })).toBeInTheDocument()
+    } finally {
+      fetchSpy.mockRestore()
+    }
+  })
 
 })

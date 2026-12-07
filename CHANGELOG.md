@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-08
+### Changed & Improved
+- Removed `OenexaEcosystemBar` (`OENEXA ECOSYSTEM` external portal links and `SSO · id.oenexa.com`) from `src/App.tsx`.
+- Unified Tailwind CSS v4 (`@import "tailwindcss";`) and complete enterprise obsidian styling in `src/App.css` across Header, Tabs, Dashboard, Explorer, Wallet, Shielded Privacy, RPC Console, and Proof of Reserves tabs.
+- Wired real-time `chainInfo` node metrics into the top telemetry ticker and `LiveTerminal`, removing static `PEER COUNT: 42` / `localhost:8545` strings.
+- Updated responsive mobile breakpoints and compact `SpinningCoin` header dimensions (`index.html`, `Header.tsx`, `ShieldedTab.tsx`).
+
 ## [1.1.0] - 2026-12-06
 ### Fixed & Upgraded
 - Fixed `resolveInitialRpcEndpoint()` in `src/App.tsx` to default to same-origin `/rpc` behind reverse proxies (`80`/`443`) while honoring valid `VITE_RPC_URL` and cleaning stale `:8080`/`:5173`/`:3000` localStorage endpoints.

@@ -3,16 +3,30 @@ import type { ONXCClient } from '../services/rpcClient'
 import type { ChainInfo } from '../types/rpc'
 
 import { LiveTerminal } from './LiveTerminal'
-import { SpinningCoin } from './SpinningCoin'
 
 export interface DashboardTabProps {
   client: ONXCClient
+  endpoint?: string
+  connected?: boolean
+  liveInfo?: ChainInfo | null
 }
 
-export const DashboardTab: React.FC<DashboardTabProps> = ({ client }) => {
-  const [chainInfo, setChainInfo] = useState<ChainInfo | null>(null)
-  const [loading, setLoading] = useState(true)
+export const DashboardTab: React.FC<DashboardTabProps> = ({
+  client,
+  endpoint,
+  connected,
+  liveInfo,
+}) => {
+  const [chainInfo, setChainInfo] = useState<ChainInfo | null>(liveInfo ?? null)
+  const [loading, setLoading] = useState(!liveInfo)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (liveInfo) {
+      setChainInfo(liveInfo)
+      setLoading(false)
+    }
+  }, [liveInfo])
 
   const fetchStatus = useCallback(async () => {
     setLoading(true)
@@ -33,13 +47,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({ client }) => {
 
   return (
     <section className="tab-pane">
-      <div className="tab-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-          <SpinningCoin />
-          <div>
-            <h2 className="tab-title">Live Network Dashboard</h2>
-            <p className="tab-subtitle">Real-time status of the quantum-resistant OENEXA consensus network</p>
-          </div>
+      <div className="tab-header">
+        <div>
+          <h2 className="tab-title">Live Network Dashboard</h2>
+          <p className="tab-subtitle">Real-time status of the quantum-resistant OENEXA consensus network</p>
         </div>
         <button
           onClick={fetchStatus}
@@ -138,7 +149,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({ client }) => {
               </div>
 
               <div className="terminal-panel">
-                <LiveTerminal />
+                <LiveTerminal
+                  endpoint={endpoint ?? client.getEndpoint()}
+                  connected={connected ?? !error}
+                  height={height}
+                  baseFee={baseFee}
+                  tipHash={tipHash}
+                  validators={validators}
+                  mempoolSize={mempoolSize}
+                />
               </div>
             </div>
           </>
