@@ -19,8 +19,14 @@ export function resolveInitialRpcEndpoint(): string {
     const saved = localStorage.getItem('onxc_rpc_endpoint')
     if (saved) {
       const s = saved.trim().toLowerCase()
+      const host = (window.location.hostname || '').toLowerCase()
+      const port = window.location.port || ''
+      const isRemoteHost = host !== '' && host !== 'localhost' && host !== '127.0.0.1'
+      const isProxiedPort = port !== '8545'
       const isStaticWeb = (s.includes(':8080') || s.includes(':5173') || s.includes(':3000')) && !s.includes('/rpc')
-      if (!isStaticWeb && (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/'))) {
+      const isStaleLocalOnRemote = isRemoteHost && (s.includes('://localhost') || s.includes('://127.0.0.1'))
+      const isUnreachableDirectRpc = isRemoteHost && isProxiedPort && s.includes(':8545')
+      if (!isStaticWeb && !isStaleLocalOnRemote && !isUnreachableDirectRpc && (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/'))) {
         return saved.trim()
       }
       localStorage.removeItem('onxc_rpc_endpoint')

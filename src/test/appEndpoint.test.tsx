@@ -46,4 +46,24 @@ describe('resolveInitialRpcEndpoint', () => {
     expect(resolveInitialRpcEndpoint()).toBe('/rpc')
     expect(localStorage.getItem('onxc_rpc_endpoint')).toBeNull()
   })
+
+  it('discards stale :8545 and localhost endpoints when opened remotely behind edge proxy', () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        protocol: 'http:',
+        hostname: '62.210.92.60',
+        port: '',
+        origin: 'http://62.210.92.60',
+      },
+    })
+
+    localStorage.setItem('onxc_rpc_endpoint', 'http://62.210.92.60:8545')
+    expect(resolveInitialRpcEndpoint()).toBe('/rpc')
+    expect(localStorage.getItem('onxc_rpc_endpoint')).toBeNull()
+
+    localStorage.setItem('onxc_rpc_endpoint', 'http://localhost:8545')
+    expect(resolveInitialRpcEndpoint()).toBe('/rpc')
+    expect(localStorage.getItem('onxc_rpc_endpoint')).toBeNull()
+  })
 })

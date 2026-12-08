@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] - 2026-12-08
+### Fixed
+- Automatically discard stale `:8545` and `localhost`/`127.0.0.1` `localStorage` RPC overrides in `resolveInitialRpcEndpoint()` when opened remotely behind an edge proxy, preventing failed browser fetches after migrating from direct RPC ports.
+
 ## [1.2.1] - 2026-12-08
 ### Changed
 - Pointed `.github/workflows/ci-cd.yml` deploy target to the isolated `/opt/oenexa/services/oenexa-explorer` Compose stack and updated `DEPLOYMENT.md`.
