@@ -1,5 +1,14 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
+import type { DelegationRecord, NormalizedFeeEstimate } from '../types/rpc'
+import {
+  formatHexOrByteArray,
+  formatNanoOnxc,
+  isHexAddress,
+  isValidSignedTxHex,
+  secureRandomHex,
+  shortenHex,
+} from '../utils/format'
 
 export interface WalletTabProps {
   client: ONXCClient
@@ -7,31 +16,51 @@ export interface WalletTabProps {
 
 export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
   const [address, setAddress] = useState('')
-  const [secretKey, setSecretKey] = useState('')
+  const [keyNotice, setKeyNotice] = useState('')
   const [publicKey, setPublicKey] = useState('')
   const [balance, setBalance] = useState<string | null>(null)
   const [nonce, setNonce] = useState<number | null>(null)
+  const [delegations, setDelegations] = useState<DelegationRecord[]>([])
   const [checking, setChecking] = useState(false)
-  const [recipient, setRecipient] = useState('')
-  const [amount, setAmount] = useState('')
+  const [rawTxHex, setRawTxHex] = useState('')
+  const [feeGuide, setFeeGuide] = useState<NormalizedFeeEstimate | null>(null)
   const [txResult, setTxResult] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [loadingValidator, setLoadingValidator] = useState(false)
 
+  // Read-only WASM contract call inspector (onxc_call)
+  const [callTo, setCallTo] = useState('')
+  const [callData, setCallData] = useState('')
+  const [callOutput, setCallOutput] = useState<string | null>(null)
+  const [calling, setCalling] = useState(false)
+
+  const loadFeeGuide = useCallback(async () => {
+    if (typeof client.getNormalizedFeeEstimate !== 'function') return
+    try {
+      const est = await client.getNormalizedFeeEstimate()
+      setFeeGuide(est)
+    } catch {
+      // Optional telemetry
+    }
+  }, [client])
+
+  useEffect(() => {
+    void loadFeeGuide()
+  }, [loadFeeGuide])
+
   const handleGenerateKeypair = () => {
-    // Generate simulated NIST FIPS 204 ML-DSA-65 address and keypair for client-side demo
-    // OENEXA native addresses are 32 bytes (64 hex characters) SHA-3-256 derived from ML-DSA-65 public key
-    const hex = Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('').toLowerCase()
+    // WebCrypto CSPRNG sample address preview only; real ML-DSA-65 keys require CLI/HSM keystore generation.
+    const hex = secureRandomHex(32)
     const derivedAddr = `0x${hex}`
-    const fakePk = `04${Array.from({ length: 120 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}... [1952 bytes ML-DSA-65 Public Key]`
-    const fakeSk = `sk_${Array.from({ length: 120 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}... [4032 bytes ML-DSA-65 Private Key]`
+    const samplePkHint = `${secureRandomHex(16)}... (Preview Only — generate real 1,952-byte ML-DSA-65 keys via oenexa-cli keygen)`
 
     setAddress(derivedAddr)
-    setPublicKey(fakePk)
-    setSecretKey(fakeSk)
+    setPublicKey(samplePkHint)
+    setKeyNotice('Read-only address format preview (non-custodial; browser never generates or stores production secret keys)')
     setBalance(null)
     setNonce(null)
+    setDelegations([])
     setError(null)
     setTxResult(null)
   }
@@ -43,40 +72,53 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const inspectAccountState = async (targetAddr: string) => {
+    const detail =
+      typeof client.getBalanceDetail === 'function'
+        ? await client.getBalanceDetail(targetAddr)
+        : { rawNanoOnxc: await client.getBalance(targetAddr), isExactNanoOnxc: false }
+
+    const formatted = formatNanoOnxc(detail.rawNanoOnxc, 4, !detail.isExactNanoOnxc)
+    setBalance(`${formatted} ONXC`)
+
+    const n = await client.getTransactionCount(targetAddr)
+    setNonce(n)
+
+    if (typeof client.getDelegations === 'function') {
+      try {
+        const dels = await client.getDelegations(targetAddr)
+        setDelegations(dels)
+      } catch {
+        setDelegations([])
+      }
+    }
+  }
+
   const handleLoadValidator = async () => {
     setLoadingValidator(true)
     setError(null)
     try {
       const info = await client.getChainInfo()
-      let valAddr = ''
-      if (info.validator_addr) {
-        valAddr = info.validator_addr
-      } else if (Array.isArray((info as any).validators) && (info as any).validators.length > 0) {
-        valAddr = (info as any).validators[0]
-      } else {
-        // Query block 1 to get proposer
-        const b = await client.getBlockByHeight(1).catch(() => null)
-        if (b && (b.proposer || b.validator_addr)) {
-          valAddr = b.proposer || b.validator_addr || ''
+      let valAddr = info.validator_addr || ''
+      if (!valAddr) {
+        const targetHeight = info.height > 0 ? info.height - 1 : 0
+        const blk = await client.getBlockByHeight(targetHeight).catch(() => null)
+        if (blk) {
+          valAddr = blk.validator_addr || blk.proposer || ''
         }
       }
 
-      if (valAddr) {
-        setAddress(valAddr)
-        setPublicKey('ML-DSA-65 Active Consensus Validator Key [NIST FIPS 204]')
-        setSecretKey('Protected in Validator Hardware Enclave / HSM')
-        // Automatically check balance
-        const balRaw = await client.getBalance(valAddr)
-        const nanoOnxc = BigInt(balRaw || '0')
-        const onxcVal = Number(nanoOnxc) / 1e9
-        setBalance(`${onxcVal.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })} ONXC`)
-        const n = await client.getTransactionCount(valAddr)
-        setNonce(n)
-      } else {
+      if (!valAddr) {
         setError('No active validator address returned from consensus engine')
+        return
       }
+
+      setAddress(valAddr)
+      setPublicKey('ML-DSA-65 Active Consensus Validator [NIST FIPS 204]')
+      setKeyNotice('Validator signing keys remain isolated inside node KMS / validator enclave')
+      await inspectAccountState(valAddr)
     } catch (err: any) {
-      setError(err.message || 'Failed to load validator address')
+      setError(err?.message || 'Failed to load validator address')
     } finally {
       setLoadingValidator(false)
     }
@@ -92,42 +134,55 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
     setChecking(true)
     setError(null)
     try {
-      const balRaw = await client.getBalance(trimmed)
-      const valStr = String(balRaw || '0')
-      let onxcVal: number
-      if (valStr.length > 17) {
-        // 18 decimals EVM format
-        onxcVal = Number(BigInt(valStr) / 100000000000000n) / 10000
-      } else {
-        // 9 decimals native nano-ONXC format
-        onxcVal = Number(BigInt(valStr)) / 1e9
-      }
-      setBalance(`${onxcVal.toFixed(4)} ONXC`)
-
-      const n = await client.getTransactionCount(trimmed)
-      setNonce(n)
+      await inspectAccountState(trimmed)
     } catch (err: any) {
-      setError(err.message || 'Failed to check balance')
+      setError(err?.message || 'Failed to check balance')
     } finally {
       setChecking(false)
     }
   }
 
-  const handleSendTx = async (e: React.FormEvent) => {
+  const handleBroadcastRawTx = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!recipient.trim() || !amount.trim()) {
-      setError('Recipient and Amount are required')
+    setError(null)
+    setTxResult(null)
+    const trimmed = rawTxHex.trim()
+    if (!isValidSignedTxHex(trimmed)) {
+      setError(
+        'Enter a valid signed gob-encoded raw transaction hex generated by `oenexa-node tx send` or `oenexa-cli transfer`.',
+      )
       return
     }
 
     try {
-      setError(null)
-      // Generate a 32-byte hash formatted transaction representation
-      const dummyRawHex = '0x' + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')
-      const txHash = await client.sendRawTransaction(dummyRawHex)
+      const txHash = await client.sendRawTransaction(trimmed)
       setTxResult(txHash)
+      setRawTxHex('')
     } catch (err: any) {
-      setError(err.message || 'Transaction submission failed')
+      setError(err?.message || 'Transaction broadcast failed')
+    }
+  }
+
+  const handleCallContract = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setCallOutput(null)
+    if (!isHexAddress(callTo)) {
+      setError('Contract address must be a 20-byte or 32-byte hex address')
+      return
+    }
+    setCalling(true)
+    try {
+      const res = await client.callContract({
+        from: isHexAddress(address) ? address.trim() : undefined,
+        to: callTo.trim(),
+        data: callData.trim() || undefined,
+      })
+      setCallOutput(res || '0x')
+    } catch (err: any) {
+      setError(err?.message || 'Contract call reverted')
+    } finally {
+      setCalling(false)
     }
   }
 
@@ -135,8 +190,10 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h2 className="tab-title">Quantum ML-DSA-65 Wallet</h2>
-          <p className="tab-subtitle">Post-quantum keypair generation, address inspection, and transfers</p>
+          <h2 className="tab-title">Quantum ML-DSA-65 Address &amp; Broadcast Inspector</h2>
+          <p className="tab-subtitle">
+            Non-custodial account inspection, delegation balance checks, read-only WASM `onxc_call`, and offline-signed transaction relay
+          </p>
         </div>
         <div className="btn-group">
           <button
@@ -147,7 +204,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
             🔑 Generate Post-Quantum Keypair
           </button>
           <button
-            onClick={handleLoadValidator}
+            onClick={() => void handleLoadValidator()}
             className="btn secondary"
             disabled={loadingValidator}
             aria-label="Load Genesis Validator"
@@ -160,7 +217,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
       <div className="card mt-4">
         <h3 className="card-title">Generated Post-Quantum Address</h3>
         <div className="form-group mb-3">
-          <label htmlFor="wallet-address-input">ONXC Address (32-byte 0x... or 20-byte legacy)</label>
+          <label htmlFor="wallet-address-input">ONXC Address (32-byte 0x... SHA3-256 or 20-byte legacy)</label>
           <div className="input-with-badge">
             <input
               id="wallet-address-input"
@@ -184,20 +241,20 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
 
         {publicKey && (
           <div className="info-row">
-            <span className="info-key">Public Key:</span>
+            <span className="info-key">Key Metadata:</span>
             <code className="info-val break-all">{publicKey}</code>
           </div>
         )}
-        {secretKey && (
+        {keyNotice && (
           <div className="info-row">
-            <span className="info-key">Private Key:</span>
-            <code className="info-val text-muted break-all">{secretKey}</code>
+            <span className="info-key">Custody Note:</span>
+            <code className="info-val text-muted break-all">{keyNotice}</code>
           </div>
         )}
 
         <div className="btn-group mt-3">
           <button
-            onClick={handleCheckBalance}
+            onClick={() => void handleCheckBalance()}
             className="btn secondary"
             disabled={checking || !address.trim()}
             aria-label="Check Balance"
@@ -213,53 +270,102 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
             {nonce !== null && <span className="text-muted ml-2"> (Confirmed Nonce: {nonce})</span>}
           </div>
         )}
+
+        {delegations.length > 0 && (
+          <div className="mt-3">
+            <h4 className="sub-title">Active Staking Delegations</h4>
+            <ul className="delegation-list">
+              {delegations.map((d, i) => (
+                <li key={`${formatHexOrByteArray(d.validator)}-${i}`}>
+                  <code>{shortenHex(d.validator, 12, 6)}</code> — {formatNanoOnxc(d.amount, 4)} ONXC staked
+                  (pending rewards: {formatNanoOnxc(d.pending_rewards, 4)} ONXC)
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
-      <div className="card mt-4">
-        <h3 className="card-title">Send Quantum ONXC Transaction</h3>
-        {error && (
-          <div className="alert-box error mb-3" role="alert">
-            <span>⚠️ {error}</span>
-          </div>
-        )}
-        {txResult && (
-          <div className="alert-box success mb-3" role="alert">
-            <span>✅ Transaction Broadcasted! Hash: <code>{txResult}</code></span>
-          </div>
-        )}
+      {error && (
+        <div className="alert-box error mt-4" role="alert">
+          <span>⚠️ {error}</span>
+        </div>
+      )}
+      {txResult && (
+        <div className="alert-box success mt-4" role="alert">
+          <span>✅ Transaction Broadcasted! Hash: <code>{txResult}</code></span>
+        </div>
+      )}
 
-        <form onSubmit={handleSendTx} className="form-grid">
-          <div className="form-group">
-            <label htmlFor="tx-recipient">Recipient ONXC Address</label>
-            <input
-              id="tx-recipient"
-              type="text"
-              value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
-              placeholder="0x..."
-              className="form-input font-mono"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="tx-amount">Amount (ONXC)</label>
-            <input
-              id="tx-amount"
-              type="number"
-              step="0.0001"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="1.0000"
-              className="form-input"
-            />
-          </div>
-
-          <div className="form-action">
-            <button type="submit" className="btn primary">
-              🚀 Sign & Broadcast Transaction
+      <div className="shielded-grid mt-4">
+        <div className="card">
+          <h3 className="card-title">📡 Relay Offline-Signed Transaction</h3>
+          <p className="tab-subtitle mb-3">
+            Sign transactions securely offline via <code>oenexa-cli transfer</code> or <code>oenexa-node tx send</code> and paste the ML-DSA-65 signed gob hex below.
+          </p>
+          {feeGuide && (
+            <p className="text-muted mb-3">
+              Recommended Transfer Cost — Low: {feeGuide.transferSlowNano ?? feeGuide.baseFee} | Standard:{' '}
+              {feeGuide.transferStandardNano ?? feeGuide.baseFee} | Fast:{' '}
+              {feeGuide.transferFastNano ?? feeGuide.baseFee} nano-ONXC
+            </p>
+          )}
+          <form onSubmit={(e) => void handleBroadcastRawTx(e)}>
+            <div className="form-group mb-3">
+              <label htmlFor="raw-tx-hex">Signed Raw Transaction Hex</label>
+              <textarea
+                id="raw-tx-hex"
+                rows={4}
+                value={rawTxHex}
+                onChange={(e) => setRawTxHex(e.target.value)}
+                placeholder="0x..."
+                className="form-input font-mono"
+              />
+            </div>
+            <button type="submit" className="btn primary btn-block">
+              🚀 Broadcast Signed Raw Transaction
             </button>
-          </div>
-        </form>
+          </form>
+        </div>
+
+        <div className="card">
+          <h3 className="card-title">⚙️ Read-Only WASM Contract Query (`onxc_call`)</h3>
+          <p className="tab-subtitle mb-3">
+            Simulate non-mutating smart contract execution against a snapshot of current chain state.
+          </p>
+          <form onSubmit={(e) => void handleCallContract(e)}>
+            <div className="form-group mb-3">
+              <label htmlFor="call-to">Contract Address (Hex)</label>
+              <input
+                id="call-to"
+                type="text"
+                value={callTo}
+                onChange={(e) => setCallTo(e.target.value)}
+                placeholder="0x..."
+                className="form-input font-mono"
+              />
+            </div>
+            <div className="form-group mb-3">
+              <label htmlFor="call-data">Calldata Payload (Hex, optional)</label>
+              <input
+                id="call-data"
+                type="text"
+                value={callData}
+                onChange={(e) => setCallData(e.target.value)}
+                placeholder="0x..."
+                className="form-input font-mono"
+              />
+            </div>
+            <button type="submit" className="btn secondary btn-block" disabled={calling}>
+              {calling ? 'Simulating...' : '🧪 Execute Read-Only Call'}
+            </button>
+          </form>
+          {callOutput !== null && (
+            <div className="code-block mt-3">
+              <code>Return Data: {callOutput}</code>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   )

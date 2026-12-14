@@ -1,36 +1,22 @@
 ﻿# Architecture Specification: oenexa-explorer
 
-> **Domain:** Blockchain/L1  
+> **Domain:** ONX Chain / Layer-1 Block Explorer  
 > **Status:** APPROVED & ACTIVE  
 > **Classification:** Enterprise Architecture Baseline  
 
 ## 1. Domain Purpose & Responsibilities
-Block explorer web application and indexing backend for querying transactions, blocks, and addresses on the OENEXA L1 network
+Stateless React 18 + Vite Single-Page Application and Nginx reverse-proxy container serving as the public block explorer, validator/staking telemetry view, Turnstile solvency monitor, and JSON-RPC 2.0 console for **ONX Chain (`oenexa-node`)**.
 
 ## 2. Architectural Boundaries & Invariants
-- **Single Responsibility:** oenexa-explorer manages exclusively its bounded context.
-- **Data Sovereignty:** Exclusively owns its datastore (db_oenexa_explorer). Zero cross-service database access.
-- **Inter-service Communication:** Strictly via REST/gRPC synchronous APIs or CloudEvents asynchronous message bus.
-- **Secret Management:** Dynamically fetched via Vault; zero static credentials.
+- **Strict Node Decoupling:** `oenexa-explorer` holds zero consensus state, zero private keys, and zero direct database access (`db` remains isolated inside `oenexa-node`).
+- **Same-Origin Proxy Routing:** Browser clients call relative `/rpc` and `/api/status` endpoints so node port `8545` never needs public exposure.
+- **Precision Accounting:** All ONXC values preserve integer `BigInt` precision (`1 ONXC = 10^9 nano-ONXC`).
+- **Fail-Closed Honesty:** Offline or failing RPC calls surface explicit errors rather than synthetic metrics or simulated transaction confirmations.
 
 ## 3. Component Architecture & Data Flow
-\\\mermaid
+```mermaid
 flowchart LR
-    Client["Client / API Gateway"] -->|"REST / gRPC"| Service["oenexa-explorer"]
-    Service -->|"Read/Write"| DB[("Private Datastore")]
-    Service -->|"CloudEvents"| Kafka["Kafka / NATS Event Bus"]
-\\\
-"@
-
-Write-IfMissing "ROADMAP.md" @"
-# Roadmap: oenexa-explorer
-
-## Q1 2026 - Q2 2026: Foundation & High Availability
-- [x] Initial service scaffolding and domain interface definition.
-- [x] GitOps pipeline integration via ArgoCD.
-- [x] Enterprise observability (Prometheus/Grafana) integration.
-
-## Q3 2026 - Q4 2026: Scale & Optimization
-- [ ] Automated chaos engineering resilience validation.
-- [ ] Post-quantum cryptography readiness audit.
-- [ ] Multi-region active-active read replica support.
+    Browser["Browser SPA (React 18)"] -->|"HTTPS GET / /rpc /api"| Edge["Edge Proxy (Caddy / TLS 1.3)"]
+    Edge -->|"Static SPA / CSP"| Nginx["oenexa-explorer (Nginx Alpine)"]
+    Nginx -->|"/rpc, /api/status, /livez, /readyz"| Node["oenexa-node (JSON-RPC 2.0 :8545)"]
+```

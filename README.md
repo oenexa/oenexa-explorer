@@ -1,124 +1,70 @@
-# OENEXA Frontend (`oenexa-frontend`) — Decoupled Web Portal & Explorer
+# OENEXA • ONX Chain Explorer (`oenexa-explorer`)
 
 [![React Version](https://img.shields.io/badge/React-18.3.1-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6.3-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Vite](https://img.shields.io/badge/Vite-6.0.7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](Dockerfile)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Decoupled web dashboard, block explorer, and quantum wallet application for the **OENEXA (ONXC)** Layer-1 post-quantum blockchain ecosystem.
+Decoupled Layer-1 block explorer, validator/staking monitor, Turnstile audit interface, and JSON-RPC 2.0 developer console for **ONX Chain (`ONXC`)** under the **OENEXA** ecosystem.
 
 ---
 
 ## Architecture Overview
 
-In accordance with Generation-6 blockchain design standards, the frontend is strictly decoupled from the core consensus daemon (`oenexa-node`). This guarantees:
-- **Zero Consensus Bloat**: No npm dependencies, web bundlers, or static HTML inside the consensus binary.
-- **Independent Release Velocity**: UI improvements, responsive styling, and feature updates ship without hardforks or node restarts.
-- **Unified Web3 Interface**: Connects via Web3 JSON-RPC 2.0 (port 8545) and REST node telemetry (`/api/status`).
+In accordance with ONX Chain separation of concerns, `oenexa-explorer` runs strictly decoupled from the sovereign Go node (`oenexa-node`):
+- **Zero Consensus Coupling:** Static React 18 + Vite assets served via `nginx:1.27-alpine` with zero Node runtime state or validator keys in the client bundle.
+- **Same-Origin Edge Proxy (`/rpc` & `/api/status`):** Defaults cleanly to `/rpc` behind reverse proxies (`Caddy` / `nginx.conf` / Vite dev proxy) so browsers never rely on direct `:8545` exposure.
+- **ONX Protocol Native Units:** Displays native `ONXC` with exact `BigInt` 9-decimal (`1 ONXC = 10^9 nano-ONXC`) accounting matching `oenexa-node`.
 
 ---
 
 ## Features
 
-- **Dashboard**: Live network telemetry, block height, peer count, TPS, and chain health indicators.
-- **Block Explorer**: Real-time block inspection, transactions, state roots, and validator proposal details.
-- **Post-Quantum Wallet**: NIST ML-DSA-65 address inspection, balances, and transfer broadcasting.
-- **Shielded Privacy Pool**: Private note management, viewing key export, and turnstile supply audits.
-- **OenexaSwap DEX**: Native AMM constant-product liquidity pools with 0.3% LP incentives.
-- **GreenDAO Governance**: Quadratic voting, 10M ONXC treasury allocations, and climate validator subsidies.
-- **CarbonX ESG Credits**: Verified carbon offset registry with retirement proofs.
-- **Oenexa Cortex**: Green Data Center AI Grid, CaaS GPU compute leasing, and tokenized Tier-4 infrastructure bonds.
-- **D-Commerce**: Zero-commission physical delivery escrow & merchant POS with 2FA cryptographic QR verification.
-- **RPC Console**: Interactive JSON-RPC 2.0 debugging terminal for developers.
+- **Dashboard (`DashboardTab.tsx`):** Live ONX Network height, active validators, total delegated ONXC, EIP-1559 base fee & transfer fee tiers (`onxc_feeEstimate`), tokenomics halving countdown (`onxc_getTokenomics`), shielded proof-system telemetry (`onxc_getQuantumSecurityReport`), clickable tip hash inspection, and live telemetry console.
+- **Block, Transaction & Account Explorer (`ExplorerTab.tsx`):** Search by block height, 32-byte block/transaction hash, or 20/32-byte address; inspect MPT `state_root`, `merkle_root`, burned fees, execution receipts (`onxc_getTransactionReceipt`), and account balances/nonces/delegations.
+- **Validators & Staking (`ValidatorsTab.tsx`):** Consensus posture, NIST Category-3 cryptographic parameters (`ML-DSA-65`, `ML-KEM-768`, `SHA3-256`, `AES-256-GCM`), APY yield curves (`onxc_getStakingInfo`), genesis reserves, and per-address delegation lookup (`onxc_getDelegations`).
+- **Quantum Wallet Inspector (`WalletTab.tsx`):** Non-custodial address preview, live balance/nonce/delegation checks, offline-signed raw transaction broadcasting (`onxc_sendRawTransaction`), and read-only WASM contract query simulation (`onxc_call`).
+- **Shielded Privacy (`ShieldedTab.tsx`):** Live Depth-32 SHA3-256 commitment accumulator stats, Turnstile supply invariant checks, Groth16 BN254 / fail-closed status (`onxc_getQuantumSecurityReport`), live Merkle note witness verification (`onxc_getShieldedWitness`), and offline-proved shielded tx relay.
+- **Proof of Reserves & Turnstile Solvency (`ProofOfReservesTab.tsx`):** Real-time transparent + shielded == total supply verification, genesis reserve breakdown (`5M` Treasury, `3M` Liquidity, `2M` Staking Bootstrap), and on-chain commitment witness self-audit.
+- **RPC Console (`RpcConsoleTab.tsx`):** Pre-filled JSON-RPC 2.0 method templates covering core, tokenomics, staking, shielded witness, and quantum security APIs.
 
 ---
 
-## Directory Structure & File Naming Conventions
+## Directory Structure
 
-This project strictly adheres to modern React 18 and TypeScript naming standards (distinct from the Go backend naming rules in `oenexa-node`):
-
-```
-oenexa-frontend/
-├── Dockerfile                  # Multi-stage container build (Node -> Nginx Alpine)
-├── package.json                # Dependencies, scripts, and package metadata
-├── tsconfig.json               # TypeScript compiler configuration
-├── vite.config.ts              # Vite bundler and test runner configuration
+```text
+oenexa-explorer/
+├── Dockerfile                  # Multi-stage container (node:24-alpine -> nginx:1.27-alpine)
+├── nginx.conf                  # Hardened SPA serving, CSP/security headers, /rpc & /api proxies
+├── vite.config.ts              # Vite bundler, dev /rpc & /api proxy, Vitest configuration
+├── api/v1/openapi.json         # OpenAPI 3.1 HTTP & proxy contract
 ├── src/
-│   ├── main.tsx                # Application bootstrap entrypoint
-│   ├── App.tsx                 # Root layout & state provider
-│   ├── App.css                 # Global modern theme styling (Dark/Light mode)
-│   ├── components/             # React UI components (PascalCase.tsx)
-│   │   ├── Header.tsx          # Network status, RPC selector, theme toggle
-│   │   ├── Tabs.tsx            # Main navigation switcher
-│   │   ├── DashboardTab.tsx    # Node metrics & real-time telemetry
-│   │   ├── ExplorerTab.tsx     # Block & transaction inspector
-│   │   ├── WalletTab.tsx       # Post-quantum key generation & transfer
-│   │   ├── ShieldedTab.tsx     # Dual-pool privacy note manager
-│   │   ├── DexTab.tsx          # OenexaSwap AMM liquidity pool
-│   │   ├── GreenDaoTab.tsx     # Climate governance & quadratic voting
-│   │   ├── CarbonXTab.tsx      # ESG carbon offset tokenization
-│   │   ├── CortexTab.tsx       # Green AI compute grid & CaaS leasing
-│   │   ├── DCommerceTab.tsx    # Zero-commission physical delivery escrow
-│   │   └── RpcConsoleTab.tsx   # JSON-RPC terminal & live testbed
-│   ├── services/               # API & RPC client services (camelCase.ts)
-│   │   └── rpcClient.ts        # Typed JSON-RPC 2.0 client
-│   ├── types/                  # TypeScript interface definitions (camelCase.ts)
-│   │   └── rpc.ts              # Blockchain & RPC data structures
-│   └── test/                   # Automated Vitest test suite (*.test.tsx / *.test.ts)
-│       ├── setup.ts            # Testing library matchers setup
-│       ├── components.test.tsx # Component rendering & user interaction tests
-│       └── rpcClient.test.ts   # RPC client network & serialization tests
+│   ├── App.tsx                 # Root layout, endpoint resolution, ErrorBoundary & telemetry polling
+│   ├── components/             # DashboardTab, ExplorerTab, ValidatorsTab, WalletTab, ShieldedTab, RpcConsoleTab, ProofOfReservesTab
+│   ├── services/rpcClient.ts   # Typed ONXCClient JSON-RPC 2.0 + REST client
+│   ├── types/rpc.ts            # ONX Protocol TypeScript interfaces
+│   ├── utils/format.ts         # BigInt nano-ONXC formatting, URL sanitization, hex validation
+│   └── test/                   # Vitest unit & component tests
 ```
-
-### Conventions Summary
-- **React Components**: `PascalCase.tsx` (e.g., `Header.tsx`, `CortexTab.tsx`).
-- **Services & Modules**: `camelCase.ts` (e.g., `rpcClient.ts`).
-- **Type Definitions**: `camelCase.ts` (e.g., `rpc.ts`).
-- **Tests**: `*.test.tsx` or `*.test.ts` placed under `src/test/`.
-- **CSS / Styles**: `kebab-case` for CSS class names with CSS variables for dynamic theming.
 
 ---
 
 ## Quickstart
 
-### 1. Local Development
 ```bash
 # Install dependencies
 npm install
 
-# Run dev server with hot reload (runs at http://localhost:5173)
+# Run development server (http://localhost:5173, proxies /rpc -> localhost:8545)
 npm run dev
-```
 
-### 2. Run Tests
-```bash
+# Run typecheck, unit tests, and production build
+npm run typecheck
 npm test
-```
-
-### 3. Production Build
-```bash
 npm run build
 ```
 
-### 4. Run with Docker
-```bash
-# Build the container
-docker build -t oenexa-frontend:latest .
+## Security & Endpoint Resolution
 
-# Run the container (maps to http://localhost:3000)
-docker run -d -p 3000:80 --name oenexa-frontend oenexa-frontend:latest
-```
-
----
-
-## Environment & Connection
-
-The frontend connects by default to `http://127.0.0.1:8545` for JSON-RPC 2.0 and `/api/status`. You can change the target RPC endpoint directly within the web UI header or pass standard environment variables.
-
----
-
-## License
-
-Licensed under the [MIT License](LICENSE).
+Behind reverse proxies (`80`/`443`/`3001`) or Vite dev server (`5173`), `resolveInitialRpcEndpoint()` defaults cleanly to same-origin `/rpc` and strips stale `:8545` / `localhost` browser overrides on remote hosts. Production deployments should always serve `oenexa-explorer` behind TLS 1.3 via the edge reverse proxy.

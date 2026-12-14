@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
+import type { QuantumSecurityReport, ShieldedWitnessResult, TurnstileStatus } from '../types/rpc'
+import { formatNanoOnxc, isValidSignedTxHex } from '../utils/format'
 
 export interface ShieldedTabProps {
   client: ONXCClient
@@ -9,81 +11,116 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
   const [shieldedBal, setShieldedBal] = useState<number>(0)
   const [leafCount, setLeafCount] = useState<number>(0)
   const [treeRoot, setTreeRoot] = useState<string>('')
-  const [turnstileStatus, setTurnstileStatus] = useState<any>(null)
+  const [turnstileStatus, setTurnstileStatus] = useState<TurnstileStatus | null>(null)
+  const [securityReport, setSecurityReport] = useState<QuantumSecurityReport | null>(null)
   const [loading, setLoading] = useState(false)
-  const [msg, setMsg] = useState('')
-  const [isError, setIsError] = useState(false)
+  const [poolError, setPoolError] = useState<string | null>(null)
 
-  // Form states
-  const [shieldAmount, setShieldAmount] = useState('1000000000')
-  const [unshieldAmount, setUnshieldAmount] = useState('1000000000')
-  const [unshieldTo, setUnshieldTo] = useState('')
-  const [viewingKey, setViewingKey] = useState('')
+  // Live onxc_getShieldedWitness inspector state
+  const [witnessQuery, setWitnessQuery] = useState('0')
+  const [witnessResult, setWitnessResult] = useState<ShieldedWitnessResult | null>(null)
+  const [witnessError, setWitnessError] = useState<string | null>(null)
+  const [verifyingWitness, setVerifyingWitness] = useState(false)
 
-  const fetchStatus = async () => {
+  // Signed shielded raw transaction broadcast state
+  const [rawShieldedHex, setRawShieldedHex] = useState('')
+  const [broadcastHash, setBroadcastHash] = useState<string | null>(null)
+  const [broadcastError, setBroadcastError] = useState<string | null>(null)
+  const [broadcasting, setBroadcasting] = useState(false)
+
+  const fetchStatus = useCallback(async () => {
     setLoading(true)
+    setPoolError(null)
     try {
-      const s = await client.getShieldedBalance()
+      const [s, t] = await Promise.all([
+        client.getShieldedBalance(),
+        client.getTurnstileStatus(),
+      ])
       setShieldedBal(s.shielded_balance_nano_onxc || 0)
       setLeafCount(s.tree_leaf_count || 0)
       setTreeRoot(s.tree_root || '')
-
-      const t = await client.getTurnstileStatus()
       setTurnstileStatus(t)
-    } catch (e: any) {
-      // Fallback for mock/offline testing
-      setShieldedBal(5000000000)
-      setLeafCount(12)
-      setTreeRoot('0x7f8a9b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8')
-      setTurnstileStatus({
-        transparent_supply_nano_onxc: 95000000000,
-        shielded_supply_nano_onxc: 5000000000,
-        total_supply_nano_onxc: 100000000000,
-        invariant_preserved: true,
-        status: 'SECURE',
-      })
+
+      if (typeof client.getQuantumSecurityReport === 'function') {
+        try {
+          const report = await client.getQuantumSecurityReport()
+          setSecurityReport(report)
+        } catch {
+          // Optional endpoint on older nodes
+        }
+      }
+    } catch (err: any) {
+      setTurnstileStatus(null)
+      setPoolError(err?.message || 'Unable to query ONX Chain shielded pool RPC')
     } finally {
       setLoading(false)
     }
-  }
-
-  useEffect(() => {
-    fetchStatus()
   }, [client])
 
-  const handleShield = (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsError(false)
-    setMsg(`✓ Successfully created note commitment for ${shieldAmount} nano-ONXC into the shielded pool.`)
-  }
+  useEffect(() => {
+    void fetchStatus()
+  }, [fetchStatus])
 
-  const handleUnshield = (e: React.FormEvent) => {
+  const handleVerifyWitness = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!unshieldTo.trim()) {
-      setIsError(true)
-      setMsg('Error: Recipient transparent address is required.')
+    const trimmed = witnessQuery.trim()
+    if (!trimmed) {
+      setWitnessError('Enter a numeric leaf index (e.g., 0) or a 32-byte commitment hex.')
       return
     }
-    setIsError(false)
-    setMsg(`✓ Successfully unshielded ${unshieldAmount} nano-ONXC to ${unshieldTo.trim()}. Nullifier registered.`)
+    setVerifyingWitness(true)
+    setWitnessError(null)
+    setWitnessResult(null)
+    try {
+      const arg = /^\d+$/.test(trimmed) ? Number.parseInt(trimmed, 10) : trimmed
+      const res = await client.getShieldedWitness(arg)
+      setWitnessResult(res)
+    } catch (err: any) {
+      setWitnessError(err?.message || 'Witness lookup failed')
+    } finally {
+      setVerifyingWitness(false)
+    }
   }
 
-  const handleGenerateVK = () => {
-    setViewingKey('vk_onxc_mlkem768_9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b')
+  const handleBroadcastShieldedTx = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBroadcastError(null)
+    setBroadcastHash(null)
+    const trimmed = rawShieldedHex.trim()
+    if (!isValidSignedTxHex(trimmed)) {
+      setBroadcastError(
+        'Provide an even-length hex signed shielded transaction payload generated by `oenexa-node wallet shield|unshield|shielded-transfer --zk-dir ...`.',
+      )
+      return
+    }
+    setBroadcasting(true)
+    try {
+      const hash = await client.sendRawTransaction(trimmed)
+      setBroadcastHash(hash)
+      setRawShieldedHex('')
+      await fetchStatus()
+    } catch (err: any) {
+      setBroadcastError(err?.message || 'Failed to broadcast shielded transaction')
+    } finally {
+      setBroadcasting(false)
+    }
   }
+
+  const zkActive = securityReport?.shielded_pool_active ?? false
+  const zkSystem = securityReport?.shielded_proof_system ?? (zkActive ? 'groth16-bn254' : 'disabled-fail-closed')
 
   return (
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h2 className="tab-title">🛡️ Quantum-Shielded Privacy &amp; Turnstile Engine</h2>
+          <h2 className="tab-title">🛡️ Quantum-Shielded Privacy &amp; Turnstile Audit</h2>
           <p className="tab-subtitle">
-            Dual-pool architecture combining transparent ML-DSA-65 auditability with quantum-safe ML-KEM-768 note commitments.
+            Live dual-pool commitment accumulator, Turnstile supply invariant telemetry, and Groth16 BN254 / ONXZK1 witness verification.
           </p>
         </div>
         <button
           type="button"
-          onClick={fetchStatus}
+          onClick={() => void fetchStatus()}
           className="btn secondary"
           disabled={loading}
         >
@@ -91,111 +128,157 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
         </button>
       </div>
 
+      {poolError && (
+        <div className="alert-box error mt-4" role="alert">
+          <span>⚠️ RPC Offline / Unverified: {poolError}</span>
+          <button type="button" onClick={() => void fetchStatus()} className="btn-sm">Retry</button>
+        </div>
+      )}
+
       <div className="metrics-grid">
         <div className="metric-card">
           <span className="metric-label">Shielded Pool Balance</span>
-          <span className="metric-value highlight">{(shieldedBal / 1e9).toFixed(4)} ONXC</span>
-          <span className="metric-foot">{shieldedBal.toLocaleString()} nano-ONXC</span>
+          <span className="metric-value highlight">
+            {poolError ? 'UNAVAILABLE' : `${formatNanoOnxc(shieldedBal, 4)} ONXC`}
+          </span>
+          <span className="metric-foot">
+            {poolError ? 'Connect node RPC for live pool balance' : `${shieldedBal.toLocaleString('en-US')} nano-ONXC`}
+          </span>
         </div>
 
         <div className="metric-card">
           <span className="metric-label">Note Commitments in Tree</span>
-          <span className="metric-value">{leafCount.toLocaleString()}</span>
+          <span className="metric-value">{poolError ? '-' : leafCount.toLocaleString('en-US')}</span>
           <span className="metric-foot">Depth-32 SHA3-256 Accumulator</span>
         </div>
 
         <div className="metric-card">
           <span className="metric-label">Turnstile Invariant</span>
-          <span className="metric-value text-green">
-            {loading ? 'SYNCING...' : turnstileStatus?.invariant_preserved ? 'VERIFIED PRESERVED' : 'VERIFYING...'}
+          <span className={`metric-value ${turnstileStatus?.invariant_preserved ? 'text-green' : 'text-red'}`}>
+            {loading
+              ? 'SYNCING...'
+              : poolError || !turnstileStatus
+                ? 'UNVERIFIED (OFFLINE)'
+                : turnstileStatus.invariant_preserved
+                  ? 'VERIFIED PRESERVED'
+                  : 'INVARIANT MISMATCH'}
           </span>
-          <span className="metric-foot">Transparent + Shielded == Total Supply</span>
+          <span className="metric-foot">
+            {turnstileStatus
+              ? `Transparent: ${formatNanoOnxc(turnstileStatus.transparent_supply_nano_onxc, 2)} ONXC • Shielded: ${formatNanoOnxc(turnstileStatus.shielded_supply_nano_onxc, 2)} ONXC`
+              : 'Transparent + Shielded == Total Supply'}
+          </span>
+        </div>
+
+        <div className="metric-card">
+          <span className="metric-label">ZK Proof Verifier Mode</span>
+          <span className={`metric-value ${zkActive ? 'text-green' : 'text-cyan'}`}>
+            {zkActive ? zkSystem.toUpperCase() : 'FAIL-CLOSED'}
+          </span>
+          <span className="metric-foot">
+            {zkActive
+              ? 'Groth16 BN254 + ONXZK1 Active'
+              : 'Defaults fail-closed until pinned [zk] ceremony keys are enabled'}
+          </span>
         </div>
       </div>
 
-      {treeRoot && (
+      {treeRoot && !poolError && (
         <div className="info-box mt-4">
           <span className="info-key">Commitment Tree Root:</span>
           <code className="info-val break-all">{treeRoot}</code>
         </div>
       )}
 
-      {msg && (
-        <div className={`alert-box ${isError ? 'error' : 'success'} mt-4`} role="alert">
-          <span>{msg}</span>
-        </div>
-      )}
-
       <div className="shielded-grid mt-4">
         <div className="card">
-          <h3 className="card-title">🔒 Shield Funds (t-addr ➔ z-addr)</h3>
+          <h3 className="card-title">🌲 Verify Note Witness (`onxc_getShieldedWitness`)</h3>
           <p className="tab-subtitle mb-3">
-            Deposit transparent ONXC into a quantum-safe encrypted note commitment.
+            Query a live 32-level SHA3-256 Merkle inclusion path from the node by commitment leaf index or 32-byte commitment hash.
           </p>
-          <form onSubmit={handleShield}>
+          <form onSubmit={(e) => void handleVerifyWitness(e)}>
             <div className="form-group mb-3">
-              <label htmlFor="shield-amount">Amount (nano-ONXC)</label>
+              <label htmlFor="witness-query">Leaf Index or 32-Byte Commitment Hex</label>
               <input
-                id="shield-amount"
-                type="number"
-                value={shieldAmount}
-                onChange={(e) => setShieldAmount(e.target.value)}
+                id="witness-query"
+                type="text"
+                value={witnessQuery}
+                onChange={(e) => setWitnessQuery(e.target.value)}
+                placeholder="0 or 0x..."
                 className="form-input font-mono"
               />
             </div>
-            <button type="submit" className="btn primary btn-block">
-              Shield to Note
+            <button type="submit" className="btn primary btn-block" disabled={verifyingWitness}>
+              {verifyingWitness ? 'Verifying...' : '🔍 Verify Merkle Witness'}
             </button>
           </form>
+
+          {witnessError && (
+            <div className="alert-box error mt-3" role="alert">
+              <span>⚠️ {witnessError}</span>
+            </div>
+          )}
+
+          {witnessResult && (
+            <div className="detail-table mt-3">
+              <div className="detail-row">
+                <span className="detail-key">Verification</span>
+                <span className={`badge ${witnessResult.verified ? 'success' : 'danger'}`}>
+                  {witnessResult.verified ? 'VERIFIED ON-CHAIN' : 'FAILED'}
+                </span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Leaf Index / Total</span>
+                <span className="detail-val">
+                  #{witnessResult.leaf_index} of {witnessResult.tree_leaf_count} leaves
+                </span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Commitment</span>
+                <code className="detail-val break-all">{witnessResult.commitment}</code>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Merkle Path Levels</span>
+                <span className="detail-val">{witnessResult.merkle_path?.length ?? 0} hashes</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="card">
-          <h3 className="card-title">🔓 Unshield Funds (z-addr ➔ t-addr)</h3>
+          <h3 className="card-title">🔐 Broadcast CLI-Proved Shielded Tx</h3>
           <p className="tab-subtitle mb-3">
-            Reveal a deterministic nullifier to withdraw shielded funds into a transparent address.
+            Shielded transfers require an ML-DSA-65 signature and Groth16 / `ONXZK1` proof generated offline by{' '}
+            <code>oenexa-node wallet shield|unshield|shielded-transfer --zk-dir ...</code>.
           </p>
-          <form onSubmit={handleUnshield}>
+          <form onSubmit={(e) => void handleBroadcastShieldedTx(e)}>
             <div className="form-group mb-3">
-              <label htmlFor="unshield-amount">Amount (nano-ONXC)</label>
-              <input
-                id="unshield-amount"
-                type="number"
-                value={unshieldAmount}
-                onChange={(e) => setUnshieldAmount(e.target.value)}
-                className="form-input font-mono"
-              />
-            </div>
-            <div className="form-group mb-3">
-              <label htmlFor="unshield-to">Recipient Transparent Address (Hex)</label>
-              <input
-                id="unshield-to"
-                type="text"
+              <label htmlFor="shielded-raw-hex">Signed Raw Transaction Hex (`onxc_sendRawTransaction`)</label>
+              <textarea
+                id="shielded-raw-hex"
+                rows={4}
                 placeholder="0x..."
-                value={unshieldTo}
-                onChange={(e) => setUnshieldTo(e.target.value)}
+                value={rawShieldedHex}
+                onChange={(e) => setRawShieldedHex(e.target.value)}
                 className="form-input font-mono"
               />
             </div>
-            <button type="submit" className="btn primary btn-block">
-              Unshield to Address
+            <button type="submit" className="btn primary btn-block" disabled={broadcasting}>
+              {broadcasting ? 'Broadcasting...' : '📡 Broadcast Signed Shielded Tx'}
             </button>
           </form>
-        </div>
-      </div>
 
-      <div className="card mt-4">
-        <h3 className="card-title">👁️ Selective Disclosure (Viewing Keys)</h3>
-        <p className="tab-subtitle mb-3">
-          Viewing keys allow selective disclosure of incoming shielded payments for audits and regulatory compliance without exposing private spending keys.
-        </p>
-        <button type="button" onClick={handleGenerateVK} className="btn secondary">
-          Export Viewing Key
-        </button>
-        {viewingKey && (
-          <div className="code-block mt-3">
-            <code>{viewingKey}</code>
-          </div>
-        )}
+          {broadcastError && (
+            <div className="alert-box error mt-3" role="alert">
+              <span>⚠️ {broadcastError}</span>
+            </div>
+          )}
+          {broadcastHash && (
+            <div className="alert-box success mt-3" role="alert">
+              <span>✅ Shielded Tx Accepted! Hash: <code>{broadcastHash}</code></span>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   )

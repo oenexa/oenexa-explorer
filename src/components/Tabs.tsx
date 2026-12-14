@@ -3,6 +3,7 @@ import React from 'react'
 export type TabKey =
   | 'dashboard'
   | 'explorer'
+  | 'validators'
   | 'wallet'
   | 'shielded'
   | 'rpc-console'
@@ -22,6 +23,7 @@ interface TabDefinition {
 const TABS: TabDefinition[] = [
   { key: 'dashboard', label: 'Dashboard', icon: '📊' },
   { key: 'explorer', label: 'Explorer', icon: '🔍' },
+  { key: 'validators', label: 'Validators & Staking', icon: '⚖️' },
   { key: 'wallet', label: 'Quantum Wallet', icon: '🔑' },
   { key: 'shielded', label: 'Shielded Privacy', icon: '🛡️' },
   { key: 'rpc-console', label: 'RPC Console', icon: '⚡' },

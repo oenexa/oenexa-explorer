@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef } from 'react';
-import './LiveTerminal.css';
+import React, { useEffect, useState, useRef } from 'react'
+import './LiveTerminal.css'
 
 export interface LiveTerminalProps {
   endpoint?: string
@@ -27,10 +27,10 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
 
   useEffect(() => {
     setLogs([
-      `Connecting to OENEXA RPC (${endpoint})...`,
+      `Connecting to ONX Network RPC (${endpoint})...`,
       'Initializing NIST ML-DSA-65 (FIPS 204) signature verifier...',
       'Initializing NIST ML-KEM-768 (FIPS 203) shielded pool engine...',
-      'Telemetry stream attached cleanly.',
+      'ONX Protocol telemetry stream attached.',
     ])
     lastHeightRef.current = -1
     lastConnectedRef.current = null
@@ -67,20 +67,20 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
   }, [logs])
 
   const renderColoredLog = (log: string) => {
-    let colorClass = 'log-default';
-    if (log.includes('DEBUG:')) colorClass = 'log-debug';
-    if (log.includes('INFO:')) colorClass = 'log-info';
-    if (log.includes('WARN:')) colorClass = 'log-warn';
-    if (log.includes('SUCCESS:') || log.includes('SYNC:')) colorClass = 'log-success';
-    if (log.includes('ERROR:')) colorClass = 'log-error';
+    let colorClass = 'log-default'
+    if (log.includes('DEBUG:')) colorClass = 'log-debug'
+    if (log.includes('INFO:')) colorClass = 'log-info'
+    if (log.includes('WARN:')) colorClass = 'log-warn'
+    if (log.includes('SUCCESS:') || log.includes('SYNC:')) colorClass = 'log-success'
+    if (log.includes('ERROR:')) colorClass = 'log-error'
 
-    return <span className={colorClass}>{log}</span>;
-  };
+    return <span className={colorClass}>{log}</span>
+  }
 
   return (
     <div className="terminal-container">
       <div className="terminal-header">
-        <span className="terminal-title">OENEXA VM - CORE LOGS</span>
+        <span className="terminal-title">ONX PROTOCOL - NODE TELEMETRY</span>
         <div className="terminal-dots">
           <div className="dot red"></div>
           <div className="dot yellow"></div>
@@ -96,5 +96,5 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
         <div ref={logsEndRef} />
       </div>
     </div>
-  );
-};
+  )
+}

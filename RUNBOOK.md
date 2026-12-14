@@ -1,28 +1,19 @@
 ﻿# Operations Runbook: oenexa-explorer
 
 ## Incident Escalation Matrix
-- **Level 1:** SRE On-Call (PagerDuty)
-- **Level 2:** oenexa-explorer Domain Lead
+- **Level 1:** SRE On-Call
+- **Level 2:** `oenexa-explorer` Domain Lead
 - **Level 3:** Enterprise Architecture & Security Board
 
 ## Quick Diagnostic Commands
-\\\ash
-# Check pod status
+```bash
+# Container / Docker Compose status on host
+docker compose ps oenexa-explorer
+curl -fsS http://127.0.0.1/healthz
+curl -fsS -X POST http://127.0.0.1/rpc -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"onxc_chainInfo","params":[],"id":1}'
+
+# Kubernetes pod inspection (when using deploy/base overlays)
 kubectl get pods -n oenexa-production -l app=oenexa-explorer
-
-# Stream recent logs
 kubectl logs -n oenexa-production -l app=oenexa-explorer --tail=100 -f
-
-# Check recent Prometheus alerts
-curl -s http://prometheus.oenexa.internal/api/v1/alerts
-\\\
-"@
-
-Write-IfMissing "API.md" @"
-# API Specification: oenexa-explorer
-
-> **Synchronous Protocol:** REST (OpenAPI 3.1) / gRPC (HTTP/2)  
-> **Base Path:** \/v1\  
-> **Auth:** Bearer JWT issued by \id.oenexa.com\ (RFC 9068)  
-
-Detailed OpenAPI specifications are maintained in [\/api/v1/openapi.json\](file:///C:/workspace/oenexarepo/oenexa-explorer/api/v1/openapi.json).
+```

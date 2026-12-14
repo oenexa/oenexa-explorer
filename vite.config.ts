@@ -12,7 +12,15 @@ export default defineConfig({
       '/rpc': {
         target: 'http://localhost:8545',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/rpc/, ''),
+        rewrite: (reqPath) => reqPath.replace(/^\/rpc/, ''),
+      },
+      '/api': {
+        target: 'http://localhost:8545',
+        changeOrigin: true,
+      },
+      '/healthz': {
+        target: 'http://localhost:8545',
+        changeOrigin: true,
       },
     },
   },

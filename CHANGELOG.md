@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-14
+### Added & Fixed
+- Added `src/utils/format.ts` with pure `BigInt` 9-decimal (`nano-ONXC`) formatting up to `100,000,000 ONXC` `MaxSupply`, Unix `s`/`ms`/`ns` timestamp parsing, `TxType` 1–8 labels, Go `[32]byte` array formatting, and URL sanitization (`sanitizeRpcEndpoint`).
+- Upgraded `src/services/rpcClient.ts` & `src/types/rpc.ts` for full ONX Protocol RPC parity (`onxc_getQuantumSecurityReport`, `onxc_getShieldedWitness`, `onxc_getTokenomics`, `onxc_getStakingInfo`, `onxc_getDelegations`, `onxc_getTotalDelegated`, `onxc_call`, `/api/status`) and fixed `{ nonce }` / `{ tx_hash }` / `{ base_fee }` unwrapping bugs.
+- Fixed `ExplorerTab` transaction amount (`tx.amount`), gas limit (`tx.gas_limit`), tx receipt inspection (`onxc_getTransactionReceipt`), and clickable account/delegation inspection; wired `ValidatorsTab` (`Validators & Staking`); removed synthetic offline fallback data from `ShieldedTab` and `ProofOfReservesTab`; replaced `WalletTab` dummy hex sender with offline-signed raw tx broadcasting & `onxc_call` simulation.
+- Hardened `nginx.conf` CSP & security header inheritance across `/assets/` & `/explorer/assets/`, added `/api` & `/healthz` proxies in `vite.config.ts`, published `api/v1/openapi.json`, and updated governance/operations docs.
+
 ## [1.2.2] - 2026-12-08
 ### Fixed
 - Automatically discard stale `:8545` and `localhost`/`127.0.0.1` `localStorage` RPC overrides in `resolveInitialRpcEndpoint()` when opened remotely behind an edge proxy, preventing failed browser fetches after migrating from direct RPC ports.

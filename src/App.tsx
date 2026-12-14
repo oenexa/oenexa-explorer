@@ -3,6 +3,7 @@ import { Header } from './components/Header'
 import { Tabs, TabKey } from './components/Tabs'
 import { DashboardTab } from './components/DashboardTab'
 import { ExplorerTab } from './components/ExplorerTab'
+import { ValidatorsTab } from './components/ValidatorsTab'
 import { WalletTab } from './components/WalletTab'
 import { ShieldedTab } from './components/ShieldedTab'
 import { RpcConsoleTab } from './components/RpcConsoleTab'
@@ -10,9 +11,41 @@ import { ProofOfReservesTab } from './components/ProofOfReservesTab'
 import { MatrixBackground } from './components/MatrixBackground'
 import { ONXCClient } from './services/rpcClient'
 import type { ChainInfo } from './types/rpc'
+import { sanitizeRpcEndpoint } from './utils/format'
 import './App.css'
 
 const rpcEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {}
+
+interface ErrorBoundaryState {
+  hasError: boolean
+  message: string
+}
+
+class ExplorerErrorBoundary extends React.Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, message: '' }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, message: error?.message || 'Unexpected rendering error' }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="alert-box error mt-4" role="alert">
+          <span>⚠️ View error: {this.state.message}</span>
+          <button
+            type="button"
+            className="btn-sm primary"
+            onClick={() => this.setState({ hasError: false, message: '' })}
+          >
+            Recover View
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 export function resolveInitialRpcEndpoint(): string {
   if (typeof window !== 'undefined') {
@@ -26,7 +59,12 @@ export function resolveInitialRpcEndpoint(): string {
       const isStaticWeb = (s.includes(':8080') || s.includes(':5173') || s.includes(':3000')) && !s.includes('/rpc')
       const isStaleLocalOnRemote = isRemoteHost && (s.includes('://localhost') || s.includes('://127.0.0.1'))
       const isUnreachableDirectRpc = isRemoteHost && isProxiedPort && s.includes(':8545')
-      if (!isStaticWeb && !isStaleLocalOnRemote && !isUnreachableDirectRpc && (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/'))) {
+      if (
+        !isStaticWeb &&
+        !isStaleLocalOnRemote &&
+        !isUnreachableDirectRpc &&
+        (s.startsWith('http://') || s.startsWith('https://') || (s.startsWith('/') && !s.startsWith('//')))
+      ) {
         return saved.trim()
       }
       localStorage.removeItem('onxc_rpc_endpoint')
@@ -48,6 +86,7 @@ export function resolveInitialRpcEndpoint(): string {
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard')
+  const [explorerQuery, setExplorerQuery] = useState<string>('')
 
   const initialEndpoint = useMemo(() => resolveInitialRpcEndpoint(), [])
 
@@ -55,11 +94,17 @@ export const App: React.FC = () => {
   const client = useMemo(() => new ONXCClient(endpoint), [endpoint])
 
   const handleEndpointChange = (url: string) => {
-    setEndpoint(url)
+    const cleaned = sanitizeRpcEndpoint(url)
+    setEndpoint(cleaned)
     if (typeof window !== 'undefined') {
-      localStorage.setItem('onxc_rpc_endpoint', url)
+      localStorage.setItem('onxc_rpc_endpoint', cleaned)
     }
   }
+
+  const navigateToExplorer = useCallback((query: string) => {
+    setExplorerQuery(query)
+    setActiveTab('explorer')
+  }, [])
 
   const [connected, setConnected] = useState(false)
   const [height, setHeight] = useState(0)
@@ -70,15 +115,15 @@ export const App: React.FC = () => {
       const info = await client.getChainInfo()
       setChainInfo(info)
       setConnected(true)
-      setHeight(info.height)
+      setHeight(info.height ?? 0)
     } catch {
       setConnected(false)
     }
   }, [client])
 
   useEffect(() => {
-    checkLiveness()
-    const interval = setInterval(checkLiveness, 5000)
+    void checkLiveness()
+    const interval = setInterval(() => void checkLiveness(), 5000)
     return () => clearInterval(interval)
   }, [checkLiveness])
 
@@ -87,10 +132,11 @@ export const App: React.FC = () => {
     localStorage.setItem('onxc_theme', 'dark')
   }, [])
 
+  const liveChainId = chainInfo?.chainId ?? chainInfo?.chain_id
   const liveBaseFee = chainInfo?.baseFee ?? chainInfo?.base_fee ?? 7
   const liveValidators = chainInfo?.validators ?? 1
-  const livePeers = chainInfo?.peer_count ?? 0
-  const tickerText = `[LIVE TELEMETRY] RPC: ${endpoint} (${connected ? 'ONLINE' : 'RECONNECTING'}) // BLOCK HEIGHT: #${height.toLocaleString('en-US')} // VALIDATORS: ${liveValidators} // PEERS: ${livePeers} // EIP-1559 BASE FEE: ${liveBaseFee} nano-ONXC // ML-DSA-65 + ML-KEM-768 MAINNET //`
+  const livePeers = chainInfo?.peerCount ?? chainInfo?.peer_count ?? 0
+  const tickerText = `[ONX NETWORK] RPC: ${endpoint} (${connected ? 'ONLINE' : 'RECONNECTING'}) // CHAIN ID: ${liveChainId ?? 1} // HEIGHT: #${height.toLocaleString('en-US')} // VALIDATORS: ${liveValidators} // PEERS: ${livePeers} // BASE FEE: ${liveBaseFee} nano-ONXC // ML-DSA-65 + ML-KEM-768 //`
 
   return (
     <div className="app-root theme-dark">
@@ -100,6 +146,7 @@ export const App: React.FC = () => {
         endpoint={endpoint}
         connected={connected}
         height={height}
+        chainId={liveChainId}
         onEndpointChange={handleEndpointChange}
       />
 
@@ -114,34 +161,40 @@ export const App: React.FC = () => {
         <Tabs activeTab={activeTab} onSelectTab={setActiveTab} />
 
         <main className="content-container">
-          {activeTab === 'dashboard' && (
-            <DashboardTab
-              client={client}
-              endpoint={endpoint}
-              connected={connected}
-              liveInfo={chainInfo}
-            />
-          )}
-          {activeTab === 'explorer' && <ExplorerTab client={client} />}
-          {activeTab === 'wallet' && <WalletTab client={client} />}
-          {activeTab === 'shielded' && <ShieldedTab client={client} />}
-          {activeTab === 'rpc-console' && <RpcConsoleTab client={client} />}
-          {activeTab === 'reserves' && <ProofOfReservesTab />}
+          <ExplorerErrorBoundary>
+            {activeTab === 'dashboard' && (
+              <DashboardTab
+                client={client}
+                endpoint={endpoint}
+                connected={connected}
+                liveInfo={chainInfo}
+                onInspectQuery={navigateToExplorer}
+              />
+            )}
+            {activeTab === 'explorer' && <ExplorerTab client={client} initialQuery={explorerQuery} />}
+            {activeTab === 'validators' && (
+              <ValidatorsTab client={client} onInspectAddress={navigateToExplorer} />
+            )}
+            {activeTab === 'wallet' && <WalletTab client={client} />}
+            {activeTab === 'shielded' && <ShieldedTab client={client} />}
+            {activeTab === 'rpc-console' && <RpcConsoleTab client={client} />}
+            {activeTab === 'reserves' && <ProofOfReservesTab client={client} />}
+          </ExplorerErrorBoundary>
         </main>
       </div>
 
       <footer className="footer-container">
         <div className="footer-left">
-          <span>OENEXA (ONXC) Explorer v1.1.0</span>
+          <span>OENEXA • ONX Chain Explorer v1.3.0</span>
           <span className="dot-sep">•</span>
           <span>NIST FIPS 204 (ML-DSA-65)</span>
           <span className="dot-sep">•</span>
           <span>NIST FIPS 203 (ML-KEM-768)</span>
           <span className="dot-sep">•</span>
-          <span>Dual-Pool Privacy</span>
+          <span>ONX Protocol Dual-Pool</span>
         </div>
         <div className="footer-right">
-          <span>Mainnet L1 Explorer • EIP-1559 Elastic Fee</span>
+          <span>Layer-1 Explorer • EIP-1559 Elastic Fee • ONXC (9 Decimals)</span>
         </div>
       </footer>
     </div>

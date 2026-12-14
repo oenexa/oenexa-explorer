@@ -810,11 +810,66 @@
   border: 1px solid rgba(16, 185, 129, 0.35);
 }
 
+.badge.danger {
+  background: rgba(255, 51, 102, 0.14);
+  color: #fda4af;
+  border: 1px solid rgba(255, 51, 102, 0.4);
+}
+
 .badge.secondary,
 .type-badge {
   background: rgba(0, 229, 255, 0.1);
   color: var(--accent-cyan);
   border: 1px solid rgba(0, 229, 255, 0.22);
+}
+
+.clickable-chip {
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.clickable-chip:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(0, 229, 255, 0.14);
+}
+
+.link-code-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: inherit;
+  color: var(--accent-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-align: right;
+}
+
+.link-code-btn:hover {
+  color: #ffffff;
+}
+
+.endpoint-edit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.endpoint-error {
+  font-size: 0.78rem;
+  color: #fda4af;
+}
+
+.delegation-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
 }
 
 .tx-hash-badge,

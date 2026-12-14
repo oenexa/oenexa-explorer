@@ -1,0 +1,143 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OENEXA ONX Chain Explorer HTTP & Proxy Contract",
+    "version": "1.3.0",
+    "description": "Decoupled stateless React 18 SPA and Nginx reverse-proxy gateway connecting to the sovereign ONX Chain Layer-1 daemon (oenexa-node) over same-origin JSON-RPC 2.0 (/rpc) and REST telemetry (/api/status)."
+  },
+  "servers": [
+    {
+      "url": "https://explorer.oenexa.com",
+      "description": "Production ONX Chain Explorer gateway"
+    },
+    {
+      "url": "http://localhost:3001",
+      "description": "Standalone Docker Nginx container"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "JsonRpcRequest": {
+        "type": "object",
+        "properties": {
+          "jsonrpc": { "type": "string", "enum": ["2.0"] },
+          "method": {
+            "type": "string",
+            "enum": [
+              "onxc_chainInfo",
+              "onxc_recentBlocks",
+              "onxc_blockByHeight",
+              "onxc_blockByHash",
+              "onxc_getBalance",
+              "onxc_getTransactionCount",
+              "onxc_sendRawTransaction",
+              "onxc_call",
+              "onxc_feeEstimate",
+              "onxc_gasPrice",
+              "onxc_getTransactionByHash",
+              "onxc_getTransactionReceipt",
+              "onxc_getShieldedBalance",
+              "onxc_getShieldedWitness",
+              "onxc_getTurnstileStatus",
+              "onxc_getQuantumSecurityReport",
+              "onxc_getConsensusStatus",
+              "onxc_getTokenomics",
+              "onxc_getStakingInfo",
+              "onxc_getDelegations",
+              "onxc_getTotalDelegated"
+            ]
+          },
+          "params": { "type": "array" },
+          "id": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+        },
+        "required": ["jsonrpc", "method", "id"]
+      },
+      "JsonRpcResponse": {
+        "type": "object",
+        "properties": {
+          "jsonrpc": { "type": "string", "enum": ["2.0"] },
+          "result": {},
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "integer" },
+              "message": { "type": "string" },
+              "data": {}
+            },
+            "required": ["code", "message"]
+          },
+          "id": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+        },
+        "required": ["jsonrpc", "id"]
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Serve ONX Chain Explorer SPA entrypoint",
+        "operationId": "getExplorerSpa",
+        "responses": { "200": { "description": "HTML SPA shell" } }
+      }
+    },
+    "/explorer/": {
+      "get": {
+        "summary": "Serve ONX Chain Explorer SPA under /explorer prefix",
+        "operationId": "getExplorerPrefixedSpa",
+        "responses": { "200": { "description": "HTML SPA shell" } }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "summary": "Nginx container liveness probe",
+        "operationId": "getHealthz",
+        "responses": { "200": { "description": "ok" } }
+      }
+    },
+    "/api/health/live": {
+      "get": {
+        "summary": "Kubernetes liveness probe",
+        "operationId": "getK8sLive",
+        "responses": { "200": { "description": "ok" } }
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "summary": "Kubernetes readiness probe",
+        "operationId": "getK8sReady",
+        "responses": { "200": { "description": "ok" } }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "summary": "Proxied ONX Chain node REST status telemetry",
+        "operationId": "getProxiedNodeStatus",
+        "responses": { "200": { "description": "Node REST status JSON" } }
+      }
+    },
+    "/rpc": {
+      "post": {
+        "summary": "Proxied ONX Protocol JSON-RPC 2.0 gateway (single or batch)",
+        "operationId": "postJsonRpc",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/JsonRpcRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 response payload",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/JsonRpcResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

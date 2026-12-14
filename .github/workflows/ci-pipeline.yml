@@ -26,9 +26,14 @@ jobs:
 
       - name: Validate OpenAPI Specs
         run: |
-          if [ -f api/v1/openapi.json ]; then
-            echo "OpenAPI specification verified."
-          fi
+          node -e "
+            const fs = require('fs');
+            const doc = JSON.parse(fs.readFileSync('api/v1/openapi.json', 'utf8'));
+            if (!doc.openapi || !doc.paths || !doc.paths['/rpc']) {
+              throw new Error('Invalid OpenAPI spec: missing openapi/paths//rpc');
+            }
+            console.log('OpenAPI 3.1 specification verified:', Object.keys(doc.paths).length, 'paths');
+          "
 
       - name: Validate Directory Standards
         run: |
@@ -56,6 +61,7 @@ jobs:
       - name: Run Test Suite
         run: |
           npm ci
+          npm run typecheck
           npm test
           npm run build
 

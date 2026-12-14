@@ -1,14 +1,34 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
-import type { BlockInfo } from '../types/rpc'
+import type { BlockInfo, DelegationRecord, TransactionInfo, TxReceipt } from '../types/rpc'
+import { formatNanoOnxc, isHexAddress, isHexHash64 } from '../utils/format'
+import { BlockDetailCard } from './explorer/BlockDetailCard'
+import { TxReceiptCard } from './explorer/TxReceiptCard'
+import { AccountOverviewCard } from './explorer/AccountOverviewCard'
 
 export interface ExplorerTabProps {
   client: ONXCClient
+  initialQuery?: string
 }
 
-export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client }) => {
-  const [query, setQuery] = useState('')
+interface AccountInspection {
+  address: string
+  balanceOnxc: string
+  rawNanoOnxc: string
+  nonce: number
+  delegations: DelegationRecord[]
+}
+
+interface TxInspection {
+  tx: TransactionInfo
+  receipt: TxReceipt | null
+}
+
+export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }) => {
+  const [query, setQuery] = useState(initialQuery ?? '')
   const [block, setBlock] = useState<BlockInfo | null>(null)
+  const [txView, setTxView] = useState<TxInspection | null>(null)
+  const [accountView, setAccountView] = useState<AccountInspection | null>(null)
   const [recentBlocks, setRecentBlocks] = useState<BlockInfo[]>([])
   const [loading, setLoading] = useState(false)
   const [loadingRecent, setLoadingRecent] = useState(false)
@@ -22,85 +42,202 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client }) => {
         setRecentBlocks(blocks)
       }
     } catch {
-      // Ignore background refresh errors
+      // Ignore background refresh errors cleanly
     } finally {
       setLoadingRecent(false)
     }
   }, [client])
 
   useEffect(() => {
-    fetchRecent()
-    const interval = setInterval(fetchRecent, 6000)
+    void fetchRecent()
+    const interval = setInterval(() => void fetchRecent(), 6000)
     return () => clearInterval(interval)
   }, [fetchRecent])
 
-  const handleSearch = async (e?: React.FormEvent, customQuery?: string) => {
-    if (e) e.preventDefault()
-    const trimmed = (customQuery ?? query).trim()
-    if (!trimmed) return
-
-    setLoading(true)
+  const resetResults = () => {
     setError(null)
     setBlock(null)
+    setTxView(null)
+    setAccountView(null)
+  }
 
-    try {
-      if (/^\d+$/.test(trimmed)) {
-        const height = parseInt(trimmed, 10)
-        const b = await client.getBlockByHeight(height)
-        setBlock(b)
-      } else {
-        try {
-          const b = await client.getBlockByHash(trimmed)
-          if (b) setBlock(b)
-        } catch (blockErr) {
-           // Try tx
-           try {
-             const tx = await client.getTransactionByHash(trimmed)
-             if (tx) {
-               // We fake a block object just to display the tx
-               setBlock({
-                 height: parseInt(tx.blockNumber, 16) || 0,
-                 hash: tx.blockHash || 'N/A',
-                 transactions: [tx],
-                 txCount: 1,
-                 gasUsed: parseInt(tx.gasUsed || '0', 16),
-               } as any)
-               return
-             }
-           } catch (txErr) {
-             throw new Error('Neither Block nor Transaction found with this hash')
-           }
-           throw new Error('Block or Transaction not found')
-        }
+  const inspectAddress = useCallback(
+    async (addr: string) => {
+      const clean = addr.trim()
+      if (!clean) return
+      setQuery(clean)
+      setLoading(true)
+      resetResults()
+
+      try {
+        const [balRes, nonceRes, delRes] = await Promise.allSettled([
+          client.getBalanceDetail(clean),
+          client.getTransactionCount(clean),
+          typeof client.getDelegations === 'function'
+            ? client.getDelegations(clean)
+            : Promise.resolve([]),
+        ])
+
+        if (balRes.status === 'rejected') throw balRes.reason
+        const bal = balRes.value
+        setAccountView({
+          address: clean,
+          rawNanoOnxc: bal.rawNanoOnxc,
+          balanceOnxc: formatNanoOnxc(bal.rawNanoOnxc, 4, !bal.isExactNanoOnxc),
+          nonce: nonceRes.status === 'fulfilled' ? nonceRes.value : 0,
+          delegations: delRes.status === 'fulfilled' ? delRes.value : [],
+        })
+      } catch (err: any) {
+        setError(err?.message || 'Address lookup failed')
+      } finally {
+        setLoading(false)
       }
-    } catch (err: any) {
-      setError(err.message || 'Not found')
-    } finally {
-      setLoading(false)
-    }
-  }
+    },
+    [client],
+  )
 
-  const formatTimestamp = (ts: number) => {
-    if (!ts) return 'Genesis'
-    const ms = ts > 1e12 ? Math.floor(ts / 1e6) : ts * 1000
-    return new Date(ms).toUTCString()
-  }
+  const inspectTransaction = useCallback(
+    async (txHash: string) => {
+      const clean = txHash.trim()
+      if (!clean) return
+      setQuery(clean)
+      setLoading(true)
+      resetResults()
+
+      try {
+        const [txRes, receiptRes] = await Promise.allSettled([
+          client.getTransactionByHash(clean),
+          typeof client.getTransactionReceipt === 'function'
+            ? client.getTransactionReceipt(clean)
+            : Promise.resolve(null),
+        ])
+
+        const tx = txRes.status === 'fulfilled' ? txRes.value : null
+        const receipt = receiptRes.status === 'fulfilled' ? receiptRes.value : null
+        if (!tx && !receipt) {
+          throw new Error('Transaction not found on chain')
+        }
+
+        const displayTx: TransactionInfo = tx ?? {
+          hash: receipt!.transactionHash,
+          type: 'transfer',
+          from: receipt!.from,
+          to: receipt!.to ?? '',
+          amount: 0,
+          nonce: 0,
+        }
+        setTxView({ tx: displayTx, receipt })
+      } catch (err: any) {
+        setError(err?.message || 'Transaction lookup failed')
+      } finally {
+        setLoading(false)
+      }
+    },
+    [client],
+  )
+
+  const handleSearch = useCallback(
+    async (e?: React.FormEvent, customQuery?: string) => {
+      if (e) e.preventDefault()
+      const trimmed = (customQuery ?? query).trim()
+      if (!trimmed) return
+      if (customQuery !== undefined) setQuery(trimmed)
+
+      setLoading(true)
+      resetResults()
+
+      try {
+        if (/^\d+$/.test(trimmed)) {
+          setBlock(await client.getBlockByHeight(Number.parseInt(trimmed, 10)))
+          return
+        }
+
+        if (/^(0x|0X)?[0-9a-fA-F]{40}$/.test(trimmed)) {
+          await inspectAddress(trimmed)
+          return
+        }
+
+        if (isHexHash64(trimmed)) {
+          try {
+            const b = await client.getBlockByHash(trimmed)
+            if (b) {
+              setBlock(b)
+              return
+            }
+          } catch {
+            // Fall through to transaction lookup
+          }
+
+          try {
+            const [txRes, receiptRes] = await Promise.allSettled([
+              client.getTransactionByHash(trimmed),
+              typeof client.getTransactionReceipt === 'function'
+                ? client.getTransactionReceipt(trimmed)
+                : Promise.resolve(null),
+            ])
+            const tx = txRes.status === 'fulfilled' ? txRes.value : null
+            const receipt = receiptRes.status === 'fulfilled' ? receiptRes.value : null
+            if (tx || receipt) {
+              const displayTx: TransactionInfo = tx ?? {
+                hash: receipt!.transactionHash,
+                type: 'transfer',
+                from: receipt!.from,
+                to: receipt!.to ?? '',
+                amount: 0,
+                nonce: 0,
+              }
+              setTxView({ tx: displayTx, receipt })
+              return
+            }
+          } catch {
+            // Fall through to 32-byte address lookup
+          }
+
+          if (isHexAddress(trimmed)) {
+            await inspectAddress(trimmed)
+            return
+          }
+          throw new Error('Neither Block, Transaction, nor Account found for hash')
+        }
+
+        const fallbackBlock = await client.getBlockByHash(trimmed)
+        if (fallbackBlock) {
+          setBlock(fallbackBlock)
+          return
+        }
+        throw new Error('Query must be a block height, 32-byte hash, or hex address')
+      } catch (err: any) {
+        setError(err?.message || 'Not found on ONX Chain')
+      } finally {
+        setLoading(false)
+      }
+    },
+    [client, inspectAddress, query],
+  )
+
+  useEffect(() => {
+    if (initialQuery && initialQuery.trim()) {
+      void handleSearch(undefined, initialQuery.trim())
+    }
+  }, [initialQuery]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h2 className="tab-title">Block & Transaction Explorer</h2>
-          <p className="tab-subtitle">Inspect real-time blocks, post-quantum transactions, and state roots</p>
+          <h2 className="tab-title">Block, Transaction &amp; Address Explorer</h2>
+          <p className="tab-subtitle">
+            Inspect ONX Chain blocks, ML-DSA-65 transactions, execution receipts, and account state
+          </p>
         </div>
       </div>
 
-      <form onSubmit={(e) => handleSearch(e)} className="search-bar-form">
+      <form onSubmit={(e) => void handleSearch(e)} className="search-bar-form">
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Block height or 32-byte hash (e.g., 105 or 0000abcd...)"
+          placeholder="Block height or 32-byte hash / address (e.g., 105 or 0x...)"
           className="search-input"
           aria-label="Search query"
         />
@@ -123,90 +260,34 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client }) => {
       {loading && (
         <div className="loading-container">
           <div className="spinner"></div>
-          <p>Fetching block from blockchain...</p>
+          <p>Querying ONX Chain state...</p>
         </div>
       )}
 
       {block && (
-        <div className="card mt-4">
-          <div className="card-header-flex">
-            <h3 className="card-title">Block #{block.height} Details</h3>
-            <span className="badge success">
-              {block.txCount ?? block.tx_count ?? (block.transactions ? block.transactions.length : 0)} Transactions
-            </span>
-          </div>
-
-          <div className="detail-table">
-            <div className="detail-row">
-              <span className="detail-key">Block Hash</span>
-              <code className="detail-val break-all">{block.hash}</code>
-            </div>
-            <div className="detail-row">
-              <span className="detail-key">Parent Hash</span>
-              <code className="detail-val break-all">{block.parentHash || block.prev_hash || 'Genesis (0x0)'}</code>
-            </div>
-            <div className="detail-row">
-              <span className="detail-key">Proposer (Validator)</span>
-              <code className="detail-val text-green break-all">{block.proposer || block.validator_addr || 'ONXC Validator'}</code>
-            </div>
-            <div className="detail-row">
-              <span className="detail-key">Timestamp</span>
-              <span className="detail-val">{formatTimestamp(block.timestamp)}</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-key">Gas Used</span>
-              <span className="detail-val">{(block.gasUsed ?? block.gas_used ?? 0).toLocaleString()} gas</span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-key">Base Fee</span>
-              <span className="detail-val">{block.baseFee ?? block.base_fee ?? 10} nano-ONXC</span>
-            </div>
-          </div>
-
-          <h4 className="sub-title mt-4">Transactions in this Block</h4>
-          {block.transactions && block.transactions.length > 0 ? (
-            <div className="table-responsive">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Tx Hash</th>
-                    <th>Type</th>
-                    <th>From</th>
-                    <th>To</th>
-                    <th>Value (ONXC)</th>
-                    <th>Nonce</th>
-                    <th>Gas Limit</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {block.transactions.map((tx) => (
-                    <tr key={tx.hash}>
-                      <td><code className="tx-hash-badge">{tx.hash.slice(0, 12)}...</code></td>
-                      <td><span className="type-badge">{tx.type}</span></td>
-                      <td><code className="addr-badge">{tx.from.slice(0, 10)}...</code></td>
-                      <td><code className="addr-badge">{tx.to ? `${tx.to.slice(0, 10)}...` : 'Contract Deploy'}</code></td>
-                      <td className="text-right">
-                        {(Number(BigInt(tx.value || '0')) / 1e9).toFixed(4)}
-                      </td>
-                      <td>{tx.nonce}</td>
-                      <td>{(tx.gasLimit || 0).toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty-text">No transactions included in this block (BFT heartbeat).</p>
-          )}
-        </div>
+        <BlockDetailCard
+          block={block}
+          onInspectTransaction={(h) => void inspectTransaction(h)}
+          onInspectAddress={(addr) => void inspectAddress(addr)}
+        />
       )}
 
-      {/* Live Recent Blocks Feed */}
+      {txView && (
+        <TxReceiptCard
+          tx={txView.tx}
+          receipt={txView.receipt}
+          onInspectBlock={(h) => void handleSearch(undefined, String(h))}
+          onInspectAddress={(addr) => void inspectAddress(addr)}
+        />
+      )}
+
+      {accountView && <AccountOverviewCard {...accountView} />}
+
       <div className="card mt-4">
         <div className="card-header-flex">
           <h3 className="card-title">Live Recent Blocks</h3>
           <button
-            onClick={fetchRecent}
+            onClick={() => void fetchRecent()}
             className="btn-sm secondary"
             disabled={loadingRecent}
             aria-label="Refresh recent blocks"
@@ -233,16 +314,27 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client }) => {
                 {recentBlocks.map((b) => (
                   <tr key={b.height}>
                     <td><strong className="text-cyan">#{b.height}</strong></td>
-                    <td><code className="tx-hash-badge">{b.hash ? b.hash.slice(0, 14) + '...' : '-'}</code></td>
-                    <td><code className="addr-badge">{b.validator_addr ? b.validator_addr.slice(0, 12) + '...' : 'Validator'}</code></td>
+                    <td><code className="tx-hash-badge">{b.hash ? `${b.hash.slice(0, 14)}...` : '-'}</code></td>
+                    <td>
+                      <code className="addr-badge">
+                        {b.validator_addr
+                          ? `${b.validator_addr.slice(0, 12)}...`
+                          : b.proposer
+                            ? `${b.proposer.slice(0, 12)}...`
+                            : 'Validator'}
+                      </code>
+                    </td>
                     <td><span className="badge secondary">{b.tx_count ?? b.txCount ?? 0} txs</span></td>
-                    <td>{(b.gas_used ?? b.gasUsed ?? 0).toLocaleString()}</td>
-                    <td>{b.base_fee ?? b.baseFee ?? 10} nano-ONXC</td>
+                    <td>{(b.gas_used ?? b.gasUsed ?? 0).toLocaleString('en-US')}</td>
+                    <td>{b.base_fee ?? b.baseFee ?? 7} nano-ONXC</td>
                     <td>
                       <button
                         onClick={() => {
+                          resetResults()
                           setBlock(b)
-                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                          if (typeof window.scrollTo === 'function') {
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }
                         }}
                         className="btn-sm primary"
                       >
@@ -255,7 +347,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client }) => {
             </table>
           </div>
         ) : (
-          <p className="empty-text">Loading live blocks from consensus engine...</p>
+          <p className="empty-text">Loading live blocks from ONX Protocol consensus engine...</p>
         )}
       </div>
     </section>

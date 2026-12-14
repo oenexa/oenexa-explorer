@@ -1,0 +1,63 @@
+import { describe, it, expect } from 'vitest'
+import {
+  formatHexOrByteArray,
+  formatNanoOnxc,
+  formatTimestamp,
+  formatTxType,
+  isHexAddress,
+  isHexHash64,
+  isValidSignedTxHex,
+  sanitizeRpcEndpoint,
+  shortenHex,
+} from '../utils/format'
+
+describe('ONX Chain format & security utilities', () => {
+  it('formats 9-decimal nano-ONXC with exact BigInt precision up to 100M MaxSupply', () => {
+    expect(formatNanoOnxc(1_000_000_000)).toBe('1.0000')
+    expect(formatNanoOnxc('12345678900000')).toBe('12,345.6789')
+    // 100,000,000 ONXC = 10^17 nano-ONXC (18 digits) must divide by 10^9, not 10^18
+    expect(formatNanoOnxc('100000000000000000')).toBe('100,000,000.0000')
+    // Opt-in legacy 18-decimal mock scaling only when strictly > MaxSupply nano-ONXC
+    expect(formatNanoOnxc('50000000000000000000', 4, true)).toBe('50.0000')
+  })
+
+  it('normalizes Unix seconds, milliseconds, and nanoseconds timestamps', () => {
+    expect(formatTimestamp(0)).toBe('Genesis')
+    expect(formatTimestamp(1725890000)).toBe(new Date(1725890000 * 1000).toUTCString())
+    expect(formatTimestamp(1725890000000)).toBe(new Date(1725890000000).toUTCString())
+    expect(formatTimestamp(1725890000000000000)).toBe(new Date(1725890000000).toUTCString())
+  })
+
+  it('maps numeric protocol TxType codes and byte arrays cleanly', () => {
+    expect(formatTxType(1)).toBe('Transfer')
+    expect(formatTxType(2)).toBe('Contract Deploy')
+    expect(formatTxType(6)).toBe('Shield')
+    expect(formatTxType(8)).toBe('Shielded Transfer')
+    expect(formatTxType('transfer')).toBe('transfer')
+
+    const bytes = new Array(32).fill(0)
+    bytes[0] = 0xab
+    bytes[31] = 0xcd
+    const hex = formatHexOrByteArray(bytes)
+    expect(hex.startsWith('0xab')).toBe(true)
+    expect(hex.endsWith('cd')).toBe(true)
+    expect(shortenHex(hex, 8, 6)).toBe('0xab0000...0000cd')
+  })
+
+  it('validates hashes, addresses, signed tx payloads, and RPC URLs safely', () => {
+    const hash64 = 'a'.repeat(64)
+    const addr40 = 'b'.repeat(40)
+    expect(isHexHash64(`0x${hash64}`)).toBe(true)
+    expect(isHexHash64(addr40)).toBe(false)
+    expect(isHexAddress(addr40)).toBe(true)
+    expect(isHexAddress(`0x${hash64}`)).toBe(true)
+    expect(isValidSignedTxHex(`0x${hash64}`)).toBe(true)
+    expect(isValidSignedTxHex('0x123')).toBe(false)
+
+    expect(sanitizeRpcEndpoint(' /rpc ')).toBe('/rpc')
+    expect(sanitizeRpcEndpoint('https://explorer.oenexa.com/rpc')).toBe('https://explorer.oenexa.com/rpc')
+    expect(() => sanitizeRpcEndpoint('javascript:alert(1)')).toThrow()
+    expect(() => sanitizeRpcEndpoint('//evil.example/rpc')).toThrow()
+    expect(() => sanitizeRpcEndpoint('')).toThrow()
+  })
+})

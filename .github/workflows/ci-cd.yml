@@ -34,7 +34,7 @@ jobs:
         run: npm run test
 
       - name: Run Type Check & Production Build
-        run: npm run build
+        run: npm run typecheck && npm run build
 
   build-and-push:
     needs: quality-gates

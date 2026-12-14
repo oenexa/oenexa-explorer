@@ -15,10 +15,11 @@ describe('ONXCClient JSON-RPC 2.0 Client (TDD)', () => {
     vi.restoreAllMocks()
   })
 
-  it('initializes with custom and default endpoints', () => {
+  it('initializes with custom and default endpoints and sanitizes setEndpoint', () => {
     expect(client.getEndpoint()).toBe(mockEndpoint)
     client.setEndpoint('http://node.oenexa.org:8545')
     expect(client.getEndpoint()).toBe('http://node.oenexa.org:8545')
+    expect(() => client.setEndpoint('javascript:alert(1)')).toThrow()
 
     const defaultClient = new ONXCClient()
     expect(defaultClient.getEndpoint()).toBe('http://localhost:8545')
@@ -113,52 +114,65 @@ describe('ONXCClient JSON-RPC 2.0 Client (TDD)', () => {
     expect(res.height).toBe(10)
   })
 
-  it('calls onxc_getBalance and returns balance string', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        jsonrpc: '2.0',
-        id: 4,
-        result: '50000000000000000000',
-      }),
-    })
+  it('calls onxc_getBalance and handles both string and node object payloads', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 4, result: '50000000000000000000' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 5,
+          result: { balance_nano_onxc: 25000000000, balance_onxc: 25, balance: 25000000000 },
+        }),
+      })
     globalThis.fetch = mockFetch as any
 
     const bal = await client.getBalance('ONXC123')
     expect(bal).toBe('50000000000000000000')
+
+    const detail = await client.getBalanceDetail('0xabc')
+    expect(detail).toEqual({ rawNanoOnxc: '25000000000', isExactNanoOnxc: true })
   })
 
-  it('calls onxc_getTransactionCount and returns nonce', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        jsonrpc: '2.0',
-        id: 5,
-        result: 7,
-      }),
-    })
+  it('calls onxc_getTransactionCount and unwraps object { nonce } or number', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 5, result: 7 }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 6, result: { nonce: 14 } }),
+      })
     globalThis.fetch = mockFetch as any
 
-    const nonce = await client.getTransactionCount('ONXC123')
-    expect(nonce).toBe(7)
+    expect(await client.getTransactionCount('ONXC123')).toBe(7)
+    expect(await client.getTransactionCount('0xabc')).toBe(14)
   })
 
-  it('calls onxc_sendRawTransaction and returns tx hash', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        jsonrpc: '2.0',
-        id: 6,
-        result: '0xhash999',
-      }),
-    })
+  it('calls onxc_sendRawTransaction and unwraps { tx_hash } or string', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 6, result: '0xhash999' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 7, result: { tx_hash: 'deadbeef' } }),
+      })
     globalThis.fetch = mockFetch as any
 
-    const txHash = await client.sendRawTransaction('deadbeef')
-    expect(txHash).toBe('0xhash999')
+    expect(await client.sendRawTransaction('deadbeef')).toBe('0xhash999')
+    expect(await client.sendRawTransaction('cafebabe')).toBe('deadbeef')
   })
 
-  it('calls onxc_feeEstimate and parses FeeEstimate', async () => {
+  it('calls onxc_feeEstimate and parses both raw and normalized FeeEstimate', async () => {
     const mockFee: FeeEstimate = {
       baseFee: 1000000,
       slow: 1000000,
@@ -166,33 +180,96 @@ describe('ONXCClient JSON-RPC 2.0 Client (TDD)', () => {
       fast: 1500000,
     }
 
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        jsonrpc: '2.0',
-        id: 7,
-        result: mockFee,
-      }),
-    })
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 7, result: mockFee }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 8,
+          result: {
+            base_fee: 7,
+            ultra_low_tip: 1,
+            standard_tip: 2,
+            fast_tip: 5,
+            transfer_ultra_low_nano_onxc: 168,
+            transfer_standard_nano_onxc: 189,
+            transfer_fast_nano_onxc: 252,
+          },
+        }),
+      })
     globalThis.fetch = mockFetch as any
 
     const estimate = await client.getFeeEstimate()
     expect(estimate).toEqual(mockFee)
+
+    const norm = await client.getNormalizedFeeEstimate()
+    expect(norm).toEqual({
+      baseFee: 7,
+      slowTip: 1,
+      standardTip: 2,
+      fastTip: 5,
+      transferSlowNano: 168,
+      transferStandardNano: 189,
+      transferFastNano: 252,
+    })
   })
 
-  it('calls onxc_gasPrice and returns gas price number', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        jsonrpc: '2.0',
-        id: 8,
-        result: 1050000,
-      }),
-    })
+  it('calls onxc_gasPrice and returns numeric gas price', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 8, result: 1050000 }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ jsonrpc: '2.0', id: 9, result: { base_fee: 7 } }),
+      })
     globalThis.fetch = mockFetch as any
 
-    const gp = await client.getGasPrice()
-    expect(gp).toBe(1050000)
+    expect(await client.getGasPrice()).toBe(1050000)
+    expect(await client.getGasPrice()).toBe(7)
+  })
+
+  it('queries Phase 4-7 ONX Protocol RPC methods and REST /api/status', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 1,
+          result: { network: 'oenexa-mainnet-1', shielded_proof_system: 'groth16-bn254', shielded_pool_active: true },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 2,
+          result: { leaf_index: 0, commitment: '0x11', tree_root: '0x22', tree_leaf_count: 1, merkle_path: [], verified: true },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ online: true, chain_height: 900, network: 'mainnet' }),
+      })
+    globalThis.fetch = mockFetch as any
+
+    const sec = await client.getQuantumSecurityReport()
+    expect(sec.shielded_proof_system).toBe('groth16-bn254')
+
+    const wit = await client.getShieldedWitness(0)
+    expect(wit.verified).toBe(true)
+
+    const rest = await client.getRestStatus()
+    expect(rest.chain_height).toBe(900)
+    expect(mockFetch).toHaveBeenLastCalledWith('http://127.0.0.1:8545/api/status')
   })
 
   it('throws RPCError when server returns JSON-RPC error', async () => {

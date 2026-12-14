@@ -16,8 +16,23 @@ const TEMPLATES: Record<string, MethodTemplate> = {
   feeEstimate: { method: 'onxc_feeEstimate', params: [] },
   gasPrice: { method: 'onxc_gasPrice', params: [] },
   blockByHeight: { method: 'onxc_blockByHeight', params: [1] },
-  getBalance: { method: 'onxc_getBalance', params: ['0x0000000000000000000000000000000000000000000000000000000000000000', 'latest'] },
+  getBalance: {
+    method: 'onxc_getBalance',
+    params: ['0x0000000000000000000000000000000000000000000000000000000000000000'],
+  },
+  getTxCount: {
+    method: 'onxc_getTransactionCount',
+    params: ['0x0000000000000000000000000000000000000000000000000000000000000000'],
+  },
+  tokenomics: { method: 'onxc_getTokenomics', params: [] },
+  stakingInfo: { method: 'onxc_getStakingInfo', params: [] },
+  totalDelegated: { method: 'onxc_getTotalDelegated', params: [] },
+  delegations: {
+    method: 'onxc_getDelegations',
+    params: ['0x0000000000000000000000000000000000000000000000000000000000000000'],
+  },
   shieldedBal: { method: 'onxc_getShieldedBalance', params: [] },
+  shieldedWitness: { method: 'onxc_getShieldedWitness', params: [0] },
   turnstile: { method: 'onxc_getTurnstileStatus', params: [] },
   quantumSecurity: { method: 'onxc_getQuantumSecurityReport', params: [] },
   consensusStatus: { method: 'onxc_getConsensusStatus', params: [] },
@@ -46,14 +61,18 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
     setResponseOutput(null)
 
     try {
-      let parsedParams = []
+      let parsedParams: any[] = []
       if (paramsJson.trim()) {
-        parsedParams = JSON.parse(paramsJson)
+        const parsed = JSON.parse(paramsJson)
+        if (!Array.isArray(parsed)) {
+          throw new Error('JSON-RPC 2.0 params must be a JSON array (e.g., [] or [1])')
+        }
+        parsedParams = parsed
       }
-      const res = await client.dispatch(method, parsedParams)
+      const res = await client.dispatch(method.trim(), parsedParams)
       setResponseOutput(JSON.stringify(res, null, 2))
     } catch (err: any) {
-      setError(err.message || 'RPC Call Failed')
+      setError(err?.message || 'RPC Call Failed')
     } finally {
       setExecuting(false)
     }
@@ -64,7 +83,7 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
       <div className="tab-header">
         <div>
           <h2 className="tab-title">Interactive JSON-RPC 2.0 Console</h2>
-          <p className="tab-subtitle">Test and debug node RPC endpoints directly</p>
+          <p className="tab-subtitle">Test and debug ONX Protocol node RPC endpoints directly</p>
         </div>
       </div>
 
@@ -111,9 +130,9 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
 
         <div className="form-action mt-3">
           <button
-            onClick={handleExecute}
+            onClick={() => void handleExecute()}
             className="btn primary"
-            disabled={executing}
+            disabled={executing || !method.trim()}
             aria-label="Execute RPC Call"
           >
             {executing ? 'Executing...' : '⚡ Execute RPC Call'}
