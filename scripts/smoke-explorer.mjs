@@ -45,6 +45,10 @@ async function main() {
   if (!home.ok) {
     throw new Error(`SPA / failed: ${home.status}`)
   }
+  const html = await home.text()
+  if (!html.includes('<div id="root"></div>')) {
+    throw new Error('SPA / HTML missing <div id="root"></div>')
+  }
   const xfo = home.headers.get('x-frame-options')
   const xcto = home.headers.get('x-content-type-options')
   if (!xfo || !xcto) {
@@ -52,11 +56,28 @@ async function main() {
   }
   console.log(`[smoke] Security headers OK (X-Frame-Options=${xfo}, X-Content-Type-Options=${xcto})`)
 
+  const scriptMatch = html.match(/src=["'](\.?\/assets\/[^"']+\.js)["']/i)
+  if (scriptMatch) {
+    const assetPath = scriptMatch[1].replace(/^\./, '')
+    const assetRes = await fetchWithTimeout(`${baseUrl}${assetPath}`)
+    if (!assetRes.ok) {
+      throw new Error(`Built bundle asset ${assetPath} failed: ${assetRes.status}`)
+    }
+    console.log(`[smoke] Asset ${assetPath} -> ${assetRes.status}`)
+  }
+
   const metrics = await fetchWithTimeout(`${baseUrl}/metrics`)
   if (metrics.status !== 403 && metrics.status !== 404) {
     throw new Error(`/metrics expected 403/404, got ${metrics.status}`)
   }
   console.log(`[smoke] /metrics blocked -> ${metrics.status}`)
+
+  const restStatus = await fetchWithTimeout(`${baseUrl}/api/status`)
+  if (!restStatus.ok) {
+    throw new Error(`/api/status failed: ${restStatus.status}`)
+  }
+  const statusJson = await restStatus.json()
+  console.log(`[smoke] /api/status -> version=${statusJson.version ?? 'unknown'}, height=${statusJson.chain_height ?? 0}`)
 
   const info = await rpcCall('onxc_chainInfo', [])
   if (typeof info?.height !== 'number') {

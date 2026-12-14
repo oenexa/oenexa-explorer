@@ -3,6 +3,7 @@ import type { ONXCClient } from '../services/rpcClient'
 import type {
   BlockInfo,
   ChainInfo,
+  NodeRestStatus,
   NormalizedFeeEstimate,
   QuantumSecurityReport,
   TokenomicsInfo,
@@ -35,6 +36,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const [tokenomics, setTokenomics] = useState<TokenomicsInfo | null>(null)
   const [totalDelegated, setTotalDelegated] = useState<TotalDelegatedInfo | null>(null)
   const [recentBlocks, setRecentBlocks] = useState<BlockInfo[]>([])
+  const [restStatus, setRestStatus] = useState<NodeRestStatus | null>(null)
   const [loading, setLoading] = useState(!liveInfo)
   const [error, setError] = useState<string | null>(null)
 
@@ -107,6 +109,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           .then((res) => {
             if (Array.isArray(res) && res.length > 0 && typeof res[0]?.height === 'number') {
               setRecentBlocks(res)
+            }
+          })
+          .catch(() => undefined),
+      )
+    }
+    if (typeof client.getRestStatus === 'function') {
+      tasks.push(
+        client
+          .getRestStatus()
+          .then((res) => {
+            if (res && typeof res.version === 'string' && typeof res.state_root === 'string') {
+              setRestStatus(res)
             }
           })
           .catch(() => undefined),
@@ -309,6 +323,25 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                       {feeEstimate.slowTip} / {feeEstimate.standardTip} / {feeEstimate.fastTip} nano-ONXC
                     </span>
                   </div>
+                )}
+                {restStatus && (
+                  <>
+                    <div className="info-row">
+                      <span className="info-key">Node Release / Profile:</span>
+                      <span className="info-val">
+                        {restStatus.version} ({restStatus.network})
+                      </span>
+                    </div>
+                    {restStatus.state_root && (
+                      <div className="info-row">
+                        <span className="info-key">Head State Root:</span>
+                        <div className="copy-inline-group">
+                          <code className="info-val break-all">{restStatus.state_root}</code>
+                          <CopyButton value={restStatus.state_root} label="Copy" ariaLabel="Copy state root" />
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 

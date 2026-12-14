@@ -145,6 +145,16 @@ describe('React Component Suite (TDD)', () => {
         coin_name: 'Open Network for the Next Generation Coin',
         staking_yield_apy_67pct: 12.5,
       }),
+      getRestStatus: vi.fn().mockResolvedValue({
+        version: 'v1.2.0-onx',
+        network: 'mainnet',
+        chain_height: 105,
+        peer_count: 4,
+        pending_tx: 2,
+        state_root: '0x9988aabbcc',
+        timestamp: '2026-12-14T00:00:00Z',
+        online: true,
+      }),
     })
     render(<DashboardTab client={client} />)
 
@@ -157,6 +167,8 @@ describe('React Component Suite (TDD)', () => {
     expect(screen.getByText('105')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.getByText(/10,000,525 ONXC/i)).toBeInTheDocument()
+    expect(screen.getByText(/v1\.2\.0-onx \(mainnet\)/i)).toBeInTheDocument()
+    expect(screen.getByText('0x9988aabbcc')).toBeInTheDocument()
 
     const refreshBtn = screen.getByRole('button', { name: /refresh/i })
     await act(async () => {
@@ -203,6 +215,11 @@ describe('React Component Suite (TDD)', () => {
     expect(screen.getByText('2.5000')).toBeInTheDocument()
     expect(screen.getByText(/ONXC1A2B3C4D5E6F7890123456789012345678901/i)).toBeInTheDocument()
     expect(screen.getByText(/0xtxhash123/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Export Block JSON/i })).toBeInTheDocument()
+
+    const pauseBtn = screen.getByRole('button', { name: /Pause Feed/i })
+    fireEvent.click(pauseBtn)
+    expect(screen.getByRole('button', { name: /Resume Feed/i })).toBeInTheDocument()
 
     // Search a tx hash and verify Transaction & Execution Receipt renders exact block/gas/status
     fireEvent.change(searchInput, { target: { value: `0x${txHash}` } })
@@ -213,6 +230,7 @@ describe('React Component Suite (TDD)', () => {
     })
     expect(screen.getByText(/Block #105/i)).toBeInTheDocument()
     expect(screen.getByText('3.0000 ONXC')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Export Transaction JSON/i })).toBeInTheDocument()
   })
 
   it('ValidatorsTab loads security report, staking curve, and delegator stakes', async () => {

@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-14
+### Security & UX Enhancements
+- Removed the inline theme `<script>` from `index.html` into `src/main.tsx`, making the HTML shell strictly `script-src 'self'` CSP compliant.
+- Added live `/api/status` enrichment in `DashboardTab.tsx` (Node Release version, network profile, and copyable head `state_root`).
+- Added `Pause Feed` / `Resume Feed` auto-refresh control on `ExplorerTab.tsx` and `Export JSON` download actions (`src/utils/download.ts`) on `BlockDetailCard` and `TxReceiptCard`.
+- Added automated `src/test/configSecurity.test.ts` invariants verifying `index.html` inline-script absence, `nginx.conf` CSP & child asset header inheritance, and `api/v1/openapi.json` sync with `RpcConsoleTab`.
+- Upgraded `scripts/smoke-explorer.mjs` to validate SPA asset serving (`200 OK`) and `/api/status` telemetry alongside `/healthz`, `/metrics`, and `/rpc`.
+
 ## [1.4.0] - 2026-12-14
 ### Added
 - Added bidirectional URL query deep-linking (`?tab=...&q=...` with browser Back/Forward `popstate` support) via `src/utils/navigation.ts` and `App.tsx`, plus `/` keyboard focus shortcut in `ExplorerTab.tsx`.

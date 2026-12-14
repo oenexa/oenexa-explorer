@@ -10,7 +10,7 @@ interface MethodTemplate {
   params: any[]
 }
 
-const TEMPLATES: Record<string, MethodTemplate> = {
+export const RPC_TEMPLATES: Record<string, MethodTemplate> = {
   chainInfo: { method: 'onxc_chainInfo', params: [] },
   recentBlocks: { method: 'onxc_recentBlocks', params: [5] },
   feeEstimate: { method: 'onxc_feeEstimate', params: [] },
@@ -48,7 +48,7 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
 
   const handleTemplateSelect = (key: string) => {
     setSelectedTemplate(key)
-    const tpl = TEMPLATES[key]
+    const tpl = RPC_TEMPLATES[key]
     if (tpl) {
       setMethod(tpl.method)
       setParamsJson(JSON.stringify(tpl.params, null, 2))
@@ -91,14 +91,14 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
         <div className="form-group mb-3">
           <label>Pre-filled Method Templates</label>
           <div className="btn-group">
-            {Object.keys(TEMPLATES).map((key) => (
+            {Object.keys(RPC_TEMPLATES).map((key) => (
               <button
                 key={key}
                 type="button"
                 className={`btn-sm ${selectedTemplate === key ? 'primary' : 'secondary'}`}
                 onClick={() => handleTemplateSelect(key)}
               >
-                {TEMPLATES[key].method}
+                {RPC_TEMPLATES[key].method}
               </button>
             ))}
           </div>

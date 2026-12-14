@@ -1,0 +1,49 @@
+/// <reference types="vite/client" />
+import { describe, it, expect } from 'vitest'
+import htmlRaw from '../../index.html?raw'
+import nginxRaw from '../../nginx.conf?raw'
+import openapiSpec from '../../api/v1/openapi.json'
+import { RPC_TEMPLATES } from '../components/RpcConsoleTab'
+
+describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
+  it('index.html uses strict external module script without inline script execution', () => {
+    const scriptTags = [...htmlRaw.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    expect(scriptTags.length).toBe(1)
+    expect(scriptTags[0][1]).toContain('src="/src/main.tsx"')
+    expect(scriptTags[0][2].trim()).toBe('')
+  })
+
+  it('nginx.conf enforces security headers even inside asset cache blocks and blocks /metrics', () => {
+    expect(nginxRaw).toContain('Content-Security-Policy')
+    expect(nginxRaw).toContain("script-src 'self'")
+    expect(nginxRaw).toContain("object-src 'none'")
+    expect(nginxRaw).toContain("frame-ancestors 'self'")
+    expect(nginxRaw).toMatch(/location\s*=\s*\/metrics\s*\{[\s\S]*?return 403;/m)
+    expect(nginxRaw).toMatch(/location\s+\/actuator\/\s*\{[\s\S]*?return 403;/m)
+    expect(nginxRaw).toMatch(/location\s+\/rpc\s*\{[\s\S]*?client_max_body_size\s+2m;/m)
+
+    // Nginx drops server-level add_header in child locations defining add_header
+    for (const blockPath of ['/assets/', '/explorer/assets/']) {
+      const escaped = blockPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const match = nginxRaw.match(new RegExp(`location\\s+${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'm'))
+      expect(match, `missing location ${blockPath}`).not.toBeNull()
+      const blockBody = match![1]
+      expect(blockBody).toContain('X-Frame-Options')
+      expect(blockBody).toContain('X-Content-Type-Options')
+    }
+  })
+
+  it('api/v1/openapi.json stays synchronized with every RpcConsoleTab method template', () => {
+    expect(openapiSpec.openapi).toBe('3.1.0')
+
+    const paths = openapiSpec.paths as Record<string, unknown>
+    for (const requiredPath of ['/', '/explorer/', '/healthz', '/api/status', '/rpc']) {
+      expect(paths[requiredPath]).toBeDefined()
+    }
+
+    const documentedMethods = new Set<string>(openapiSpec.components.schemas.JsonRpcRequest.properties.method.enum)
+    for (const tpl of Object.values(RPC_TEMPLATES)) {
+      expect(documentedMethods.has(tpl.method), `${tpl.method} missing from openapi.json`).toBe(true)
+    }
+  })
+})

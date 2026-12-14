@@ -18,6 +18,11 @@
 - [x] `RecentActivityCard` live block tempo, gas utilization, and burned-fee telemetry from `onxc_recentBlocks`.
 - [x] Cross-tab integration tests (`integrationFlow.test.tsx`) and `scripts/smoke-explorer.mjs` gateway verifier.
 
+## Phase 5: CSP Compliance, REST Node Telemetry & Automated Contract Guards (v1.5.0 — Completed)
+- [x] Strict `script-src 'self'` HTML entrypoint (`index.html` zero inline scripts) & theme bootstrap in `src/main.tsx`.
+- [x] Node `/api/status` version & head `state_root` display, block feed Pause/Resume toggle, and Block/Tx JSON export.
+- [x] Automated `configSecurity.test.ts` invariants across Nginx CSP/headers, OpenAPI 3.1, and `RpcConsoleTab` templates.
+
 ## Future Backlog
 - [ ] Real-time WebSocket / SSE block subscription stream when `oenexa-node` publishes WS events.
 - [ ] Automated browser E2E Playwright harness under `tests/e2e` against local devnet Docker Compose.

@@ -1,5 +1,6 @@
 import React from 'react'
 import type { TransactionInfo, TxReceipt } from '../../types/rpc'
+import { downloadJsonFile } from '../../utils/download'
 import { formatNanoOnxc, formatTxType, shortenHex } from '../../utils/format'
 import { CopyButton } from '../common/CopyButton'
 
@@ -30,13 +31,25 @@ export const TxReceiptCard: React.FC<TxReceiptCardProps> = ({
     <div className="card mt-4">
       <div className="card-header-flex">
         <h3 className="card-title">Transaction &amp; Execution Receipt</h3>
-        {receipt ? (
-          <span className={`badge ${receipt.status === '0x1' ? 'success' : 'danger'}`}>
-            {receipt.status === '0x1' ? 'EXECUTED (SUCCESS)' : 'REVERTED'}
-          </span>
-        ) : (
-          <span className="badge secondary">INDEXED TX</span>
-        )}
+        <div className="btn-group">
+          {receipt ? (
+            <span className={`badge ${receipt.status === '0x1' ? 'success' : 'danger'}`}>
+              {receipt.status === '0x1' ? 'EXECUTED (SUCCESS)' : 'REVERTED'}
+            </span>
+          ) : (
+            <span className="badge secondary">INDEXED TX</span>
+          )}
+          <button
+            type="button"
+            className="btn-sm secondary"
+            onClick={() =>
+              downloadJsonFile(`onx-tx-${tx.hash.replace(/^0x/, '').slice(0, 10)}.json`, { tx, receipt })
+            }
+            aria-label="Export Transaction JSON"
+          >
+            ⬇ Export JSON
+          </button>
+        </div>
       </div>
 
       <div className="detail-table">

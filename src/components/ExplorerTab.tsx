@@ -38,6 +38,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   const [recentBlocks, setRecentBlocks] = useState<BlockInfo[]>([])
   const [loading, setLoading] = useState(false)
   const [loadingRecent, setLoadingRecent] = useState(false)
+  const [autoRefreshPaused, setAutoRefreshPaused] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const fetchRecent = useCallback(async () => {
@@ -56,9 +57,10 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
 
   useEffect(() => {
     void fetchRecent()
+    if (autoRefreshPaused) return undefined
     const interval = setInterval(() => void fetchRecent(), 6000)
     return () => clearInterval(interval)
-  }, [fetchRecent])
+  }, [fetchRecent, autoRefreshPaused])
 
   useEffect(() => {
     const handleKeyDown = (ev: KeyboardEvent) => {
@@ -308,14 +310,24 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
       <div className="card mt-4">
         <div className="card-header-flex">
           <h3 className="card-title">Live Recent Blocks</h3>
-          <button
-            onClick={() => void fetchRecent()}
-            className="btn-sm secondary"
-            disabled={loadingRecent}
-            aria-label="Refresh recent blocks"
-          >
-            {loadingRecent ? 'Refreshing...' : '🔄 Refresh Feed'}
-          </button>
+          <div className="btn-group">
+            <button
+              type="button"
+              onClick={() => setAutoRefreshPaused((prev) => !prev)}
+              className="btn-sm secondary"
+              aria-label={autoRefreshPaused ? 'Resume Feed' : 'Pause Feed'}
+            >
+              {autoRefreshPaused ? '▶ Resume Feed' : '⏸ Pause Feed'}
+            </button>
+            <button
+              onClick={() => void fetchRecent()}
+              className="btn-sm secondary"
+              disabled={loadingRecent}
+              aria-label="Refresh recent blocks"
+            >
+              {loadingRecent ? 'Refreshing...' : '🔄 Refresh Feed'}
+            </button>
+          </div>
         </div>
 
         {recentBlocks.length > 0 ? (

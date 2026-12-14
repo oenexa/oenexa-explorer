@@ -1,5 +1,6 @@
 import React from 'react'
 import type { BlockInfo } from '../../types/rpc'
+import { downloadJsonFile } from '../../utils/download'
 import { formatNanoOnxc, formatTimestamp, formatTxType } from '../../utils/format'
 import { CopyButton } from '../common/CopyButton'
 
@@ -21,7 +22,17 @@ export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
     <div className="card mt-4">
       <div className="card-header-flex">
         <h3 className="card-title">Block #{block.height} Details</h3>
-        <span className="badge success">{txCount} Transactions</span>
+        <div className="btn-group">
+          <span className="badge success">{txCount} Transactions</span>
+          <button
+            type="button"
+            className="btn-sm secondary"
+            onClick={() => downloadJsonFile(`onx-block-${block.height}.json`, block)}
+            aria-label="Export Block JSON"
+          >
+            ⬇ Export JSON
+          </button>
+        </div>
       </div>
 
       <div className="detail-table">
