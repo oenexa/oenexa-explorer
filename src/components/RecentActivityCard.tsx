@@ -20,7 +20,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({ blocks, 
         <div>
           <h3 className="card-title">Live Block Tempo &amp; Gas Telemetry</h3>
           <p className="tab-subtitle">
-            Computed from last {metrics.sampleCount} committed blocks (`onxc_recentBlocks`)
+            Computed from last {metrics.sampleCount} committed blocks via <code>onxc_recentBlocks</code>
           </p>
         </div>
         <span className="badge secondary">

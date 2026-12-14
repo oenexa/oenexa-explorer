@@ -49,6 +49,7 @@ test.describe('OENEXA ONX Chain Explorer — Browser E2E Verification', () => {
 
     await expect(page.getByText(/Block #110/i).first()).toBeVisible()
     await expect(page.getByText(/\[WS\] Block #110 synced/i)).toBeVisible()
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
 
     await page.getByRole('button', { name: 'Toggle live block stream' }).click()
     await expect(page.getByRole('button', { name: 'Toggle live block stream' })).toHaveText(/STREAM PAUSED/i)

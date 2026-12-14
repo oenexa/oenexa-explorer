@@ -24,7 +24,7 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
   streamTransport = 'polling',
 }) => {
   const [logs, setLogs] = useState<string[]>([])
-  const logsEndRef = useRef<HTMLDivElement>(null)
+  const terminalBodyRef = useRef<HTMLDivElement>(null)
   const lastHeightRef = useRef<number>(-1)
   const lastConnectedRef = useRef<boolean | null>(null)
   const lastTransportRef = useRef<StreamTransport | null>(null)
@@ -86,7 +86,9 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
   }, [connected, height, tipHash, baseFee, mempoolSize, streamTransport])
 
   useEffect(() => {
-    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (terminalBodyRef.current) {
+      terminalBodyRef.current.scrollTop = terminalBodyRef.current.scrollHeight
+    }
   }, [logs])
 
   const renderColoredLog = (log: string) => {
@@ -110,13 +112,12 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
           <div className="dot green"></div>
         </div>
       </div>
-      <div className="terminal-body">
+      <div className="terminal-body" ref={terminalBodyRef}>
         {logs.map((log, i) => (
           <div key={i} className="terminal-line">
             <span className="terminal-prompt">&gt;</span> {renderColoredLog(log)}
           </div>
         ))}
-        <div ref={logsEndRef} />
       </div>
     </div>
   )
