@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { App } from '../App'
 
 const VAL_HEX = '11'.repeat(32)
@@ -260,29 +260,34 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
         expect(screen.getByText(/Block #106/i)).toBeInTheDocument()
       })
 
-      wsInstance.onopen()
+      await act(async () => {
+        wsInstance.onopen()
+      })
       await waitFor(() => {
         expect(screen.getByText('WS LIVE')).toBeInTheDocument()
       })
 
-      wsInstance.onmessage({
-        data: JSON.stringify({
-          type: 'newHead',
-          block: {
-            height: 109,
-            hash: 'ff'.repeat(32),
-            tx_count: 3,
-            gas_used: 42000,
-            gas_limit: 500_000_000,
-            base_fee: 8,
-            timestamp: 1725890010,
-          },
-        }),
+      await act(async () => {
+        wsInstance.onmessage({
+          data: JSON.stringify({
+            type: 'newHead',
+            block: {
+              height: 109,
+              hash: 'ff'.repeat(32),
+              tx_count: 3,
+              gas_used: 42000,
+              gas_limit: 500_000_000,
+              base_fee: 8,
+              timestamp: 1725890010,
+            },
+          }),
+        })
       })
 
       await waitFor(() => {
-        expect(screen.getByText(/Block #110/i)).toBeInTheDocument()
+        expect(screen.getAllByText(/Block #110/i).length).toBeGreaterThanOrEqual(2)
       })
+      expect(screen.getByText(/\[WS\] Block #110 synced/i)).toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('button', { name: /Toggle live block stream/i }))
       expect(screen.getByText('STREAM PAUSED')).toBeInTheDocument()
