@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-14
+### Added
+- Added global Header quick-jump search (`Header.tsx`, `App.tsx`) jumping cleanly to Explorer from any tab.
+- Added `Prev` / `Next` block-height stepping navigation controls inside `BlockDetailCard.tsx`.
+- Added pure-`BigInt` bidirectional `ONXC ⇄ nano-ONXC` converter (`parseOnxcToNano`, `formatNanoToDecimalInput`) inside `WalletTab.tsx`.
+- Expanded `scripts/smoke-explorer.mjs` (`/explorer/` subpath check), `format.test.ts`, `components.test.tsx`, and `integrationFlow.test.tsx`.
+
 ## [1.5.0] - 2026-12-14
 ### Security & UX Enhancements
 - Removed the inline theme `<script>` from `index.html` into `src/main.tsx`, making the HTML shell strictly `script-src 'self'` CSP compliant.

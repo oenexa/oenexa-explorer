@@ -192,6 +192,7 @@ export const App: React.FC = () => {
         height={height}
         chainId={liveChainId}
         onEndpointChange={handleEndpointChange}
+        onQuickSearch={navigateToExplorer}
       />
 
       <div className="cyber-ticker-container">

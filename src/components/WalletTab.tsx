@@ -4,8 +4,10 @@ import type { DelegationRecord, NormalizedFeeEstimate } from '../types/rpc'
 import {
   formatHexOrByteArray,
   formatNanoOnxc,
+  formatNanoToDecimalInput,
   isHexAddress,
   isValidSignedTxHex,
+  parseOnxcToNano,
   secureRandomHex,
   shortenHex,
 } from '../utils/format'
@@ -34,6 +36,11 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
   const [callData, setCallData] = useState('')
   const [callOutput, setCallOutput] = useState<string | null>(null)
   const [calling, setCalling] = useState(false)
+
+  // Precision BigInt ONXC <-> nano-ONXC unit converter
+  const [onxcUnitInput, setOnxcUnitInput] = useState('1')
+  const [nanoUnitInput, setNanoUnitInput] = useState('1000000000')
+  const [unitError, setUnitError] = useState<string | null>(null)
 
   const loadFeeGuide = useCallback(async () => {
     if (typeof client.getNormalizedFeeEstimate !== 'function') return
@@ -352,6 +359,77 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
               <code>Return Data: {callOutput}</code>
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="card mt-4">
+        <h3 className="card-title">🧮 Exact BigInt Unit Converter (ONXC ⇄ nano-ONXC)</h3>
+        <p className="tab-subtitle mb-3">
+          ONX Chain enforces exact 9-decimal integer accounting (1 ONXC = 1,000,000,000 nano-ONXC).
+        </p>
+        {unitError && (
+          <div className="alert-box error mb-3" role="alert">
+            <span>⚠️ {unitError}</span>
+          </div>
+        )}
+        <div className="form-grid">
+          <div className="form-group">
+            <label htmlFor="conv-onxc">Amount (ONXC)</label>
+            <div className="input-with-badge">
+              <input
+                id="conv-onxc"
+                type="text"
+                value={onxcUnitInput}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setOnxcUnitInput(val)
+                  if (!val.trim()) {
+                    setUnitError(null)
+                    setNanoUnitInput('')
+                    return
+                  }
+                  try {
+                    setNanoUnitInput(parseOnxcToNano(val))
+                    setUnitError(null)
+                  } catch (err: any) {
+                    setUnitError(err?.message || 'Invalid ONXC input')
+                  }
+                }}
+                placeholder="1.0"
+                className="form-input font-mono"
+              />
+              <CopyButton value={onxcUnitInput} label="Copy" ariaLabel="Copy ONXC amount" />
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="conv-nano">Integer Amount (nano-ONXC)</label>
+            <div className="input-with-badge">
+              <input
+                id="conv-nano"
+                type="text"
+                value={nanoUnitInput}
+                onChange={(e) => {
+                  const val = e.target.value.trim()
+                  setNanoUnitInput(val)
+                  if (!val) {
+                    setUnitError(null)
+                    setOnxcUnitInput('')
+                    return
+                  }
+                  if (!/^\d+$/.test(val)) {
+                    setUnitError('nano-ONXC must be a non-negative integer string')
+                    return
+                  }
+                  setUnitError(null)
+                  setOnxcUnitInput(formatNanoToDecimalInput(val))
+                }}
+                placeholder="1000000000"
+                className="form-input font-mono"
+              />
+              <CopyButton value={nanoUnitInput} label="Copy" ariaLabel="Copy nano-ONXC amount" />
+            </div>
+          </div>
         </div>
       </div>
     </section>

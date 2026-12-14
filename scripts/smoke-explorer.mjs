@@ -56,6 +56,12 @@ async function main() {
   }
   console.log(`[smoke] Security headers OK (X-Frame-Options=${xfo}, X-Content-Type-Options=${xcto})`)
 
+  const prefixed = await fetchWithTimeout(`${baseUrl}/explorer/`)
+  if (!prefixed.ok) {
+    throw new Error(`/explorer/ subpath failed: ${prefixed.status}`)
+  }
+  console.log(`[smoke] /explorer/ -> ${prefixed.status}`)
+
   const scriptMatch = html.match(/src=["'](\.?\/assets\/[^"']+\.js)["']/i)
   if (scriptMatch) {
     const assetPath = scriptMatch[1].replace(/^\./, '')

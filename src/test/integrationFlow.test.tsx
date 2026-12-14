@@ -218,5 +218,20 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
       expect(screen.getByText('HEALTHY_BFT_POS')).toBeInTheDocument()
     })
     expect(window.location.search).toBe('?tab=validators')
+
+    // Global Quick Search from Header while on Validators tab jumps directly into Block Inspector
+    const quickInput = screen.getByLabelText('Global chain search')
+    fireEvent.change(quickInput, { target: { value: '105' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Quick Jump' }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/Block #105 Details/i)).toBeInTheDocument()
+    })
+
+    // Step Prev Block button triggers getBlockByHeight(104)
+    fireEvent.click(screen.getByRole('button', { name: 'Previous Block' }))
+    await waitFor(() => {
+      expect(window.location.search).toBe('?tab=explorer&q=104')
+    })
   })
 })

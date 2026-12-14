@@ -8,6 +8,7 @@ export interface HeaderProps {
   height: number
   chainId?: string | number
   onEndpointChange: (url: string) => void
+  onQuickSearch?: (query: string) => void
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,10 +17,12 @@ export const Header: React.FC<HeaderProps> = ({
   height,
   chainId,
   onEndpointChange,
+  onQuickSearch,
 }) => {
   const [editingUrl, setEditingUrl] = useState(false)
   const [tempUrl, setTempUrl] = useState(endpoint)
   const [urlError, setUrlError] = useState<string | null>(null)
+  const [quickQuery, setQuickQuery] = useState('')
 
   const handleSaveEndpoint = () => {
     try {
@@ -37,6 +40,14 @@ export const Header: React.FC<HeaderProps> = ({
     setEditingUrl(false)
   }
 
+  const handleQuickSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const clean = quickQuery.trim()
+    if (!clean || !onQuickSearch) return
+    onQuickSearch(clean)
+    setQuickQuery('')
+  }
+
   return (
     <header className="header-container">
       <div className="brand-section">
@@ -50,6 +61,27 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </div>
       </div>
+
+      {onQuickSearch && (
+        <form onSubmit={handleQuickSubmit} className="header-search-form">
+          <input
+            type="text"
+            value={quickQuery}
+            onChange={(e) => setQuickQuery(e.target.value)}
+            placeholder="Quick jump: block # / tx hash / address..."
+            className="header-search-input font-mono"
+            aria-label="Global chain search"
+          />
+          <button
+            type="submit"
+            className="btn-sm primary"
+            disabled={!quickQuery.trim()}
+            aria-label="Quick Jump"
+          >
+            Go
+          </button>
+        </form>
+      )}
 
       <div className="status-section">
         <div className="metric-pill">

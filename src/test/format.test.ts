@@ -2,11 +2,13 @@ import { describe, it, expect } from 'vitest'
 import {
   formatHexOrByteArray,
   formatNanoOnxc,
+  formatNanoToDecimalInput,
   formatTimestamp,
   formatTxType,
   isHexAddress,
   isHexHash64,
   isValidSignedTxHex,
+  parseOnxcToNano,
   sanitizeRpcEndpoint,
   shortenHex,
 } from '../utils/format'
@@ -59,5 +61,17 @@ describe('ONX Chain format & security utilities', () => {
     expect(() => sanitizeRpcEndpoint('javascript:alert(1)')).toThrow()
     expect(() => sanitizeRpcEndpoint('//evil.example/rpc')).toThrow()
     expect(() => sanitizeRpcEndpoint('')).toThrow()
+  })
+
+  it('converts between decimal ONXC and integer nano-ONXC with zero float drift', () => {
+    expect(parseOnxcToNano('1.5')).toBe('1500000000')
+    expect(parseOnxcToNano('100000000')).toBe('100000000000000000')
+    expect(parseOnxcToNano('0.000000007')).toBe('7')
+    expect(() => parseOnxcToNano('1.1234567890')).toThrow()
+    expect(() => parseOnxcToNano('-5')).toThrow()
+
+    expect(formatNanoToDecimalInput('1500000000')).toBe('1.5')
+    expect(formatNanoToDecimalInput('7')).toBe('0.000000007')
+    expect(formatNanoToDecimalInput(1_000_000_000n)).toBe('1')
   })
 })

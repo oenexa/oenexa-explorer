@@ -293,6 +293,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
           block={block}
           onInspectTransaction={(h) => void inspectTransaction(h)}
           onInspectAddress={(addr) => void inspectAddress(addr)}
+          onInspectBlock={(h) => void handleSearch(undefined, String(h))}
         />
       )}
 

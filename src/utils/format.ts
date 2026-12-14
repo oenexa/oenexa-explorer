@@ -178,3 +178,32 @@ export function secureRandomHex(byteLength: number): string {
   }
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+/**
+ * Parses a decimal ONXC string (up to 9 fractional digits) into an exact integer nano-ONXC string
+ * using BigInt arithmetic without floating-point rounding drift.
+ */
+export function parseOnxcToNano(input: string): string {
+  const trimmed = input.trim()
+  if (!/^\d+(?:\.\d{1,9})?$/.test(trimmed)) {
+    throw new Error('Enter a non-negative ONXC amount with at most 9 decimal places')
+  }
+  const [wholePart, fracPart = ''] = trimmed.split('.')
+  const wholeNano = BigInt(wholePart) * NANO_PER_ONXC
+  const fracNano = BigInt(fracPart.padEnd(ONXC_DECIMALS, '0'))
+  return (wholeNano + fracNano).toString()
+}
+
+/**
+ * Formats an integer nano-ONXC value cleanly to exact canonical ONXC decimal string.
+ */
+export function formatNanoToDecimalInput(rawNano: string | bigint): string {
+  const clean = typeof rawNano === 'bigint' ? rawNano : parseBigIntValue(rawNano)
+  const whole = clean / NANO_PER_ONXC
+  const rem = clean % NANO_PER_ONXC
+  if (rem === 0n) {
+    return whole.toString()
+  }
+  const frac = rem.toString().padStart(ONXC_DECIMALS, '0').replace(/0+$/, '')
+  return `${whole.toString()}.${frac}`
+}

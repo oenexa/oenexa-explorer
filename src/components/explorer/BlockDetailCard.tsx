@@ -8,12 +8,14 @@ export interface BlockDetailCardProps {
   block: BlockInfo
   onInspectTransaction: (txHash: string) => void
   onInspectAddress: (address: string) => void
+  onInspectBlock?: (height: number) => void
 }
 
 export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
   block,
   onInspectTransaction,
   onInspectAddress,
+  onInspectBlock,
 }) => {
   const proposer = block.proposer || block.validator_addr
   const txCount = block.txCount ?? block.tx_count ?? (block.transactions ? block.transactions.length : 0)
@@ -24,6 +26,27 @@ export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
         <h3 className="card-title">Block #{block.height} Details</h3>
         <div className="btn-group">
           <span className="badge success">{txCount} Transactions</span>
+          {onInspectBlock && (
+            <>
+              <button
+                type="button"
+                className="btn-sm secondary"
+                disabled={block.height <= 0}
+                onClick={() => onInspectBlock(block.height - 1)}
+                aria-label="Previous Block"
+              >
+                ◀ Prev
+              </button>
+              <button
+                type="button"
+                className="btn-sm secondary"
+                onClick={() => onInspectBlock(block.height + 1)}
+                aria-label="Next Block"
+              >
+                Next ▶
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="btn-sm secondary"

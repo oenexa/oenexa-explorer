@@ -23,6 +23,10 @@
 - [x] Node `/api/status` version & head `state_root` display, block feed Pause/Resume toggle, and Block/Tx JSON export.
 - [x] Automated `configSecurity.test.ts` invariants across Nginx CSP/headers, OpenAPI 3.1, and `RpcConsoleTab` templates.
 
+## Phase 6: Global Quick Jump, Block Stepping & BigInt Unit Converter (v1.6.0 — Completed)
+- [x] Header global quick-jump search across all tabs and `◀ Prev` / `Next ▶` block navigation.
+- [x] Exact `BigInt` `ONXC ⇄ nano-ONXC` converter in `WalletTab` and `/explorer/` smoke probe validation.
+
 ## Future Backlog
 - [ ] Real-time WebSocket / SSE block subscription stream when `oenexa-node` publishes WS events.
 - [ ] Automated browser E2E Playwright harness under `tests/e2e` against local devnet Docker Compose.

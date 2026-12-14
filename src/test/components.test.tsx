@@ -309,6 +309,14 @@ describe('React Component Suite (TDD)', () => {
     await waitFor(() => {
       expect(screen.getByText(/0xcreatedtxhash123/i)).toBeInTheDocument()
     })
+
+    // Verify exact BigInt unit converter inside WalletTab
+    const onxcConv = screen.getByLabelText(/Amount \(ONXC\)/i)
+    const nanoConv = screen.getByLabelText(/Integer Amount \(nano-ONXC\)/i)
+    fireEvent.change(onxcConv, { target: { value: '2.5' } })
+    expect((nanoConv as HTMLInputElement).value).toBe('2500000000')
+    fireEvent.change(nanoConv, { target: { value: '7' } })
+    expect((onxcConv as HTMLInputElement).value).toBe('0.000000007')
   })
 
   it('ShieldedTab fails closed on RPC error and verifies live Merkle witness', async () => {
