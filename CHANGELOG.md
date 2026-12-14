@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-14
+### Added
+- Built modular OENEXA public website & portal architecture backed strictly by verified `oenexa-node` / `oenexa-docs` capabilities (`src/data/siteContent.ts`, `MegaMenu`, `QuickSearchModal` with `Ctrl/⌘K`, `MobileNavDrawer`, `SectionHeading`, `NumberedCard` `01–03`, `MetricStat`, `CTABentoGrid`, `Footer`, and `NotFoundView` `404` route recovery).
+- Added `DeveloperHubTab` (`/?tab=developers`) featuring a live EIP-1559 Fee Calculator querying `onxc_feeEstimate`, tested RPC/CLI/WASM snippets, copyable coding-agent setup prompt, SDK `Coming soon` status, and direct link to `https://academy.oenexa.com/`.
+- Added `NetworkTab` (`/?tab=network`) displaying live single-validator node status alongside verified loopback benchmarks (`docs/BENCHMARKS.md`), and `SecurityTab` (`/?tab=security`) documenting NIST FIPS 204/203/202 primitives, pre-mainnet fail-closed ZK/audit posture, and `security@oenexa.com`.
+- Added SEO & agent discovery assets (`index.html` canonical/OG/Twitter metadata, `public/robots.txt`, `public/sitemap.xml`, `public/llms.txt`, `public/og-card.svg`) plus `@media (prefers-reduced-motion: reduce)` support.
+- Added `src/test/portalUpgrade.test.tsx` and expanded Playwright E2E specs (`tests/e2e/explorer.spec.ts`) across `360px`, `768px`, `1024px`, and `1440px` viewports, MegaMenu, `Ctrl/⌘K`, Fee Calculator, `404`, and static SEO routes.
+
 ## [2.0.0] - 2026-12-14
 ### Changed
 - Redesigned the OENEXA (`oenexa.com`) web UI following `solana.com`'s dark obsidian visual system (`#000000` canvas, `#ECE4FD1F` hairlines, `Space Grotesk` + `Inter` + `JetBrains Mono`, `#9945FF` → `#14F195` gradients, frosted `backdrop-blur` navbar & pill navigation, and obsidian-purple-mint 3D coin crest).

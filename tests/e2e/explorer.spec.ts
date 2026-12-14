@@ -21,13 +21,46 @@ test.describe('OENEXA ONX Chain Explorer — Browser E2E Verification', () => {
     await expect(page.getByText('v1.7.0-e2e (mainnet)')).toBeVisible()
     await expect(page.getByText(/Live Block Tempo & Gas Telemetry/i)).toBeVisible()
     await expect(page.getByRole('heading', { name: /The sovereign ledger/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /How ONX Protocol works\./i })).toBeVisible()
     await expect(page.getByRole('heading', { name: /Build & verify on ONX Chain\./i })).toBeVisible()
-    await expect(page.getByText('OENEXA • ONX Chain Explorer v2.0.0')).toBeVisible()
-    expect(await page.locator('a[href*="oenexa.com"]').count()).toBe(0)
+    await expect(page.getByText('OENEXA • ONX Chain Explorer v3.0.0')).toBeVisible()
+    expect(
+      await page
+        .locator(
+          'a[href*="app.oenexa.com"], a[href*="exchange.oenexa.com"], a[href*="wallet.oenexa.com"], a[href*="ai.oenexa.com"], a[href*="pay.oenexa.com"]',
+        )
+        .count(),
+    ).toBe(0)
 
     await page.getByRole('button', { name: /View Validators →/i }).click()
     await expect(page).toHaveURL(/\?tab=validators/)
     await expect(page.getByText('HEALTHY_BFT_POS')).toBeVisible()
+
+    // Check Developer Hub MegaMenu, Fee Calculator & Agent Prompt
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.getByRole('button', { name: /^Build/i }).click()
+    await page.getByRole('menuitem', { name: /Developer Hub/i }).click()
+    await expect(page).toHaveURL(/\?tab=developers/)
+    await page.getByRole('button', { name: 'Fee Calculator' }).click()
+    await expect(page.getByText(/189 nano-ONXC/i)).toBeVisible()
+
+    // Check Network & Security tabs + Ctrl+K modal + 404 route + SEO endpoints
+    await page.getByRole('button', { name: /Open command search/i }).click()
+    const cmdDialog = page.getByRole('dialog', { name: /OENEXA Command Search/i })
+    await expect(cmdDialog).toBeVisible()
+    await cmdDialog.getByRole('button', { name: /Security & Audits/i }).click()
+    await expect(page).toHaveURL(/\?tab=security/)
+    await expect(page.getByText('security@oenexa.com', { exact: true })).toBeVisible()
+
+    await page.goto('/nonexistent-route-check')
+    await expect(page.getByText(/Page not found on ONX Network/i)).toBeVisible()
+    await page.getByRole('button', { name: /Go to Home Dashboard/i }).click()
+    await expect(page.getByRole('heading', { name: /The sovereign ledger/i })).toBeVisible()
+
+    for (const staticFile of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og-card.svg']) {
+      const resp = await page.request.get(staticFile)
+      expect(resp.ok(), `${staticFile} status`).toBe(true)
+    }
 
     await page.goto('/explorer/')
     await expect(page.getByRole('heading', { name: /OENEXA • ONX Chain/i })).toBeVisible()
@@ -128,16 +161,31 @@ test.describe('OENEXA ONX Chain Explorer — Browser E2E Verification', () => {
     await expect(page.getByText(/VERIFIED ON-CHAIN/i)).toBeVisible()
   })
 
-  test('renders responsive mobile layout without horizontal overflow', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: /OENEXA • ONX Chain/i })).toBeVisible()
+  test('renders responsive layout across 360px, 768px, 1024px, and 1440px without horizontal overflow', async ({
+    page,
+  }) => {
+    for (const vp of [
+      { width: 360, height: 800 },
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp)
+      await page.goto('/')
+      await expect(page.getByRole('heading', { name: /OENEXA • ONX Chain/i })).toBeVisible()
 
-    const overflow = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    }))
-    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth + 2)
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }))
+      expect(overflow.scrollWidth, `overflow at ${vp.width}px`).toBeLessThanOrEqual(overflow.innerWidth + 2)
+    }
+
+    // Verify mobile fullscreen accordion drawer at 360px
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('button', { name: /Toggle navigation menu/i }).click()
+    await expect(page.getByRole('dialog', { name: /Mobile Navigation Drawer/i })).toBeVisible()
+    await page.getByRole('button', { name: /Close navigation menu/i }).click()
   })
 })
 

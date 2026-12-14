@@ -8,6 +8,10 @@ export type TabKey =
   | 'shielded'
   | 'rpc-console'
   | 'reserves'
+  | 'developers'
+  | 'network'
+  | 'security'
+  | 'not-found'
 
 export interface TabsProps {
   activeTab: TabKey
@@ -28,6 +32,9 @@ const TABS: TabDefinition[] = [
   { key: 'shielded', label: 'Shielded Privacy', icon: '🛡️' },
   { key: 'rpc-console', label: 'RPC Console', icon: '⚡' },
   { key: 'reserves', label: 'Proof of Reserves', icon: '🏛️' },
+  { key: 'developers', label: 'Developers', icon: '🛠️' },
+  { key: 'network', label: 'Network', icon: '🌐' },
+  { key: 'security', label: 'Security', icon: '🔐' },
 ]
 
 export const Tabs: React.FC<TabsProps> = ({ activeTab, onSelectTab }) => {

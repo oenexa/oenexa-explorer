@@ -414,10 +414,14 @@ describe('React Component Suite (TDD)', () => {
       })
       expect(screen.queryByTestId('oenexa-ecosystem-bar')).not.toBeInTheDocument()
       expect(screen.queryByText(/OENEXA ECOSYSTEM/i)).not.toBeInTheDocument()
-      expect(container.querySelectorAll('a[href*="oenexa.com"]').length).toBe(0)
+      expect(
+        container.querySelectorAll(
+          'a[href*="app.oenexa.com"], a[href*="exchange.oenexa.com"], a[href*="wallet.oenexa.com"], a[href*="ai.oenexa.com"], a[href*="pay.oenexa.com"], a[href*="id.oenexa.com"]',
+        ).length,
+      ).toBe(0)
       expect(screen.getByText(/The sovereign ledger/i)).toBeInTheDocument()
       expect(screen.getByText(/Build & verify on ONX Chain\./i)).toBeInTheDocument()
-      expect(screen.getByText('OENEXA • ONX Chain Explorer v2.0.0')).toBeInTheDocument()
+      expect(screen.getByText('OENEXA • ONX Chain Explorer v3.0.0')).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: /Dashboard/i })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: /Validators & Staking/i })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: /Proof of Reserves/i })).toBeInTheDocument()

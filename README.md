@@ -28,6 +28,8 @@ In accordance with ONX Chain separation of concerns, `oenexa-explorer` runs stri
 - **Shielded Privacy (`ShieldedTab.tsx`):** Live Depth-32 SHA3-256 commitment accumulator stats, Turnstile supply invariant checks, Groth16 BN254 / fail-closed status (`onxc_getQuantumSecurityReport`), live Merkle note witness verification (`onxc_getShieldedWitness`), and offline-proved shielded tx relay.
 - **Proof of Reserves & Turnstile Solvency (`ProofOfReservesTab.tsx`):** Real-time transparent + shielded == total supply verification, genesis reserve breakdown (`5M` Treasury, `3M` Liquidity, `2M` Staking Bootstrap), and on-chain commitment witness self-audit.
 - **RPC Console (`RpcConsoleTab.tsx`):** Pre-filled JSON-RPC 2.0 method templates covering core, tokenomics, staking, shielded witness, and quantum security APIs.
+- **Developer Hub (`DeveloperHubTab.tsx`):** Live EIP-1559 Fee Calculator backed by `onxc_feeEstimate`, tested RPC/CLI/WASM quickstarts, coding-agent prompt copy, and links to [ONX Academy](https://academy.oenexa.com/).
+- **Network & Security (`NetworkTab.tsx`, `SecurityTab.tsx`):** Live single-validator posture paired with verified local loopback benchmarks (`docs/BENCHMARKS.md`), NIST PQC posture, and explicit fail-closed pre-mainnet disclosure (`security@oenexa.com`).
 
 ---
 
@@ -36,16 +38,19 @@ In accordance with ONX Chain separation of concerns, `oenexa-explorer` runs stri
 ```text
 oenexa-explorer/
 ├── Dockerfile                  # Multi-stage container (node:24-alpine -> nginx:1.27-alpine)
-├── nginx.conf                  # Hardened SPA serving, CSP/security headers, /rpc & /api proxies
-├── vite.config.ts              # Vite bundler, dev /rpc & /api proxy, Vitest configuration
+├── nginx.conf                  # Hardened SPA serving, CSP/security headers, /rpc, /ws, & /api proxies
+├── vite.config.ts              # Vite bundler, dev /rpc & /ws proxy, Vitest configuration
 ├── api/v1/openapi.json         # OpenAPI 3.1 HTTP & proxy contract
+├── public/                     # Static robots.txt, sitemap.xml, llms.txt, and og-card.svg
 ├── src/
-│   ├── App.tsx                 # Root layout, endpoint resolution, ErrorBoundary & telemetry polling
-│   ├── components/             # DashboardTab, ExplorerTab, ValidatorsTab, WalletTab, ShieldedTab, RpcConsoleTab, ProofOfReservesTab
-│   ├── services/rpcClient.ts   # Typed ONXCClient JSON-RPC 2.0 + REST client
+│   ├── App.tsx                 # Root layout, route/404 handling, ErrorBoundary & telemetry polling
+│   ├── data/siteContent.ts     # Verified protocol constants, nav structure, benchmarks & status matrix
+│   ├── components/             # MegaMenu, QuickSearchModal (Ctrl/Cmd+K), MobileDrawer, Tabs & UI primitives
+│   ├── services/rpcClient.ts   # Typed ONXCClient JSON-RPC 2.0 + REST client & ONXBlockStream
 │   ├── types/rpc.ts            # ONX Protocol TypeScript interfaces
 │   ├── utils/format.ts         # BigInt nano-ONXC formatting, URL sanitization, hex validation
-│   └── test/                   # Vitest unit & component tests
+│   └── test/                   # Vitest unit, security & component suites
+└── tests/e2e/                  # Playwright Chromium E2E suite & deterministic RFC 6455 gateway
 ```
 
 ---

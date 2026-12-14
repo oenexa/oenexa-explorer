@@ -11,10 +11,15 @@ import type {
   TotalDelegatedInfo,
 } from '../types/rpc'
 import type { TabKey } from './Tabs'
+import { LAB_BENCHMARKS, PROTOCOL_PILLARS, ROADMAP_STATUS_ITEMS } from '../data/siteContent'
 import { formatNanoOnxc } from '../utils/format'
 import { CopyButton } from './common/CopyButton'
 import { RecentActivityCard } from './RecentActivityCard'
 import { LiveTerminal } from './LiveTerminal'
+import { SectionHeading } from './ui/SectionHeading'
+import { NumberedCard } from './ui/NumberedCard'
+import { MetricStat } from './ui/MetricStat'
+import { CTABentoGrid, type BentoCardData } from './ui/CTABentoGrid'
 
 export interface DashboardTabProps {
   client: ONXCClient
@@ -27,16 +32,7 @@ export interface DashboardTabProps {
   onSelectTab?: (tab: TabKey) => void
 }
 
-interface BentoItem {
-  chip: string
-  chipTone: 'mint' | 'lavender' | 'blue' | 'gold' | 'orange' | 'lime'
-  title: string
-  description: string
-  cta: string
-  tab: TabKey
-}
-
-const CAPABILITY_CARDS: BentoItem[] = [
+const CAPABILITY_CARDS: BentoCardData[] = [
   {
     chip: 'Explorer',
     chipTone: 'mint',
@@ -65,7 +61,7 @@ const CAPABILITY_CARDS: BentoItem[] = [
     chip: 'Zero-Knowledge',
     chipTone: 'gold',
     title: 'Shielded ZK Privacy Pool',
-    description: 'Verify Depth-32 commitment accumulators, Groth16 BN254 verifiers, and fail-closed witnesses.',
+    description: 'Audit Depth-32 commitment accumulators and Turnstile invariants (default fail-closed pending audit).',
     cta: 'Audit Shielded Pool →',
     tab: 'shielded',
   },
@@ -80,10 +76,10 @@ const CAPABILITY_CARDS: BentoItem[] = [
   {
     chip: 'Developers',
     chipTone: 'lime',
-    title: 'Query JSON-RPC 2.0 API',
-    description: 'Execute interactive ONX Protocol RPC templates, fee estimates, and live security telemetry.',
-    cta: 'Launch RPC Console →',
-    tab: 'rpc-console',
+    title: 'Developer Hub & Fee Calc',
+    description: 'Calculate EIP-1559 transaction fees live, copy agent setup prompts, and run JSON-RPC 2.0 queries.',
+    cta: 'Launch Developer Hub →',
+    tab: 'developers',
   },
 ]
 
@@ -122,9 +118,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         client
           .getNormalizedFeeEstimate()
           .then((res) => {
-            if (res && typeof res.baseFee === 'number') {
-              setFeeEstimate(res)
-            }
+            if (res && typeof res.baseFee === 'number') setFeeEstimate(res)
           })
           .catch(() => undefined),
       )
@@ -134,9 +128,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         client
           .getQuantumSecurityReport()
           .then((res) => {
-            if (res && typeof res.quantum_security_level === 'string') {
-              setSecurityReport(res)
-            }
+            if (res && typeof res.quantum_security_level === 'string') setSecurityReport(res)
           })
           .catch(() => undefined),
       )
@@ -162,9 +154,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         client
           .getTotalDelegated()
           .then((res) => {
-            if (res && typeof res.total_delegated === 'number') {
-              setTotalDelegated(res)
-            }
+            if (res && typeof res.total_delegated === 'number') setTotalDelegated(res)
           })
           .catch(() => undefined),
       )
@@ -241,14 +231,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   return (
     <section className="tab-pane">
-      {/* Solana-Inspired Dark Obsidian & Violet-Mint Hero Showcase */}
+      {/* 1. Hero Section */}
       <div className="onx-hero">
-        <svg
-          className="onx-hero-wave"
-          viewBox="0 0 1200 520"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
+        <svg className="onx-hero-wave" viewBox="0 0 1200 520" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="onxWaveStroke" x1="0%" y1="100%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#9945ff" stopOpacity="0.15" />
@@ -292,8 +277,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </h2>
 
           <p className="onx-hero-sub">
-            OENEXA powers 2-second BFT finality, EIP-1559 elastic fees, deterministic WASM
-            execution, and Groth16 zero-knowledge privacy on ONX Chain.
+            OENEXA powers 2-second BFT finality, EIP-1559 elastic fee burn, deterministic wazero WASM
+            execution, and ML-DSA-65 cryptographic settlement on ONX Chain.
           </p>
 
           <div className="onx-hero-actions">
@@ -301,27 +286,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <span>Explore ONX Chain</span>
               <span className="onx-pill-cta-arrow" aria-hidden="true">→</span>
             </button>
-            <button
-              type="button"
-              className="onx-pill-ghost"
-              onClick={() => onSelectTab?.('validators')}
-            >
-              Validate &amp; Stake
+            <button type="button" className="onx-pill-ghost" onClick={() => onSelectTab?.('developers')}>
+              Developer Hub
             </button>
-            <button
-              type="button"
-              className="onx-pill-ghost"
-              onClick={() => onSelectTab?.('wallet')}
-            >
-              Quantum Wallet
+            <button type="button" className="onx-pill-ghost" onClick={() => onSelectTab?.('validators')}>
+              Validate &amp; Stake
             </button>
           </div>
 
-          <button
-            type="button"
-            className="onx-promo-card"
-            onClick={() => onSelectTab?.('shielded')}
-          >
+          <button type="button" className="onx-promo-card" onClick={() => onSelectTab?.('security')}>
             <div className="onx-promo-badge">
               <span>ONXC</span>
               <span>FIPS</span>
@@ -329,7 +302,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <div>
               <div className="onx-promo-title">Post-Quantum Mainnet Active</div>
               <div className="onx-promo-copy">
-                NIST ML-DSA-65 signatures, ML-KEM-768 privacy &amp; Turnstile solvency verification live on ONX Network.
+                NIST ML-DSA-65 active on L1. Groth16 ZK pool defaults to fail-closed pending external audit.
               </div>
             </div>
           </button>
@@ -368,6 +341,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
       )}
 
+      {/* 2. Live Network Telemetry Split & KPI Strip */}
       {chainInfo && (() => {
         const chainId = chainInfo.chainId ?? chainInfo.chain_id ?? '1'
         const height = chainInfo.height ?? 0
@@ -382,14 +356,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
         return (
           <>
-            {/* Solana-Style 2-Column Network Split + Animated Laser Streaks */}
             <div className="onx-metrics-showcase">
               <div className="onx-metrics-split">
                 <div>
+                  <span className="onx-eyebrow-label">Real-Time Node Telemetry</span>
                   <h2 className="onx-section-h2">Live ONX Network Dashboard</h2>
                   <p className="onx-section-copy">
-                    Real-time consensus, EIP-1559 fee market, tokenomics, and post-quantum telemetry
-                    streamed directly from <code>oenexa-node</code>.
+                    Streamed from <code>oenexa-node</code> ({restStatus?.network ?? 'mainnet'} profile •{' '}
+                    {validators} active validator • {peers} peers
+                    {restStatus?.timestamp ? ` • ${restStatus.timestamp}` : ''}).
                   </p>
                   <button
                     onClick={() => void fetchStatus()}
@@ -402,23 +377,21 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 </div>
 
                 <div className="onx-stats-stack">
-                  <div className="onx-stat-block">
-                    <span className="onx-stat-eyebrow">Block Height</span>
-                    <span className="onx-stat-num gradient-accent">
-                      {height.toLocaleString('en-US')}
-                    </span>
-                    <span className="onx-stat-caption">2-second BFT slot • {peers} Peers</span>
-                  </div>
-
-                  <div className="onx-stat-block">
-                    <span className="onx-stat-eyebrow">Base Fee (EIP-1559)</span>
-                    <span className="onx-stat-num">{baseFee} nano-ONXC</span>
-                    <span className="onx-stat-caption">
-                      {feeEstimate?.transferStandardNano !== undefined
+                  <MetricStat
+                    label="Block Height"
+                    value={height.toLocaleString('en-US')}
+                    caption={`2-second BFT slot • ${peers} Peers`}
+                    gradientAccent
+                  />
+                  <MetricStat
+                    label="Base Fee (EIP-1559)"
+                    value={`${baseFee} nano-ONXC`}
+                    caption={
+                      feeEstimate?.transferStandardNano !== undefined
                         ? `Std Transfer: ${feeEstimate.transferStandardNano} nano-ONXC`
-                        : 'Dynamic Gas Elasticity'}
-                    </span>
-                  </div>
+                        : 'Dynamic Gas Elasticity'
+                    }
+                  />
                 </div>
               </div>
 
@@ -500,6 +473,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               </div>
             </div>
 
+            {/* 3. Consensus State + ONX Terminal + Tempo Chart */}
             <div className="dashboard-lower-split">
               <div className="card consensus-panel">
                 <h3 className="card-title">ONX Protocol State &amp; Best Tip</h3>
@@ -556,11 +530,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         <span className="info-key">Head State Root:</span>
                         <div className="copy-inline-group">
                           <code className="info-val break-all">{restStatus.state_root}</code>
-                          <CopyButton
-                            value={restStatus.state_root}
-                            label="Copy"
-                            ariaLabel="Copy state root"
-                          />
+                          <CopyButton value={restStatus.state_root} label="Copy" ariaLabel="Copy state root" />
                         </div>
                       </div>
                     )}
@@ -590,40 +560,95 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         )
       })()}
 
-      {/* Solana-Inspired Translucent Capability Bento Grid */}
+      {/* 4. Protocol Architecture (01 / 02 / 03 Numbered Cards) */}
+      <div className="onx-bento-section" aria-label="How ONX Protocol Works">
+        <SectionHeading
+          eyebrow="Architecture • Verified in Go"
+          title="How ONX Protocol works."
+          subtitle="Three foundational layers implemented and tested in oenexa-node without external runtime guesswork."
+          action={
+            <a
+              href="https://academy.oenexa.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="onx-pill-ghost"
+            >
+              Read Academy Specs ↗
+            </a>
+          }
+        />
+
+        <div className="onx-numbered-grid">
+          {PROTOCOL_PILLARS.map((pillar) => (
+            <NumberedCard
+              key={pillar.number}
+              number={pillar.number}
+              badge={pillar.badge}
+              title={pillar.title}
+              description={pillar.description}
+              proof={pillar.proof}
+              actionLabel="Inspect Module →"
+              onAction={() => onSelectTab?.(pillar.tab)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* 5. Interactive Capabilities Bento Grid */}
       <div className="onx-bento-section" aria-label="ONX Chain Capabilities">
-        <div className="onx-bento-header">
-          <div>
-            <h2 className="onx-section-h2">Build &amp; verify on ONX Chain.</h2>
-            <p className="onx-section-copy">
-              Every core ONX Protocol module runs live from this portal with direct JSON-RPC 2.0 and
-              WebSocket verification.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="onx-pill-ghost"
-            onClick={() => onSelectTab?.('rpc-console')}
-          >
-            View RPC Templates →
-          </button>
+        <SectionHeading
+          eyebrow="Explore & Build"
+          title="Build & verify on ONX Chain."
+          subtitle="Every core ONX Protocol module runs live from this portal with direct JSON-RPC 2.0 and WebSocket verification."
+          action={
+            <button type="button" className="onx-pill-ghost" onClick={() => onSelectTab?.('rpc-console')}>
+              View RPC Templates →
+            </button>
+          }
+        />
+
+        <CTABentoGrid items={CAPABILITY_CARDS} onSelectTab={onSelectTab} />
+      </div>
+
+      {/* 6. Measured Lab Benchmarks & Roadmap Transparency */}
+      <div className="onx-bento-section" aria-label="Benchmarks and Roadmap Transparency">
+        <SectionHeading
+          eyebrow="Measured Lab Evidence"
+          title="Reproducible benchmarks & honest status."
+          subtitle="All benchmark metrics below are from local 127.0.0.1 loopback multi-validator tests (docs/BENCHMARKS.md), never extrapolated to public WAN guarantees."
+          action={
+            <button type="button" className="onx-pill-ghost" onClick={() => onSelectTab?.('network')}>
+              Full Network Report →
+            </button>
+          }
+        />
+
+        <div className="metrics-grid mb-3">
+          {LAB_BENCHMARKS.map((bm) => (
+            <div key={bm.label} className="metric-card">
+              <span className="metric-label">{bm.label}</span>
+              <span className="metric-value text-green">{bm.value}</span>
+              <span className="metric-foot">{bm.context}</span>
+            </div>
+          ))}
         </div>
 
-        <div className="onx-bento-grid">
-          {CAPABILITY_CARDS.map((card) => (
-            <button
-              key={card.tab}
-              type="button"
-              className="onx-bento-card"
-              onClick={() => onSelectTab?.(card.tab)}
-            >
+        <div className="onx-roadmap-table mt-4">
+          {ROADMAP_STATUS_ITEMS.slice(0, 4).map((item) => (
+            <div key={item.capability} className="onx-roadmap-row">
               <div>
-                <span className={`onx-bento-chip ${card.chipTone}`}>{card.chip}</span>
-                <h3 className="onx-bento-title mt-3">{card.title}</h3>
-                <p className="onx-bento-desc">{card.description}</p>
+                <strong>{item.capability}</strong>
+                <div className="metric-foot font-mono">{item.proof}</div>
               </div>
-              <span className="onx-bento-foot">{card.cta}</span>
-            </button>
+              <span
+                className={`status-chip-pill ${
+                  item.status === 'Live' ? 'live' : item.status === 'In progress' ? 'progress' : 'soon'
+                }`}
+              >
+                {item.status}
+              </span>
+              <span className="tab-subtitle">{item.summary}</span>
+            </div>
           ))}
         </div>
       </div>

@@ -324,6 +324,8 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 }
 
 function setSecurityHeaders(res) {
@@ -439,14 +441,18 @@ const server = http.createServer((req, res) => {
 
   setSecurityHeaders(res)
   let relPath = url.pathname.replace(/^\/explorer(?=\/|$)/, '') || '/'
-  if (relPath === '/' || !relPath.startsWith('/assets/')) {
+  if (relPath === '/') {
     relPath = '/index.html'
   }
-  const resolved = path.normalize(path.join(distDir, relPath))
-  if (!resolved.startsWith(distDir) || !fs.existsSync(resolved)) {
-    res.writeHead(404)
-    res.end('not found')
-    return
+  let resolved = path.normalize(path.join(distDir, relPath))
+  if (!resolved.startsWith(distDir) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+    if (relPath.startsWith('/assets/')) {
+      res.writeHead(404)
+      res.end('not found')
+      return
+    }
+    relPath = '/index.html'
+    resolved = path.normalize(path.join(distDir, relPath))
   }
   const ext = path.extname(resolved)
   res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' })

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="glow1" cx="80%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#9945FF" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="25%" cy="85%" r="55%">
+      <stop offset="0%" stop-color="#14F195" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9945FF"/>
+      <stop offset="100%" stop-color="#14F195"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#000000"/>
+  <rect width="1200" height="630" fill="url(#glow1)"/>
+  <rect width="1200" height="630" fill="url(#glow2)"/>
+  <rect x="48" y="48" width="1104" height="534" rx="28" fill="none" stroke="rgba(236,228,253,0.18)" stroke-width="2"/>
+  <text x="96" y="136" fill="#CA9FF5" font-family="monospace" font-size="22" letter-spacing="4">ONX PROTOCOL • LAYER-1 • ONXC</text>
+  <text x="96" y="250" fill="#FFFFFF" font-family="sans-serif" font-size="74" font-weight="600">OENEXA • ONX Chain</text>
+  <text x="96" y="330" fill="#ABABBA" font-family="sans-serif" font-size="36" font-weight="300">Post-Quantum Sovereignty for Every Block &amp; Asset</text>
+  <rect x="96" y="395" width="440" height="6" rx="3" fill="url(#accent)"/>
+  <text x="96" y="476" fill="#55E9AB" font-family="monospace" font-size="24">ML-DSA-65 • ML-KEM-768 • 2s BFT • EIP-1559 • WASM</text>
+  <text x="96" y="532" fill="#767686" font-family="monospace" font-size="20">https://oenexa.com • https://academy.oenexa.com</text>
+</svg>
