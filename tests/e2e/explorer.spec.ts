@@ -20,7 +20,14 @@ test.describe('OENEXA ONX Chain Explorer — Browser E2E Verification', () => {
     await expect(page.getByText(/Block #106/i).first()).toBeVisible()
     await expect(page.getByText('v1.7.0-e2e (mainnet)')).toBeVisible()
     await expect(page.getByText(/Live Block Tempo & Gas Telemetry/i)).toBeVisible()
+    await expect(page.getByRole('heading', { name: /The sovereign ledger/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Build & verify on ONX Chain\./i })).toBeVisible()
+    await expect(page.getByText('OENEXA • ONX Chain Explorer v2.0.0')).toBeVisible()
     expect(await page.locator('a[href*="oenexa.com"]').count()).toBe(0)
+
+    await page.getByRole('button', { name: /View Validators →/i }).click()
+    await expect(page).toHaveURL(/\?tab=validators/)
+    await expect(page.getByText('HEALTHY_BFT_POS')).toBeVisible()
 
     await page.goto('/explorer/')
     await expect(page.getByRole('heading', { name: /OENEXA • ONX Chain/i })).toBeVisible()

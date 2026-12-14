@@ -38,5 +38,9 @@
 ## Phase 9: Canonical `oenexa.com` Domain Cutover (v1.9.0 — Completed)
 - [x] Promoted `https://oenexa.com` to the canonical production ONX Chain & Explorer origin behind `oenexa-caddy` (with `308` permanent redirects from `explorer.oenexa.com` and `www.oenexa.com`), synchronized OpenAPI 3.1 server metadata, WebSocket origin tests, and live E2E smoke targets.
 
+## Phase 10: Solana-Inspired Obsidian & Violet-Mint OENEXA UI (v2.0.0 — Completed)
+- [x] Redesigned global visual design system (`#000000` obsidian glass, `Space Grotesk` / `Inter` / `JetBrains Mono`, `#9945FF` → `#14F195` gradients, hairline borders, and ambient aurora canvas).
+- [x] Upgraded `DashboardTab` with full-bleed SVG ribbon wave Hero, white pill CTAs, `#DFCDF5` Post-Quantum announcement card, 2-column vertical gradient network metrics split + animated neon speed streaks, `ONX TERMINAL`, 6-card interactive capability bento grid, and multi-column wireframe-watermarked footer.
+
 ## Future Backlog
 - [ ] Optional multi-browser (Firefox / WebKit) scheduled visual regression runs against staging `oenexa-node` Docker Compose.

@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-14
+### Changed
+- Redesigned the OENEXA (`oenexa.com`) web UI following `solana.com`'s dark obsidian visual system (`#000000` canvas, `#ECE4FD1F` hairlines, `Space Grotesk` + `Inter` + `JetBrains Mono`, `#9945FF` → `#14F195` gradients, frosted `backdrop-blur` navbar & pill navigation, and obsidian-purple-mint 3D coin crest).
+- Upgraded `DashboardTab.tsx` with a Solana-style Hero showcase (SVG ribbon wave, mixed-weight display typography, white pill `→` CTA, and `#DFCDF5` post-quantum announcement card), asymmetric live network metrics split with animated neon streak divider, redesigned `ONX TERMINAL` header (`LiveTerminal`), 6-card translucent capability bento grid linking directly to Explorer tabs, and multi-column footer with subtle wireframe `OENEXA` SVG watermark (`App.tsx`).
+
 ## [1.9.0] - 2026-12-14
 ### Changed
 - Cut over canonical production domain references from `explorer.oenexa.com` to `https://oenexa.com` across `api/v1/openapi.json`, `README.md`, `DEPLOYMENT.md`, `ROADMAP.md`, `tests/e2e/explorer.spec.ts`, `src/test/blockStream.test.ts`, and `src/test/format.test.ts`.
