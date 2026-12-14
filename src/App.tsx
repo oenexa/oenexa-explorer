@@ -12,6 +12,7 @@ import { MatrixBackground } from './components/MatrixBackground'
 import { ONXCClient } from './services/rpcClient'
 import type { ChainInfo } from './types/rpc'
 import { sanitizeRpcEndpoint } from './utils/format'
+import { buildExplorerSearch, parseExplorerUrl } from './utils/navigation'
 import './App.css'
 
 const rpcEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {}
@@ -85,8 +86,47 @@ export function resolveInitialRpcEndpoint(): string {
 }
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabKey>('dashboard')
-  const [explorerQuery, setExplorerQuery] = useState<string>('')
+  const initialRoute = useMemo(
+    () => (typeof window !== 'undefined' ? parseExplorerUrl(window.location.search) : { tab: 'dashboard' as TabKey, query: '' }),
+    [],
+  )
+  const [activeTab, setActiveTab] = useState<TabKey>(initialRoute.tab)
+  const [explorerQuery, setExplorerQuery] = useState<string>(initialRoute.query)
+
+  const syncBrowserUrl = useCallback((nextTab: TabKey, nextQuery?: string, replace = false) => {
+    if (typeof window === 'undefined' || !window.history) return
+    try {
+      const nextSearch = buildExplorerSearch(nextTab, nextQuery)
+      if (window.location.search === nextSearch) return
+      const targetUrl = `${window.location.pathname || '/'}${nextSearch}`
+      if (replace) {
+        window.history.replaceState(null, '', targetUrl)
+      } else {
+        window.history.pushState(null, '', targetUrl)
+      }
+    } catch {
+      // Ignore history errors in restricted test sandboxes
+    }
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handlePopState = () => {
+      const route = parseExplorerUrl(window.location.search)
+      setActiveTab(route.tab)
+      setExplorerQuery(route.query)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const handleSelectTab = useCallback(
+    (tab: TabKey) => {
+      setActiveTab(tab)
+      syncBrowserUrl(tab, tab === 'explorer' ? explorerQuery : '')
+    },
+    [explorerQuery, syncBrowserUrl],
+  )
 
   const initialEndpoint = useMemo(() => resolveInitialRpcEndpoint(), [])
 
@@ -101,10 +141,14 @@ export const App: React.FC = () => {
     }
   }
 
-  const navigateToExplorer = useCallback((query: string) => {
-    setExplorerQuery(query)
-    setActiveTab('explorer')
-  }, [])
+  const navigateToExplorer = useCallback(
+    (query: string) => {
+      setExplorerQuery(query)
+      setActiveTab('explorer')
+      syncBrowserUrl('explorer', query)
+    },
+    [syncBrowserUrl],
+  )
 
   const [connected, setConnected] = useState(false)
   const [height, setHeight] = useState(0)
@@ -158,7 +202,7 @@ export const App: React.FC = () => {
       </div>
 
       <div className="main-layout">
-        <Tabs activeTab={activeTab} onSelectTab={setActiveTab} />
+        <Tabs activeTab={activeTab} onSelectTab={handleSelectTab} />
 
         <main className="content-container">
           <ExplorerErrorBoundary>
@@ -171,7 +215,16 @@ export const App: React.FC = () => {
                 onInspectQuery={navigateToExplorer}
               />
             )}
-            {activeTab === 'explorer' && <ExplorerTab client={client} initialQuery={explorerQuery} />}
+            {activeTab === 'explorer' && (
+              <ExplorerTab
+                client={client}
+                initialQuery={explorerQuery}
+                onQueryChange={(q) => {
+                  setExplorerQuery(q)
+                  syncBrowserUrl('explorer', q, true)
+                }}
+              />
+            )}
             {activeTab === 'validators' && (
               <ValidatorsTab client={client} onInspectAddress={navigateToExplorer} />
             )}

@@ -126,16 +126,20 @@ export function formatTxType(t: number | string | undefined | null): string {
   return String(t)
 }
 
-export function formatTimestamp(ts?: number): string {
-  if (!ts || ts <= 0) return 'Genesis'
-  let ms: number
+export function timestampToMs(ts?: number): number | null {
+  if (!ts || ts <= 0) return null
   if (ts > 1e15) {
-    ms = Math.floor(ts / 1e6) // nanoseconds
-  } else if (ts > 1e12) {
-    ms = Math.floor(ts) // milliseconds
-  } else {
-    ms = Math.floor(ts * 1000) // seconds
+    return Math.floor(ts / 1e6) // nanoseconds
   }
+  if (ts > 1e12) {
+    return Math.floor(ts) // milliseconds
+  }
+  return Math.floor(ts * 1000) // seconds
+}
+
+export function formatTimestamp(ts?: number): string {
+  const ms = timestampToMs(ts)
+  if (ms === null) return 'Genesis'
   const d = new Date(ms)
   return Number.isNaN(d.getTime()) ? 'Unknown' : d.toUTCString()
 }

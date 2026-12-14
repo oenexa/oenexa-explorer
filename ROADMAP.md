@@ -12,6 +12,12 @@
 - [x] Live fail-closed `Shielded Privacy` and `Proof of Reserves` Merkle witness audit (`onxc_getShieldedWitness`), non-custodial offline-signed broadcast & `onxc_call` simulator.
 - [x] Hardened Nginx CSP/header inheritance, OpenAPI 3.1 specification, and expanded Vitest regression suite.
 
+## Phase 4: Deep-Linking, Live Tempo Telemetry & Integration Smoke Suite (v1.4.0 — Completed)
+- [x] Shareable URL routing (`?tab=&q=`) with browser Back/Forward history sync and `/` search shortcut.
+- [x] Shared `CopyButton` UX across blocks, transactions, addresses, tip hashes, and tree roots.
+- [x] `RecentActivityCard` live block tempo, gas utilization, and burned-fee telemetry from `onxc_recentBlocks`.
+- [x] Cross-tab integration tests (`integrationFlow.test.tsx`) and `scripts/smoke-explorer.mjs` gateway verifier.
+
 ## Future Backlog
 - [ ] Real-time WebSocket / SSE block subscription stream when `oenexa-node` publishes WS events.
 - [ ] Automated browser E2E Playwright harness under `tests/e2e` against local devnet Docker Compose.

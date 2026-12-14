@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
 import type { BlockInfo, DelegationRecord, TransactionInfo, TxReceipt } from '../types/rpc'
 import { formatNanoOnxc, isHexAddress, isHexHash64 } from '../utils/format'
@@ -9,6 +9,7 @@ import { AccountOverviewCard } from './explorer/AccountOverviewCard'
 export interface ExplorerTabProps {
   client: ONXCClient
   initialQuery?: string
+  onQueryChange?: (query: string) => void
 }
 
 interface AccountInspection {
@@ -24,8 +25,13 @@ interface TxInspection {
   receipt: TxReceipt | null
 }
 
-export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }) => {
+export const ExplorerTab: React.FC<ExplorerTabProps> = ({
+  client,
+  initialQuery,
+  onQueryChange,
+}) => {
   const [query, setQuery] = useState(initialQuery ?? '')
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [block, setBlock] = useState<BlockInfo | null>(null)
   const [txView, setTxView] = useState<TxInspection | null>(null)
   const [accountView, setAccountView] = useState<AccountInspection | null>(null)
@@ -54,6 +60,18 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }
     return () => clearInterval(interval)
   }, [fetchRecent])
 
+  useEffect(() => {
+    const handleKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey) return
+      const tag = (ev.target as HTMLElement | null)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      ev.preventDefault()
+      searchInputRef.current?.focus()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
   const resetResults = () => {
     setError(null)
     setBlock(null)
@@ -66,6 +84,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }
       const clean = addr.trim()
       if (!clean) return
       setQuery(clean)
+      onQueryChange?.(clean)
       setLoading(true)
       resetResults()
 
@@ -101,6 +120,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }
       const clean = txHash.trim()
       if (!clean) return
       setQuery(clean)
+      onQueryChange?.(clean)
       setLoading(true)
       resetResults()
 
@@ -142,6 +162,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }
       const trimmed = (customQuery ?? query).trim()
       if (!trimmed) return
       if (customQuery !== undefined) setQuery(trimmed)
+      onQueryChange?.(trimmed)
 
       setLoading(true)
       resetResults()
@@ -234,10 +255,11 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }
 
       <form onSubmit={(e) => void handleSearch(e)} className="search-bar-form">
         <input
+          ref={searchInputRef}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Block height or 32-byte hash / address (e.g., 105 or 0x...)"
+          placeholder="Block height or 32-byte hash / address (e.g., 105 or 0x...) — press / to focus"
           className="search-input"
           aria-label="Search query"
         />
@@ -332,6 +354,8 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({ client, initialQuery }
                         onClick={() => {
                           resetResults()
                           setBlock(b)
+                          setQuery(String(b.height))
+                          onQueryChange?.(String(b.height))
                           if (typeof window.scrollTo === 'function') {
                             window.scrollTo({ top: 0, behavior: 'smooth' })
                           }

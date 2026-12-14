@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-14
+### Added
+- Added bidirectional URL query deep-linking (`?tab=...&q=...` with browser Back/Forward `popstate` support) via `src/utils/navigation.ts` and `App.tsx`, plus `/` keyboard focus shortcut in `ExplorerTab.tsx`.
+- Added shared `src/components/common/CopyButton.tsx` clipboard control across `BlockDetailCard`, `TxReceiptCard`, `AccountOverviewCard`, `DashboardTab`, `ShieldedTab`, and `WalletTab`.
+- Added live `RecentActivityCard` (`src/utils/analytics.ts`) computing observed block intervals, tx/block throughput, gas utilization %, and burned base fees directly from `onxc_recentBlocks`.
+- Added cross-tab integration tests (`src/test/integrationFlow.test.tsx`), routing/analytics tests (`src/test/navigationAnalytics.test.ts`), and `scripts/smoke-explorer.mjs` (`npm run smoke`).
+
 ## [1.3.0] - 2026-12-14
 ### Added & Fixed
 - Added `src/utils/format.ts` with pure `BigInt` 9-decimal (`nano-ONXC`) formatting up to `100,000,000 ONXC` `MaxSupply`, Unix `s`/`ms`/`ns` timestamp parsing, `TxType` 1–8 labels, Go `[32]byte` array formatting, and URL sanitization (`sanitizeRpcEndpoint`).

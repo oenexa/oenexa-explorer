@@ -1,6 +1,7 @@
 import React from 'react'
 import type { TransactionInfo, TxReceipt } from '../../types/rpc'
 import { formatNanoOnxc, formatTxType, shortenHex } from '../../utils/format'
+import { CopyButton } from '../common/CopyButton'
 
 export interface TxReceiptCardProps {
   tx: TransactionInfo
@@ -41,7 +42,10 @@ export const TxReceiptCard: React.FC<TxReceiptCardProps> = ({
       <div className="detail-table">
         <div className="detail-row">
           <span className="detail-key">Tx Hash</span>
-          <code className="detail-val break-all">{tx.hash}</code>
+          <div className="copy-inline-group">
+            <code className="detail-val break-all">{tx.hash}</code>
+            <CopyButton value={tx.hash} label="Copy" ariaLabel="Copy transaction hash" />
+          </div>
         </div>
         <div className="detail-row">
           <span className="detail-key">Type</span>

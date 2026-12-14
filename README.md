@@ -63,6 +63,9 @@ npm run dev
 npm run typecheck
 npm test
 npm run build
+
+# Verify a live running container/gateway stack
+npm run smoke https://explorer.oenexa.com
 ```
 
 ## Security & Endpoint Resolution

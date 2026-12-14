@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
 import type { QuantumSecurityReport, ShieldedWitnessResult, TurnstileStatus } from '../types/rpc'
 import { formatNanoOnxc, isValidSignedTxHex } from '../utils/format'
+import { CopyButton } from './common/CopyButton'
 
 export interface ShieldedTabProps {
   client: ONXCClient
@@ -186,7 +187,10 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
       {treeRoot && !poolError && (
         <div className="info-box mt-4">
           <span className="info-key">Commitment Tree Root:</span>
-          <code className="info-val break-all">{treeRoot}</code>
+          <div className="copy-inline-group">
+            <code className="info-val break-all">{treeRoot}</code>
+            <CopyButton value={treeRoot} label="Copy" ariaLabel="Copy commitment tree root" />
+          </div>
         </div>
       )}
 

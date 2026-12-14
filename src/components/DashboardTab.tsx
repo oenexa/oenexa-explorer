@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
 import type {
+  BlockInfo,
   ChainInfo,
   NormalizedFeeEstimate,
   QuantumSecurityReport,
@@ -8,6 +9,8 @@ import type {
   TotalDelegatedInfo,
 } from '../types/rpc'
 import { formatNanoOnxc } from '../utils/format'
+import { CopyButton } from './common/CopyButton'
+import { RecentActivityCard } from './RecentActivityCard'
 
 import { LiveTerminal } from './LiveTerminal'
 
@@ -31,6 +34,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const [securityReport, setSecurityReport] = useState<QuantumSecurityReport | null>(null)
   const [tokenomics, setTokenomics] = useState<TokenomicsInfo | null>(null)
   const [totalDelegated, setTotalDelegated] = useState<TotalDelegatedInfo | null>(null)
+  const [recentBlocks, setRecentBlocks] = useState<BlockInfo[]>([])
   const [loading, setLoading] = useState(!liveInfo)
   const [error, setError] = useState<string | null>(null)
 
@@ -91,6 +95,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           .then((res) => {
             if (res && typeof res.total_delegated === 'number') {
               setTotalDelegated(res)
+            }
+          })
+          .catch(() => undefined),
+      )
+    }
+    if (typeof client.getRecentBlocks === 'function') {
+      tasks.push(
+        client
+          .getRecentBlocks(12)
+          .then((res) => {
+            if (Array.isArray(res) && res.length > 0 && typeof res[0]?.height === 'number') {
+              setRecentBlocks(res)
             }
           })
           .catch(() => undefined),
@@ -256,18 +272,23 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 <h3 className="card-title">ONX Protocol State &amp; Best Tip</h3>
                 <div className="info-row">
                   <span className="info-key">Tip Block Hash:</span>
-                  {tipHash && tipHash !== 'Genesis' && onInspectQuery ? (
-                    <button
-                      type="button"
-                      className="link-code-btn break-all text-cyan"
-                      onClick={() => onInspectQuery(tipHash)}
-                      title="Inspect tip block in Explorer"
-                    >
-                      {tipHash}
-                    </button>
-                  ) : (
-                    <code className="info-val break-all">{tipHash}</code>
-                  )}
+                  <div className="copy-inline-group">
+                    {tipHash && tipHash !== 'Genesis' && onInspectQuery ? (
+                      <button
+                        type="button"
+                        className="link-code-btn break-all text-cyan"
+                        onClick={() => onInspectQuery(tipHash)}
+                        title="Inspect tip block in Explorer"
+                      >
+                        {tipHash}
+                      </button>
+                    ) : (
+                      <code className="info-val break-all">{tipHash}</code>
+                    )}
+                    {tipHash && tipHash !== 'Genesis' && (
+                      <CopyButton value={tipHash} label="Copy" ariaLabel="Copy tip block hash" />
+                    )}
+                  </div>
                 </div>
                 <div className="info-row">
                   <span className="info-key">Block Gas Limit:</span>
@@ -303,6 +324,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 />
               </div>
             </div>
+
+            <RecentActivityCard
+              blocks={recentBlocks}
+              onInspectBlock={(h) => onInspectQuery?.(String(h))}
+            />
           </>
         )
       })()}

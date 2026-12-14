@@ -9,6 +9,7 @@ import {
   secureRandomHex,
   shortenHex,
 } from '../utils/format'
+import { CopyButton } from './common/CopyButton'
 
 export interface WalletTabProps {
   client: ONXCClient
@@ -26,7 +27,6 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
   const [feeGuide, setFeeGuide] = useState<NormalizedFeeEstimate | null>(null)
   const [txResult, setTxResult] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
   const [loadingValidator, setLoadingValidator] = useState(false)
 
   // Read-only WASM contract call inspector (onxc_call)
@@ -63,13 +63,6 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
     setDelegations([])
     setError(null)
     setTxResult(null)
-  }
-
-  const handleCopy = (text: string) => {
-    if (!text) return
-    navigator.clipboard?.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
   }
 
   const inspectAccountState = async (targetAddr: string) => {
@@ -228,13 +221,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
               className="form-input font-mono"
             />
             {address && (
-              <button
-                type="button"
-                onClick={() => handleCopy(address)}
-                className="btn-sm secondary"
-              >
-                {copied ? '✓ Copied' : '📋 Copy'}
-              </button>
+              <CopyButton value={address} ariaLabel="Copy wallet address" />
             )}
           </div>
         </div>

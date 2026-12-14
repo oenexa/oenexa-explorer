@@ -1,6 +1,7 @@
 import React from 'react'
 import type { DelegationRecord } from '../../types/rpc'
 import { formatHexOrByteArray, formatNanoOnxc, shortenHex } from '../../utils/format'
+import { CopyButton } from '../common/CopyButton'
 
 export interface AccountOverviewCardProps {
   address: string
@@ -27,7 +28,10 @@ export const AccountOverviewCard: React.FC<AccountOverviewCardProps> = ({
       <div className="detail-table">
         <div className="detail-row">
           <span className="detail-key">Address</span>
-          <code className="detail-val break-all">{address}</code>
+          <div className="copy-inline-group">
+            <code className="detail-val break-all">{address}</code>
+            <CopyButton value={address} label="Copy" ariaLabel="Copy account address" />
+          </div>
         </div>
         <div className="detail-row">
           <span className="detail-key">Spendable Balance</span>

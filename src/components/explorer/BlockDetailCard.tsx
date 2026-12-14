@@ -1,6 +1,7 @@
 import React from 'react'
 import type { BlockInfo } from '../../types/rpc'
 import { formatNanoOnxc, formatTimestamp, formatTxType } from '../../utils/format'
+import { CopyButton } from '../common/CopyButton'
 
 export interface BlockDetailCardProps {
   block: BlockInfo
@@ -26,7 +27,10 @@ export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
       <div className="detail-table">
         <div className="detail-row">
           <span className="detail-key">Block Hash</span>
-          <code className="detail-val break-all">{block.hash}</code>
+          <div className="copy-inline-group">
+            <code className="detail-val break-all">{block.hash}</code>
+            <CopyButton value={block.hash} label="Copy" ariaLabel="Copy block hash" />
+          </div>
         </div>
         <div className="detail-row">
           <span className="detail-key">Parent Hash</span>
@@ -46,15 +50,18 @@ export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
         )}
         <div className="detail-row">
           <span className="detail-key">Proposer (Validator)</span>
-          <button
-            type="button"
-            className="link-code-btn text-green break-all"
-            onClick={() => {
-              if (proposer) onInspectAddress(proposer)
-            }}
-          >
-            {proposer || 'ONXC Validator'}
-          </button>
+          <div className="copy-inline-group">
+            <button
+              type="button"
+              className="link-code-btn text-green break-all"
+              onClick={() => {
+                if (proposer) onInspectAddress(proposer)
+              }}
+            >
+              {proposer || 'ONXC Validator'}
+            </button>
+            {proposer && <CopyButton value={proposer} label="Copy" ariaLabel="Copy proposer address" />}
+          </div>
         </div>
         <div className="detail-row">
           <span className="detail-key">Timestamp</span>
