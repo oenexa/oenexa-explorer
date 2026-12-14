@@ -146,6 +146,9 @@ export const App: React.FC = () => {
   const handleEndpointChange = (url: string) => {
     const cleaned = sanitizeRpcEndpoint(url)
     setEndpoint(cleaned)
+    setHeight(0)
+    setChainInfo(null)
+    setStreamBlocks([])
     if (typeof window !== 'undefined') {
       localStorage.setItem('onxc_rpc_endpoint', cleaned)
     }
@@ -170,9 +173,22 @@ export const App: React.FC = () => {
   const checkLiveness = useCallback(async () => {
     try {
       const info = await client.getChainInfo()
-      setChainInfo(info)
+      const polledHeight = info.height ?? 0
+      setChainInfo((prev) => {
+        if (prev && (prev.height ?? 0) > polledHeight) {
+          return {
+            ...info,
+            height: prev.height,
+            tipHash: prev.tipHash,
+            tip_hash: prev.tip_hash,
+            baseFee: prev.baseFee,
+            base_fee: prev.base_fee,
+          }
+        }
+        return info
+      })
       setConnected(true)
-      setHeight(info.height ?? 0)
+      setHeight((prev) => (prev > polledHeight ? prev : polledHeight))
     } catch {
       setConnected(false)
     }
@@ -214,6 +230,9 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     void checkLiveness()
+  }, [checkLiveness])
+
+  useEffect(() => {
     const pollMs = streamTransport === 'ws' || streamTransport === 'sse' ? 15_000 : 5_000
     const interval = setInterval(() => void checkLiveness(), pollMs)
     return () => clearInterval(interval)

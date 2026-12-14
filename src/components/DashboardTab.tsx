@@ -192,7 +192,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     setError(null)
     try {
       const info = await client.getChainInfo()
-      setChainInfo(info)
+      setChainInfo((prev) => (prev && (prev.height ?? 0) > (info.height ?? 0) ? prev : info))
       await fetchSecondaryTelemetry()
     } catch (err: any) {
       setError(err?.message || 'Failed to connect to ONX Chain node')

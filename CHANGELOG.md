@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added SEO & agent discovery assets (`index.html` canonical/OG/Twitter metadata, `public/robots.txt`, `public/sitemap.xml`, `public/llms.txt`, `public/og-card.svg`) plus `@media (prefers-reduced-motion: reduce)` support.
 - Added `src/test/portalUpgrade.test.tsx` and expanded Playwright E2E specs (`tests/e2e/explorer.spec.ts`) across `360px`, `768px`, `1024px`, and `1440px` viewports, MegaMenu, `Ctrl/⌘K`, Fee Calculator, `404`, and static SEO routes.
 
+### Fixed
+- Enabled wrapped centered `.tabs-container` layout on desktop viewports (`1024px+`, single-row fit at `1440px`) while keeping touch horizontal scroll on mobile (`<=768px`), eliminating edge clipping on the outer tabs (`Dashboard` / `Security`).
+- Scoped `.onx-subnav-btn` active pill styles with instant background/text switch and `aria-current="page"` in `DeveloperHubTab` so the active pill reflects the clicked sub-section immediately without transition lag.
+- Added monotonic tip-height and `chainInfo` guards in `App.tsx` and `DashboardTab.tsx` (and decoupled `streamTransport` interval setup from re-triggering initial `checkLiveness()` RPC calls) so stale initial polls cannot regress live WebSocket/SSE tip updates.
+
 ## [2.0.0] - 2026-12-14
 ### Changed
 - Redesigned the OENEXA (`oenexa.com`) web UI following `solana.com`'s dark obsidian visual system (`#000000` canvas, `#ECE4FD1F` hairlines, `Space Grotesk` + `Inter` + `JetBrains Mono`, `#9945FF` → `#14F195` gradients, frosted `backdrop-blur` navbar & pill navigation, and obsidian-purple-mint 3D coin crest).

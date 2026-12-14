@@ -43,6 +43,17 @@ test.describe('OENEXA ONX Chain Explorer — Browser E2E Verification', () => {
     await expect(page).toHaveURL(/\?tab=developers/)
     await page.getByRole('button', { name: 'Fee Calculator' }).click()
     await expect(page.getByText(/189 nano-ONXC/i)).toBeVisible()
+    await expect(page.locator('.onx-subnav-btn[aria-current="page"]')).toHaveText('Fee Calculator')
+    const subnavStyles = await page.$$eval('.onx-subnav-btn', (els) =>
+      els.map((el) => ({
+        text: el.textContent?.trim(),
+        current: el.getAttribute('aria-current'),
+        bg: getComputedStyle(el).backgroundColor,
+      })),
+    )
+    expect(subnavStyles.find((s) => s.text === 'Fee Calculator')?.bg).toBe('rgb(255, 255, 255)')
+    expect(subnavStyles.find((s) => s.text === 'Start here')?.current).toBeNull()
+    expect(subnavStyles.find((s) => s.text === 'Start here')?.bg).not.toBe('rgb(255, 255, 255)')
 
     // Check Network & Security tabs + Ctrl+K modal + 404 route + SEO endpoints
     await page.getByRole('button', { name: /Open command search/i }).click()
@@ -177,8 +188,22 @@ test.describe('OENEXA ONX Chain Explorer — Browser E2E Verification', () => {
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
+        tabsOverflow: (() => {
+          const el = document.querySelector('.tabs-container')
+          return el ? el.scrollWidth > el.clientWidth : false
+        })(),
+        clippedTabs: Array.from(document.querySelectorAll('.tab-btn'))
+          .filter((b) => {
+            const rect = b.getBoundingClientRect()
+            return rect.left < 0 || rect.right > window.innerWidth
+          })
+          .map((b) => b.textContent?.trim()),
       }))
       expect(overflow.scrollWidth, `overflow at ${vp.width}px`).toBeLessThanOrEqual(overflow.innerWidth + 2)
+      if (vp.width >= 1024) {
+        expect(overflow.tabsOverflow, `tabs horizontal overflow at ${vp.width}px`).toBe(false)
+        expect(overflow.clippedTabs, `clipped tabs at ${vp.width}px`).toEqual([])
+      }
     }
 
     // Verify mobile fullscreen accordion drawer at 360px

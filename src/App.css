@@ -382,9 +382,10 @@
    ========================================================================== */
 .tabs-container {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0.55rem 1.5rem;
+  gap: 0.3rem;
+  padding: 0.5rem 1rem;
   background: rgba(0, 0, 0, 0.75);
   border-bottom: 1px solid rgba(236, 228, 253, 0.12);
   backdrop-filter: blur(12px);
@@ -401,15 +402,15 @@
   color: rgba(255, 255, 255, 0.64);
   border: 1px solid transparent;
   border-radius: 9999px;
-  padding: 0.48rem 1rem;
-  font-size: 0.88rem;
+  padding: 0.42rem 0.78rem;
+  font-size: 0.84rem;
   font-weight: 500;
   font-family: var(--font-sans);
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.38rem;
   white-space: nowrap;
   position: relative;
 }
@@ -1639,6 +1640,7 @@
     padding: 0.75rem 1rem;
   }
   .tabs-container {
+    flex-wrap: nowrap;
     justify-content: flex-start;
     padding: 0.5rem 0.75rem;
   }
@@ -2014,7 +2016,7 @@
   font-size: 0.84rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: border-color 0.12s ease;
 }
 
 .onx-subnav-btn:hover {
@@ -2022,7 +2024,8 @@
   border-color: rgba(236, 228, 253, 0.35);
 }
 
-.onx-subnav-btn.active {
+.onx-subnav-btn.active,
+.onx-subnav-btn[aria-current="page"] {
   background: #ffffff;
   color: #000000;
   border-color: #ffffff;

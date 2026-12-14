@@ -93,6 +93,7 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
             key={key}
             type="button"
             className={`onx-subnav-btn ${section === key ? 'active' : ''}`}
+            aria-current={section === key ? 'page' : undefined}
             onClick={() => setSection(key)}
           >
             {label}
