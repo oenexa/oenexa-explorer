@@ -35,5 +35,8 @@
 - [x] Headless Chromium Playwright E2E suite (`tests/e2e/explorer.spec.ts`) paired with deterministic RFC 6455 WebSocket/SSE/JSON-RPC/CSP mock gateway (`tests/e2e/test-gateway.mjs`) verifying real `dist/` SPA bundles, browser Back/Forward history navigation, and responsive mobile layouts.
 - [x] Automated `e2e-tests` job integrated into `.github/workflows/ci-pipeline.yml` alongside live deployment `@live` verification hook (`npm run test:e2e:live`).
 
+## Phase 9: Canonical `oenexa.com` Domain Cutover (v1.9.0 — Completed)
+- [x] Promoted `https://oenexa.com` to the canonical production ONX Chain & Explorer origin behind `oenexa-caddy` (with `308` permanent redirects from `explorer.oenexa.com` and `www.oenexa.com`), synchronized OpenAPI 3.1 server metadata, WebSocket origin tests, and live E2E smoke targets.
+
 ## Future Backlog
 - [ ] Optional multi-browser (Firefox / WebKit) scheduled visual regression runs against staging `oenexa-node` Docker Compose.

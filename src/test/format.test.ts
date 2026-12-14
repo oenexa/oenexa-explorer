@@ -57,7 +57,7 @@ describe('ONX Chain format & security utilities', () => {
     expect(isValidSignedTxHex('0x123')).toBe(false)
 
     expect(sanitizeRpcEndpoint(' /rpc ')).toBe('/rpc')
-    expect(sanitizeRpcEndpoint('https://explorer.oenexa.com/rpc')).toBe('https://explorer.oenexa.com/rpc')
+    expect(sanitizeRpcEndpoint('https://oenexa.com/rpc')).toBe('https://oenexa.com/rpc')
     expect(() => sanitizeRpcEndpoint('javascript:alert(1)')).toThrow()
     expect(() => sanitizeRpcEndpoint('//evil.example/rpc')).toThrow()
     expect(() => sanitizeRpcEndpoint('')).toThrow()

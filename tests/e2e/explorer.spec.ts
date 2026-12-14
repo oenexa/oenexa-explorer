@@ -134,7 +134,7 @@ test.describe('OENEXA ONX Chain Explorer — Browser E2E Verification', () => {
 })
 
 test.describe('Live Explorer Deployment Check @live', () => {
-  test.skip(!isExternalTarget, 'Set E2E_BASE_URL=https://explorer.oenexa.com to run live @live check')
+  test.skip(!isExternalTarget, 'Set E2E_BASE_URL=https://oenexa.com to run live @live check')
 
   test('renders live explorer UI without console/page errors @live', async ({ page }) => {
     const errors: string[] = []

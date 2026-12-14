@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-14
+### Changed
+- Cut over canonical production domain references from `explorer.oenexa.com` to `https://oenexa.com` across `api/v1/openapi.json`, `README.md`, `DEPLOYMENT.md`, `ROADMAP.md`, `tests/e2e/explorer.spec.ts`, `src/test/blockStream.test.ts`, and `src/test/format.test.ts`.
+- Updated footer release label in `src/App.tsx` to `v1.9.0`.
+
 ## [1.8.0] - 2026-12-14
 ### Added
 - Added enterprise Playwright Chromium browser E2E verification suite (`playwright.config.ts`, `tests/e2e/explorer.spec.ts`, `tests/e2e/test-gateway.mjs`) testing real `dist/` SPA builds under strict `Content-Security-Policy` headers, `/explorer/` subpath routing, live RFC 6455 WebSocket `newHeads` block push streaming, pause/resume toggle, Quick Jump search, Prev/Next block navigation, browser Back/Forward history navigation, Block -> Tx Receipt -> Account drill-down, interactive Workflows across all 7 tabs, and responsive mobile viewport overflow checks.

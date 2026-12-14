@@ -21,13 +21,13 @@ describe('ONXBlockStream WebSocket & SSE client', () => {
       configurable: true,
       value: {
         protocol: 'https:',
-        hostname: 'explorer.oenexa.com',
-        host: 'explorer.oenexa.com',
+        hostname: 'oenexa.com',
+        host: 'oenexa.com',
       },
     })
 
     expect(resolveStreamUrls('/rpc', 'ws://localhost:8545/ws')).toEqual({
-      wsUrl: 'wss://explorer.oenexa.com/ws',
+      wsUrl: 'wss://oenexa.com/ws',
       sseUrl: '/api/events',
     })
 
@@ -101,7 +101,7 @@ describe('ONXBlockStream WebSocket & SSE client', () => {
     })
 
     stream.start()
-    expect(activeMockWs.url).toBe('wss://explorer.oenexa.com/ws')
+    expect(activeMockWs.url).toBe('wss://oenexa.com/ws')
     activeMockWs.onopen()
     expect(sentMessages[0]).toContain('eth_subscribe')
 

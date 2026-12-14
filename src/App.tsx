@@ -283,7 +283,7 @@ export const App: React.FC = () => {
 
       <footer className="footer-container">
         <div className="footer-left">
-          <span>OENEXA • ONX Chain Explorer v1.3.0</span>
+          <span>OENEXA • ONX Chain Explorer v1.9.0</span>
           <span className="dot-sep">•</span>
           <span>NIST FIPS 204 (ML-DSA-65)</span>
           <span className="dot-sep">•</span>

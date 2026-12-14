@@ -68,8 +68,8 @@ npm run build
 npm run test:e2e
 
 # Verify a live running container/gateway stack (API smoke + Playwright @live browser check)
-npm run smoke https://explorer.oenexa.com
-E2E_BASE_URL=https://explorer.oenexa.com npm run test:e2e:live
+npm run smoke https://oenexa.com
+E2E_BASE_URL=https://oenexa.com npm run test:e2e:live
 ```
 
 ## Security & Endpoint Resolution

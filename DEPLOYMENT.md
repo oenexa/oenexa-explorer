@@ -2,7 +2,7 @@
 
 ## Decoupled Three-Tier Production Architecture
 `oenexa-explorer` runs as an isolated stateless SPA container (`nginx:1.27-alpine`) behind the edge reverse proxy (`oenexa-caddy`) and never binds port `80` or `8545` directly on the public VPS interface:
-- **Edge Gateway (`oenexa-caddy`):** Terminates public HTTP/HTTPS, enforces security headers, blocks `/metrics*` and `/actuator/*` (`403`), proxies `POST /`, `/rpc*`, `/api/*`, `/healthz`, `/livez`, and `/readyz` to `oenexa-node:8545`, and routes frontend browser requests to `oenexa-explorer:80`.
+- **Edge Gateway (`oenexa-caddy`):** Terminates public HTTP/HTTPS on canonical `https://oenexa.com` (with `308` permanent redirects from `www.oenexa.com` and `explorer.oenexa.com` to `https://oenexa.com`), enforces security headers, blocks `/metrics*` and `/actuator/*` (`403`), proxies `POST /`, `/rpc*`, `/ws*`, `/api/*`, `/healthz`, `/livez`, `/readyz`, and Rosetta routes to `oenexa-node:8545`, and routes frontend browser requests to `oenexa-explorer:80`.
 - **Frontend SPA (`oenexa-explorer`):** Built via multi-stage Docker (`node:24-alpine` -> `nginx:1.27-alpine`), internal bridge `oenexa-net` only, same-origin `/rpc` calls.
 - **Backend Node (`oenexa-node`):** Sovereign L1 daemon on `oenexa-net` with P2P (`8765`) public and RPC/metrics (`8545`, `9090`) bound strictly to loopback/internal Docker DNS.
 

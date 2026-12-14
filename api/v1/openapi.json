@@ -2,13 +2,13 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OENEXA ONX Chain Explorer HTTP & Proxy Contract",
-    "version": "1.3.0",
-    "description": "Decoupled stateless React 18 SPA and Nginx reverse-proxy gateway connecting to the sovereign ONX Chain Layer-1 daemon (oenexa-node) over same-origin JSON-RPC 2.0 (/rpc) and REST telemetry (/api/status)."
+    "version": "1.9.0",
+    "description": "Decoupled stateless React 18 SPA and Nginx reverse-proxy gateway connecting to the sovereign ONX Chain Layer-1 daemon (oenexa-node) over same-origin JSON-RPC 2.0 (/rpc), WebSocket (/ws), SSE (/api/events), and REST telemetry (/api/status)."
   },
   "servers": [
     {
-      "url": "https://explorer.oenexa.com",
-      "description": "Production ONX Chain Explorer gateway"
+      "url": "https://oenexa.com",
+      "description": "Production ONX Chain & Explorer gateway"
     },
     {
       "url": "http://localhost:3001",
