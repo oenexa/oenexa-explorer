@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
+import type { StreamTransport } from '../services/blockStream'
 import './LiveTerminal.css'
 
 export interface LiveTerminalProps {
@@ -9,6 +10,7 @@ export interface LiveTerminalProps {
   tipHash?: string
   validators?: number
   mempoolSize?: number
+  streamTransport?: StreamTransport
 }
 
 export const LiveTerminal: React.FC<LiveTerminalProps> = ({
@@ -19,11 +21,13 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
   tipHash = '',
   validators = 1,
   mempoolSize = 0,
+  streamTransport = 'polling',
 }) => {
   const [logs, setLogs] = useState<string[]>([])
   const logsEndRef = useRef<HTMLDivElement>(null)
   const lastHeightRef = useRef<number>(-1)
   const lastConnectedRef = useRef<boolean | null>(null)
+  const lastTransportRef = useRef<StreamTransport | null>(null)
 
   useEffect(() => {
     setLogs([
@@ -34,7 +38,25 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
     ])
     lastHeightRef.current = -1
     lastConnectedRef.current = null
+    lastTransportRef.current = null
   }, [endpoint])
+
+  useEffect(() => {
+    if (lastTransportRef.current === streamTransport) return
+    lastTransportRef.current = streamTransport
+    const ts = new Date().toISOString()
+    const msg =
+      streamTransport === 'ws'
+        ? `[${ts}] SYNC: Subscribed via RFC 6455 WebSocket (/ws newHeads).`
+        : streamTransport === 'sse'
+          ? `[${ts}] SYNC: Subscribed via Server-Sent Events (/api/events).`
+          : streamTransport === 'paused'
+            ? `[${ts}] WARN: Real-time block stream paused by user.`
+            : streamTransport === 'polling'
+              ? `[${ts}] INFO: Stream unavailable; polling JSON-RPC at 5s interval.`
+              : `[${ts}] DEBUG: Negotiating WebSocket / SSE block subscription...`
+    setLogs((prev) => [...prev.slice(-49), msg])
+  }, [streamTransport])
 
   useEffect(() => {
     const ts = new Date().toISOString()
@@ -56,11 +78,12 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
     lastHeightRef.current = height
     const ts = new Date().toISOString()
     const tipPreview = tipHash ? `${tipHash.slice(0, 14)}...` : 'committed'
+    const tag = streamTransport === 'ws' ? '[WS]' : streamTransport === 'sse' ? '[SSE]' : '[RPC]'
     setLogs((prev) => [
       ...prev.slice(-49),
-      `[${ts}] INFO: Block #${height} synced | tip=${tipPreview} | baseFee=${baseFee} nano-ONXC | mempool=${mempoolSize}`,
+      `[${ts}] INFO: ${tag} Block #${height} synced | tip=${tipPreview} | baseFee=${baseFee} nano-ONXC | mempool=${mempoolSize}`,
     ])
-  }, [connected, height, tipHash, baseFee, mempoolSize])
+  }, [connected, height, tipHash, baseFee, mempoolSize, streamTransport])
 
   useEffect(() => {
     logsEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -80,7 +103,7 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
   return (
     <div className="terminal-container">
       <div className="terminal-header">
-        <span className="terminal-title">ONX PROTOCOL - NODE TELEMETRY</span>
+        <span className="terminal-title">ONX PROTOCOL - NODE TELEMETRY ({streamTransport.toUpperCase()})</span>
         <div className="terminal-dots">
           <div className="dot red"></div>
           <div className="dot yellow"></div>

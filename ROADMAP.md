@@ -27,6 +27,9 @@
 - [x] Header global quick-jump search across all tabs and `◀ Prev` / `Next ▶` block navigation.
 - [x] Exact `BigInt` `ONXC ⇄ nano-ONXC` converter in `WalletTab` and `/explorer/` smoke probe validation.
 
+## Phase 7: Real-Time WebSocket & SSE Block Subscription Stream (v1.7.0 — Completed)
+- [x] `ONXBlockStream` (`/ws` WebSocket → `/api/events` SSE → JSON-RPC polling) synchronized with `oenexa-node` Phase 7.7 stream endpoints.
+- [x] Interactive `WS LIVE` / `SSE LIVE` / `STREAM PAUSED` status pill and real-time block push propagation across `Header`, `DashboardTab`, `ExplorerTab`, and `LiveTerminal`.
+
 ## Future Backlog
-- [ ] Real-time WebSocket / SSE block subscription stream when `oenexa-node` publishes WS events.
 - [ ] Automated browser E2E Playwright harness under `tests/e2e` against local devnet Docker Compose.

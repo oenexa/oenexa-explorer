@@ -18,6 +18,9 @@ describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
     expect(nginxRaw).toContain("script-src 'self'")
     expect(nginxRaw).toContain("object-src 'none'")
     expect(nginxRaw).toContain("frame-ancestors 'self'")
+    expect(nginxRaw).toContain('wss: ws:')
+    expect(nginxRaw).toMatch(/location\s+\/ws\s*\{[\s\S]*?Upgrade\s+\$http_upgrade;/m)
+    expect(nginxRaw).toMatch(/location\s*=\s*\/api\/events\s*\{[\s\S]*?proxy_buffering\s+off;/m)
     expect(nginxRaw).toMatch(/location\s*=\s*\/metrics\s*\{[\s\S]*?return 403;/m)
     expect(nginxRaw).toMatch(/location\s+\/actuator\/\s*\{[\s\S]*?return 403;/m)
     expect(nginxRaw).toMatch(/location\s+\/rpc\s*\{[\s\S]*?client_max_body_size\s+2m;/m)
@@ -37,7 +40,7 @@ describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
     expect(openapiSpec.openapi).toBe('3.1.0')
 
     const paths = openapiSpec.paths as Record<string, unknown>
-    for (const requiredPath of ['/', '/explorer/', '/healthz', '/api/status', '/rpc']) {
+    for (const requiredPath of ['/', '/explorer/', '/healthz', '/api/status', '/api/events', '/ws', '/rpc']) {
       expect(paths[requiredPath]).toBeDefined()
     }
 

@@ -1,14 +1,32 @@
 import React, { useState } from 'react'
 import { SpinningCoin } from './SpinningCoin'
 import { sanitizeRpcEndpoint } from '../utils/format'
+import type { StreamTransport } from '../services/blockStream'
 
 export interface HeaderProps {
   endpoint: string
   connected: boolean
   height: number
   chainId?: string | number
+  streamTransport?: StreamTransport
+  onToggleStream?: () => void
   onEndpointChange: (url: string) => void
   onQuickSearch?: (query: string) => void
+}
+
+function formatStreamLabel(transport: StreamTransport): string {
+  switch (transport) {
+    case 'ws':
+      return 'WS LIVE'
+    case 'sse':
+      return 'SSE LIVE'
+    case 'connecting':
+      return 'STREAM SYNC'
+    case 'paused':
+      return 'STREAM PAUSED'
+    default:
+      return 'POLLING 5s'
+  }
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,6 +34,8 @@ export const Header: React.FC<HeaderProps> = ({
   connected,
   height,
   chainId,
+  streamTransport,
+  onToggleStream,
   onEndpointChange,
   onQuickSearch,
 }) => {
@@ -93,6 +113,24 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="status-indicator"></span>
           <span>{connected ? 'Online' : 'Offline'}</span>
         </div>
+
+        {streamTransport && (
+          <button
+            type="button"
+            className={`stream-pill stream-${streamTransport}`}
+            onClick={onToggleStream}
+            disabled={!onToggleStream}
+            aria-label="Toggle live block stream"
+            title={
+              streamTransport === 'paused'
+                ? 'Resume real-time WS/SSE block subscription'
+                : 'Real-time transport active — click to pause/resume stream'
+            }
+          >
+            <span className="status-indicator"></span>
+            <span>{formatStreamLabel(streamTransport)}</span>
+          </button>
+        )}
 
         {editingUrl ? (
           <div className="endpoint-edit-wrap">

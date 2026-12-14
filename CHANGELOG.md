@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-14
+### Added
+- Added `src/services/blockStream.ts` (`ONXBlockStream`) supporting real-time RFC 6455 WebSocket (`/ws` `eth_subscribe("newHeads")` + native `newHead` frames) with automatic Server-Sent Events (`/api/events`) and JSON-RPC polling fallback.
+- Wired live block push subscriptions into `App.tsx`, `Header.tsx` (`WS LIVE` / `SSE LIVE` / `POLLING 5s` / `STREAM PAUSED` interactive toggle pill), `LiveTerminal.tsx`, `DashboardTab.tsx` (`RecentActivityCard`), and `ExplorerTab.tsx` (`Live Recent Blocks`).
+- Added Nginx WebSocket upgrade proxy (`location /ws`), unbuffered SSE proxy (`location = /api/events` with `proxy_buffering off`), CSP `wss: ws:` allowances, Vite `/ws` proxy, `api/v1/openapi.json` contracts, and unit + E2E tests (`blockStream.test.ts`, `configSecurity.test.ts`, `integrationFlow.test.tsx`).
+
 ## [1.6.0] - 2026-12-14
 ### Added
 - Added global Header quick-jump search (`Header.tsx`, `App.tsx`) jumping cleanly to Explorer from any tab.

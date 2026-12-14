@@ -234,4 +234,60 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
       expect(window.location.search).toBe('?tab=explorer&q=104')
     })
   })
+
+  it('subscribes to live WebSocket newHeads events and updates Header/Dashboard immediately', async () => {
+    const originalWS = globalThis.WebSocket
+    const fetchMock = createOnxNodeFetchMock()
+    globalThis.fetch = fetchMock as any
+
+    let wsInstance: any = null
+    class LiveMockWS {
+      onopen: (() => void) | null = null
+      onmessage: ((ev: any) => void) | null = null
+      onerror: (() => void) | null = null
+      onclose: (() => void) | null = null
+      constructor() {
+        wsInstance = this
+      }
+      send() {}
+      close() {}
+    }
+    globalThis.WebSocket = LiveMockWS as any
+
+    try {
+      render(<App />)
+      await waitFor(() => {
+        expect(screen.getByText(/Block #106/i)).toBeInTheDocument()
+      })
+
+      wsInstance.onopen()
+      await waitFor(() => {
+        expect(screen.getByText('WS LIVE')).toBeInTheDocument()
+      })
+
+      wsInstance.onmessage({
+        data: JSON.stringify({
+          type: 'newHead',
+          block: {
+            height: 109,
+            hash: 'ff'.repeat(32),
+            tx_count: 3,
+            gas_used: 42000,
+            gas_limit: 500_000_000,
+            base_fee: 8,
+            timestamp: 1725890010,
+          },
+        }),
+      })
+
+      await waitFor(() => {
+        expect(screen.getByText(/Block #110/i)).toBeInTheDocument()
+      })
+
+      fireEvent.click(screen.getByRole('button', { name: /Toggle live block stream/i }))
+      expect(screen.getByText('STREAM PAUSED')).toBeInTheDocument()
+    } finally {
+      globalThis.WebSocket = originalWS
+    }
+  })
 })

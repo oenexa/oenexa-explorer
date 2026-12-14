@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
 import type { BlockInfo, DelegationRecord, TransactionInfo, TxReceipt } from '../types/rpc'
 import { formatNanoOnxc, isHexAddress, isHexHash64 } from '../utils/format'
@@ -9,6 +9,7 @@ import { AccountOverviewCard } from './explorer/AccountOverviewCard'
 export interface ExplorerTabProps {
   client: ONXCClient
   initialQuery?: string
+  streamBlocks?: BlockInfo[]
   onQueryChange?: (query: string) => void
 }
 
@@ -28,6 +29,7 @@ interface TxInspection {
 export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   client,
   initialQuery,
+  streamBlocks,
   onQueryChange,
 }) => {
   const [query, setQuery] = useState(initialQuery ?? '')
@@ -244,6 +246,22 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
     }
   }, [initialQuery]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const displayedRecentBlocks = useMemo(() => {
+    if (autoRefreshPaused || !Array.isArray(streamBlocks) || streamBlocks.length === 0) {
+      return recentBlocks
+    }
+    const byHeight = new Map<number, BlockInfo>()
+    for (const b of recentBlocks) {
+      if (b && typeof b.height === 'number') byHeight.set(b.height, b)
+    }
+    for (const b of streamBlocks) {
+      if (b && typeof b.height === 'number') byHeight.set(b.height, b)
+    }
+    return Array.from(byHeight.values())
+      .sort((a, b) => b.height - a.height)
+      .slice(0, 8)
+  }, [recentBlocks, streamBlocks, autoRefreshPaused])
+
   return (
     <section className="tab-pane">
       <div className="tab-header">
@@ -331,7 +349,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
           </div>
         </div>
 
-        {recentBlocks.length > 0 ? (
+        {displayedRecentBlocks.length > 0 ? (
           <div className="table-responsive">
             <table className="data-table">
               <thead>
@@ -346,7 +364,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {recentBlocks.map((b) => (
+                {displayedRecentBlocks.map((b) => (
                   <tr key={b.height}>
                     <td><strong className="text-cyan">#{b.height}</strong></td>
                     <td><code className="tx-hash-badge">{b.hash ? `${b.hash.slice(0, 14)}...` : '-'}</code></td>

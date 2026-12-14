@@ -18,6 +18,11 @@ export default defineConfig({
         target: 'http://localhost:8545',
         changeOrigin: true,
       },
+      '/ws': {
+        target: 'http://localhost:8545',
+        ws: true,
+        changeOrigin: true,
+      },
       '/healthz': {
         target: 'http://localhost:8545',
         changeOrigin: true,

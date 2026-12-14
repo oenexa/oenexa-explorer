@@ -115,6 +115,20 @@
         "responses": { "200": { "description": "Node REST status JSON" } }
       }
     },
+    "/api/events": {
+      "get": {
+        "summary": "Proxied ONX Chain Server-Sent Events (SSE) live block stream",
+        "operationId": "getProxiedEventsSSE",
+        "responses": { "200": { "description": "text/event-stream block event feed" } }
+      }
+    },
+    "/ws": {
+      "get": {
+        "summary": "Proxied RFC 6455 WebSocket live block & eth_subscribe stream",
+        "operationId": "getProxiedWebsocket",
+        "responses": { "101": { "description": "Switching Protocols to WebSocket" } }
+      }
+    },
     "/rpc": {
       "post": {
         "summary": "Proxied ONX Protocol JSON-RPC 2.0 gateway (single or batch)",

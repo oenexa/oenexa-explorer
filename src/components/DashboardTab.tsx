@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
+import type { StreamTransport } from '../services/blockStream'
 import type {
   BlockInfo,
   ChainInfo,
@@ -20,6 +21,8 @@ export interface DashboardTabProps {
   endpoint?: string
   connected?: boolean
   liveInfo?: ChainInfo | null
+  streamBlocks?: BlockInfo[]
+  streamTransport?: StreamTransport
   onInspectQuery?: (query: string) => void
 }
 
@@ -28,6 +31,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   endpoint,
   connected,
   liveInfo,
+  streamBlocks,
+  streamTransport,
   onInspectQuery,
 }) => {
   const [chainInfo, setChainInfo] = useState<ChainInfo | null>(liveInfo ?? null)
@@ -147,6 +152,21 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   useEffect(() => {
     void fetchStatus()
   }, [fetchStatus])
+
+  const mergedRecentBlocks = useMemo(() => {
+    const byHeight = new Map<number, BlockInfo>()
+    for (const b of recentBlocks) {
+      if (b && typeof b.height === 'number') byHeight.set(b.height, b)
+    }
+    if (Array.isArray(streamBlocks)) {
+      for (const b of streamBlocks) {
+        if (b && typeof b.height === 'number') byHeight.set(b.height, b)
+      }
+    }
+    return Array.from(byHeight.values())
+      .sort((a, b) => b.height - a.height)
+      .slice(0, 12)
+  }, [recentBlocks, streamBlocks])
 
   return (
     <section className="tab-pane">
@@ -354,12 +374,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   tipHash={tipHash}
                   validators={validators}
                   mempoolSize={mempoolSize}
+                  streamTransport={streamTransport}
                 />
               </div>
             </div>
 
             <RecentActivityCard
-              blocks={recentBlocks}
+              blocks={mergedRecentBlocks}
               onInspectBlock={(h) => onInspectQuery?.(String(h))}
             />
           </>

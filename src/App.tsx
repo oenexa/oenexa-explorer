@@ -10,7 +10,8 @@ import { RpcConsoleTab } from './components/RpcConsoleTab'
 import { ProofOfReservesTab } from './components/ProofOfReservesTab'
 import { MatrixBackground } from './components/MatrixBackground'
 import { ONXCClient } from './services/rpcClient'
-import type { ChainInfo } from './types/rpc'
+import { ONXBlockStream, type StreamTransport } from './services/blockStream'
+import type { BlockInfo, ChainInfo } from './types/rpc'
 import { sanitizeRpcEndpoint } from './utils/format'
 import { buildExplorerSearch, parseExplorerUrl } from './utils/navigation'
 import './App.css'
@@ -153,6 +154,9 @@ export const App: React.FC = () => {
   const [connected, setConnected] = useState(false)
   const [height, setHeight] = useState(0)
   const [chainInfo, setChainInfo] = useState<ChainInfo | null>(null)
+  const [streamTransport, setStreamTransport] = useState<StreamTransport>('polling')
+  const [streamPaused, setStreamPaused] = useState(false)
+  const [streamBlocks, setStreamBlocks] = useState<BlockInfo[]>([])
 
   const checkLiveness = useCallback(async () => {
     try {
@@ -166,10 +170,45 @@ export const App: React.FC = () => {
   }, [client])
 
   useEffect(() => {
+    if (streamPaused) {
+      setStreamTransport('paused')
+      return undefined
+    }
+
+    const stream = new ONXBlockStream(
+      endpoint,
+      {
+        onTransportChange: (mode) => setStreamTransport(mode),
+        onBlock: (blk) => {
+          const tipHeight = blk.height + 1
+          setConnected(true)
+          setHeight((prev) => Math.max(prev, tipHeight))
+          setChainInfo((prev) => ({
+            ...(prev ?? { height: tipHeight }),
+            height: Math.max(prev?.height ?? 0, tipHeight),
+            tipHash: blk.hash,
+            tip_hash: blk.hash,
+            baseFee: blk.base_fee ?? blk.baseFee ?? prev?.baseFee,
+            base_fee: blk.base_fee ?? blk.baseFee ?? prev?.base_fee,
+          }))
+          setStreamBlocks((prev) => {
+            const filtered = prev.filter((item) => item.height !== blk.height)
+            return [blk, ...filtered].slice(0, 12)
+          })
+        },
+      },
+      rpcEnv.VITE_WS_URL,
+    )
+    stream.start()
+    return () => stream.stop()
+  }, [endpoint, streamPaused])
+
+  useEffect(() => {
     void checkLiveness()
-    const interval = setInterval(() => void checkLiveness(), 5000)
+    const pollMs = streamTransport === 'ws' || streamTransport === 'sse' ? 15_000 : 5_000
+    const interval = setInterval(() => void checkLiveness(), pollMs)
     return () => clearInterval(interval)
-  }, [checkLiveness])
+  }, [checkLiveness, streamTransport])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', 'dark')
@@ -191,6 +230,8 @@ export const App: React.FC = () => {
         connected={connected}
         height={height}
         chainId={liveChainId}
+        streamTransport={streamTransport}
+        onToggleStream={() => setStreamPaused((prev) => !prev)}
         onEndpointChange={handleEndpointChange}
         onQuickSearch={navigateToExplorer}
       />
@@ -213,6 +254,8 @@ export const App: React.FC = () => {
                 endpoint={endpoint}
                 connected={connected}
                 liveInfo={chainInfo}
+                streamBlocks={streamBlocks}
+                streamTransport={streamTransport}
                 onInspectQuery={navigateToExplorer}
               />
             )}
@@ -220,6 +263,7 @@ export const App: React.FC = () => {
               <ExplorerTab
                 client={client}
                 initialQuery={explorerQuery}
+                streamBlocks={streamBlocks}
                 onQueryChange={(q) => {
                   setExplorerQuery(q)
                   syncBrowserUrl('explorer', q, true)
