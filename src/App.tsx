@@ -266,7 +266,7 @@ export const App: React.FC = () => {
                 streamBlocks={streamBlocks}
                 onQueryChange={(q) => {
                   setExplorerQuery(q)
-                  syncBrowserUrl('explorer', q, true)
+                  syncBrowserUrl('explorer', q)
                 }}
               />
             )}

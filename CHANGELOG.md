@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-14
+### Added
+- Added enterprise Playwright Chromium browser E2E verification suite (`playwright.config.ts`, `tests/e2e/explorer.spec.ts`, `tests/e2e/test-gateway.mjs`) testing real `dist/` SPA builds under strict `Content-Security-Policy` headers, `/explorer/` subpath routing, live RFC 6455 WebSocket `newHeads` block push streaming, pause/resume toggle, Quick Jump search, Prev/Next block navigation, browser Back/Forward history navigation, Block -> Tx Receipt -> Account drill-down, interactive Workflows across all 7 tabs, and responsive mobile viewport overflow checks.
+- Added `npm run test:e2e` and `npm run test:e2e:live` scripts in `package.json`, scoped Vitest strictly to `src/test/**` in `vite.config.ts`, and added the Chromium `e2e-tests` job to `.github/workflows/ci-pipeline.yml`.
+
+### Fixed
+- Updated `src/App.tsx` (`ExplorerTab` `onQueryChange`) to push browser history entries (`pushState`) rather than replacing in-place (`replaceState`) when stepping across blocks, transactions, and accounts inside `ExplorerTab`, enabling working browser Back/Forward navigation.
+
 ## [1.7.0] - 2026-12-14
 ### Added
 - Added `src/services/blockStream.ts` (`ONXBlockStream`) supporting real-time RFC 6455 WebSocket (`/ws` `eth_subscribe("newHeads")` + native `newHead` frames) with automatic Server-Sent Events (`/api/events`) and JSON-RPC polling fallback.

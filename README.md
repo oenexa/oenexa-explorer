@@ -64,8 +64,12 @@ npm run typecheck
 npm test
 npm run build
 
-# Verify a live running container/gateway stack
+# Run headless Chromium Playwright E2E verification suite against built dist/
+npm run test:e2e
+
+# Verify a live running container/gateway stack (API smoke + Playwright @live browser check)
 npm run smoke https://explorer.oenexa.com
+E2E_BASE_URL=https://explorer.oenexa.com npm run test:e2e:live
 ```
 
 ## Security & Endpoint Resolution

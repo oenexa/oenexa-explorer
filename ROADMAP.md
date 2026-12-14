@@ -31,5 +31,9 @@
 - [x] `ONXBlockStream` (`/ws` WebSocket → `/api/events` SSE → JSON-RPC polling) synchronized with `oenexa-node` Phase 7.7 stream endpoints.
 - [x] Interactive `WS LIVE` / `SSE LIVE` / `STREAM PAUSED` status pill and real-time block push propagation across `Header`, `DashboardTab`, `ExplorerTab`, and `LiveTerminal`.
 
+## Phase 8: Enterprise Playwright Chromium Browser E2E Verification Suite (v1.8.0 — Completed)
+- [x] Headless Chromium Playwright E2E suite (`tests/e2e/explorer.spec.ts`) paired with deterministic RFC 6455 WebSocket/SSE/JSON-RPC/CSP mock gateway (`tests/e2e/test-gateway.mjs`) verifying real `dist/` SPA bundles, browser Back/Forward history navigation, and responsive mobile layouts.
+- [x] Automated `e2e-tests` job integrated into `.github/workflows/ci-pipeline.yml` alongside live deployment `@live` verification hook (`npm run test:e2e:live`).
+
 ## Future Backlog
-- [ ] Automated browser E2E Playwright harness under `tests/e2e` against local devnet Docker Compose.
+- [ ] Optional multi-browser (Firefox / WebKit) scheduled visual regression runs against staging `oenexa-node` Docker Compose.
