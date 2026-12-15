@@ -44,9 +44,14 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
     expect(headers['permissions-policy']).toContain('camera=()')
     expect(headers['cross-origin-opener-policy']).toBe('same-origin')
-    expect(headers['content-security-policy']).toContain("script-src 'self'")
+    expect(headers['content-security-policy']).toContain("script-src 'self' 'wasm-unsafe-eval'")
     expect(headers['content-security-policy']).toContain("object-src 'none'")
     expect(headers['content-security-policy']).not.toContain('http: wss: ws:')
+    expect(headers['content-security-policy']).not.toContain("'unsafe-eval'")
+
+    const wasmHead = await request.head(`${BASE_URL}/wasm/onx-wallet.wasm`)
+    expect(wasmHead.status()).toBe(200)
+    expect(wasmHead.headers()['content-type'] || '').toContain('application/wasm')
 
     // Blocked internal endpoints and probe routes
     expect((await request.get('/metrics')).status()).toBe(403)
@@ -327,6 +332,72 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     expect(errors.serverErrors).toEqual([])
   })
 
+  test('Step 5B: Real Go WASM encrypted wallet creation, reload persistence, wrong-password rejection & ML-DSA-65 signing', async ({
+    page,
+  }) => {
+    const errors = attachErrorCollectors(page)
+    await page.goto('/?tab=wallet', { waitUntil: 'networkidle' })
+
+    await page.getByRole('button', { name: 'Create Encrypted Wallet' }).click()
+    await page.getByLabel(/Wallet Label/i).fill('Treasury WASM E2E')
+    await page.getByLabel(/Keystore Password \(Min 8 Chars\)/i).fill('StrongOnxPass!2026')
+    await page.getByLabel(/Confirm Password/i).fill('StrongOnxPass!2026')
+    await page.getByRole('button', { name: /Generate & Encrypt Wallet/i }).click()
+
+    const phraseEl = page.getByTestId('revealed-backup-phrase')
+    await expect(phraseEl).toBeVisible({ timeout: 25000 })
+    const backupPhrase = (await phraseEl.innerText()).trim()
+    expect(backupPhrase).toMatch(/^onx2-/)
+
+    const createdAddr = await page.locator('#wallet-address-input').inputValue()
+    expect(createdAddr).toMatch(/^0x[0-9a-f]{64}$/i)
+
+    // Verify localStorage stores encrypted Argon2id JSON only, never plaintext secrets
+    const rawVault = await page.evaluate(() => window.localStorage.getItem('onxc_encrypted_wallets_v1') || '')
+    expect(rawVault).not.toContain('StrongOnxPass!2026')
+    expect(rawVault).not.toContain('onx2-')
+    const parsedVault = JSON.parse(rawVault)
+    expect(parsedVault).toHaveLength(1)
+    const parsedKeystore = JSON.parse(parsedVault[0].keystoreJson)
+    expect(parsedKeystore.kdf).toBe('argon2id')
+    expect(parsedKeystore.cipher).toBe('aes256gcm')
+    expect(parsedKeystore.cipher_params?.ciphertext).toBeTruthy()
+
+    await page.getByRole('button', { name: /Dismiss Backup Phrase/i }).click()
+    await expect(phraseEl).toBeHidden()
+
+    // Verify wrong password rejection
+    await page.getByRole('button', { name: 'Verify Unlock' }).click()
+    await page.getByLabel(/Verify Password for/i).fill('WrongPassword999!')
+    await page.getByRole('button', { name: /Verify Keystore Password/i }).click()
+    await expect(page.getByRole('alert')).toContainText(/decryption failed/i)
+
+    // Reload and confirm persistence + balance sync
+    await page.reload({ waitUntil: 'networkidle' })
+    await expect(page.locator('#active-wallet-select')).toBeVisible()
+    await expect(page.locator('#wallet-address-input')).toHaveValue(createdAddr)
+
+    // Sign a real ML-DSA-65 + gob transaction locally in Go WASM and broadcast
+    await page.getByLabel(/Recipient Address \(Hex\)/i).fill(`0x${'ab'.repeat(32)}`)
+    await page.getByLabel(/Value to Send \(ONXC\)/i).fill('1.25')
+    await page.getByLabel(/Authorize with Keystore Password/i).fill('StrongOnxPass!2026')
+    await page.getByRole('button', { name: /Sign & Broadcast Transaction/i }).click()
+
+    await expect(page.getByText(/Transaction Broadcasted! Hash: 0x[0-9a-f]{64}/i)).toBeVisible({ timeout: 25000 })
+
+    // Verify zero horizontal overflow on WalletTab at 360px mobile
+    await page.setViewportSize({ width: 360, height: 800 })
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }))
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 2)
+
+    expect(errors.consoleErrors).toEqual([])
+    expect(errors.pageErrors).toEqual([])
+    expect(errors.serverErrors).toEqual([])
+  })
+
   test('Step 6: Shielded Privacy, Proof of Reserves solvency + fail-closed offline guard & RPC Console', async ({
     page,
     context,
@@ -479,9 +550,14 @@ test.describe('Step 9: Live Production Deployment Verification @live', () => {
     expect(headers['x-content-type-options']).toBe('nosniff')
     expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
     expect(headers['permissions-policy']).toContain('camera=()')
-    expect(headers['content-security-policy']).toContain("script-src 'self'")
+    expect(headers['content-security-policy']).toContain("script-src 'self' 'wasm-unsafe-eval'")
     expect(headers['content-security-policy']).toContain("object-src 'none'")
     expect(headers['content-security-policy']).not.toContain('http: wss: ws:')
+    expect(headers['content-security-policy']).not.toContain("'unsafe-eval'")
+
+    const wasmHead = await request.head(`${BASE_URL}/wasm/onx-wallet.wasm`)
+    expect(wasmHead.status()).toBe(200)
+    expect(wasmHead.headers()['content-type'] || '').toContain('application/wasm')
 
     expect((await request.get(`${BASE_URL}/metrics`)).status()).toBe(403)
     expect((await request.get(`${BASE_URL}/actuator/health`)).status()).toBe(403)
@@ -502,6 +578,16 @@ test.describe('Step 9: Live Production Deployment Verification @live', () => {
 
     await page.getByRole('tab', { name: /Security/i }).click()
     await expect(page.getByText('Phases 1–7.10 Verified in Go CI')).toBeVisible()
+
+    // Exercise real Go WASM wallet initialization & encrypted keystore creation in production Chromium without broadcasting
+    await page.getByRole('tab', { name: /Quantum Wallet/i }).click()
+    await page.getByRole('button', { name: 'Create Encrypted Wallet' }).click()
+    await page.getByLabel(/Keystore Password \(Min 8 Chars\)/i).fill('LiveSmokePass!2026')
+    await page.getByLabel(/Confirm Password/i).fill('LiveSmokePass!2026')
+    await page.getByRole('button', { name: /Generate & Encrypt Wallet/i }).click()
+    await expect(page.getByTestId('revealed-backup-phrase')).toBeVisible({ timeout: 25000 })
+    await expect(page.locator('#wallet-address-input')).toHaveValue(/^0x[0-9a-f]{64}$/i)
+    await page.getByRole('button', { name: 'Remove Wallet' }).click()
 
     expect(errors.consoleErrors).toEqual([])
     expect(errors.pageErrors).toEqual([])

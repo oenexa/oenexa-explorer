@@ -16,7 +16,9 @@ describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
   it('nginx.conf enforces security headers even inside asset cache blocks and blocks /metrics', () => {
     expect(nginxRaw).toContain('server_tokens off;')
     expect(nginxRaw).toContain('Content-Security-Policy')
-    expect(nginxRaw).toContain("script-src 'self'")
+    expect(nginxRaw).toContain("script-src 'self' 'wasm-unsafe-eval'")
+    expect(nginxRaw).not.toContain("'unsafe-eval'")
+    expect(nginxRaw).toContain('application/wasm')
     expect(nginxRaw).toContain("object-src 'none'")
     expect(nginxRaw).toContain("frame-ancestors 'self'")
     expect(nginxRaw).toContain('connect-src \'self\' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*')
@@ -28,7 +30,7 @@ describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
     expect(nginxRaw).toMatch(/location\s+\/rpc\s*\{[\s\S]*?client_max_body_size\s+2m;/m)
 
     // Nginx drops server-level add_header in child locations defining add_header
-    for (const blockPath of ['/assets/', '/explorer/assets/']) {
+    for (const blockPath of ['/assets/', '/explorer/assets/', '/wasm/', '/explorer/wasm/']) {
       const escaped = blockPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       const match = nginxRaw.match(new RegExp(`location\\s+${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'm'))
       expect(match, `missing location ${blockPath}`).not.toBeNull()
@@ -36,6 +38,7 @@ describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
       expect(blockBody).toContain('X-Frame-Options')
       expect(blockBody).toContain('X-Content-Type-Options')
       expect(blockBody).toContain('Content-Security-Policy')
+      expect(blockBody).toContain("'wasm-unsafe-eval'")
       expect(blockBody).toContain('Permissions-Policy')
     }
   })

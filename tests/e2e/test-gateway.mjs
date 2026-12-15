@@ -309,8 +309,17 @@ function handleRpcMethod(method, params = []) {
         invariant_preserved: true,
         status: 'SECURE',
       }
-    case 'onxc_sendRawTransaction':
-      return { tx_hash: `0x${'ef'.repeat(32)}` }
+    case 'onxc_sendRawTransaction': {
+      const raw = String(params?.[0] || '').trim().replace(/^0x/i, '')
+      if (raw.length < 64 || raw.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(raw)) {
+        throw new Error('invalid raw transaction hex')
+      }
+      if (raw === 'ab'.repeat(40)) {
+        return { tx_hash: `0x${'ef'.repeat(32)}` }
+      }
+      const digest = crypto.createHash('sha256').update(Buffer.from(raw, 'hex')).digest('hex')
+      return { tx_hash: `0x${digest}` }
+    }
     case 'onxc_call':
       return '0x0000002a'
     default:
@@ -321,6 +330,7 @@ function handleRpcMethod(method, params = []) {
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
@@ -336,7 +346,7 @@ function setSecurityHeaders(res) {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
   )
 }
 
@@ -449,7 +459,7 @@ const server = http.createServer((req, res) => {
   }
   let resolved = path.normalize(path.join(distDir, relPath))
   if (!resolved.startsWith(distDir) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
-    if (relPath.startsWith('/assets/')) {
+    if (relPath.startsWith('/assets/') || relPath.startsWith('/wasm/')) {
       res.writeHead(404)
       res.end('not found')
       return
