@@ -47,7 +47,7 @@ export const TxReceiptCard: React.FC<TxReceiptCardProps> = ({
             }
             aria-label="Export Transaction JSON"
           >
-            ⬇ Export JSON
+            Export JSON
           </button>
         </div>
       </div>

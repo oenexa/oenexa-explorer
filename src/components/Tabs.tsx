@@ -21,20 +21,19 @@ export interface TabsProps {
 interface TabDefinition {
   key: TabKey
   label: string
-  icon: string
 }
 
 const TABS: TabDefinition[] = [
-  { key: 'dashboard', label: 'Dashboard', icon: '📊' },
-  { key: 'explorer', label: 'Explorer', icon: '🔍' },
-  { key: 'validators', label: 'Validators & Staking', icon: '⚖️' },
-  { key: 'wallet', label: 'Quantum Wallet', icon: '🔑' },
-  { key: 'shielded', label: 'Shielded Privacy', icon: '🛡️' },
-  { key: 'rpc-console', label: 'RPC Console', icon: '⚡' },
-  { key: 'reserves', label: 'Proof of Reserves', icon: '🏛️' },
-  { key: 'developers', label: 'Developers', icon: '🛠️' },
-  { key: 'network', label: 'Network', icon: '🌐' },
-  { key: 'security', label: 'Security', icon: '🔐' },
+  { key: 'dashboard', label: 'Dashboard' },
+  { key: 'explorer', label: 'Explorer' },
+  { key: 'validators', label: 'Validators & Staking' },
+  { key: 'wallet', label: 'Quantum Wallet' },
+  { key: 'shielded', label: 'Shielded Privacy' },
+  { key: 'rpc-console', label: 'RPC Console' },
+  { key: 'reserves', label: 'Proof of Reserves' },
+  { key: 'developers', label: 'Developers' },
+  { key: 'network', label: 'Network' },
+  { key: 'security', label: 'Security' },
 ]
 
 export const Tabs: React.FC<TabsProps> = ({ activeTab, onSelectTab }) => {
@@ -75,7 +74,6 @@ export const Tabs: React.FC<TabsProps> = ({ activeTab, onSelectTab }) => {
             onClick={() => onSelectTab(tab.key)}
             onKeyDown={(ev) => handleKeyDown(ev, idx)}
           >
-            <span className="tab-icon" aria-hidden="true">{tab.icon}</span>
             <span className="tab-label">{tab.label}</span>
           </button>
         )

@@ -114,7 +114,7 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h1 className="tab-title">🛡️ Quantum-Shielded Privacy &amp; Turnstile Audit</h1>
+          <h1 className="tab-title">Quantum-Shielded Privacy &amp; Turnstile Audit</h1>
           <p className="tab-subtitle">
             Live dual-pool commitment accumulator, Turnstile supply invariant telemetry, and Groth16 BN254 / ONXZK1 witness verification.
           </p>
@@ -125,13 +125,13 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
           className="btn secondary"
           disabled={loading}
         >
-          {loading ? 'Syncing...' : '🔄 Refresh Pool'}
+          {loading ? 'Syncing...' : 'Refresh Pool'}
         </button>
       </div>
 
       {poolError && (
         <div className="alert-box error mt-4" role="alert">
-          <span>⚠️ RPC Offline / Unverified: {poolError}</span>
+          <span>RPC Offline / Unverified: {poolError}</span>
           <button type="button" onClick={() => void fetchStatus()} className="btn-sm">Retry</button>
         </div>
       )}
@@ -196,7 +196,7 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
 
       <div className="shielded-grid mt-4">
         <div className="card">
-          <h3 className="card-title">🌲 Verify Note Witness (<code>onxc_getShieldedWitness</code>)</h3>
+          <h3 className="card-title">Verify Note Witness (<code>onxc_getShieldedWitness</code>)</h3>
           <p className="tab-subtitle mb-3">
             Query a live 32-level SHA3-256 Merkle inclusion path from the node by commitment leaf index or 32-byte commitment hash.
           </p>
@@ -213,13 +213,13 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
               />
             </div>
             <button type="submit" className="btn primary btn-block" disabled={verifyingWitness}>
-              {verifyingWitness ? 'Verifying...' : '🔍 Verify Merkle Witness'}
+              {verifyingWitness ? 'Verifying...' : 'Verify Merkle Witness'}
             </button>
           </form>
 
           {witnessError && (
             <div className="alert-box error mt-3" role="alert">
-              <span>⚠️ {witnessError}</span>
+              <span>{witnessError}</span>
             </div>
           )}
 
@@ -250,7 +250,7 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
         </div>
 
         <div className="card">
-          <h3 className="card-title">🔐 Broadcast CLI-Proved Shielded Tx</h3>
+          <h3 className="card-title">Broadcast CLI-Proved Shielded Tx</h3>
           <p className="tab-subtitle mb-3">
             Shielded transfers require an ML-DSA-65 signature and Groth16 / <code>ONXZK1</code> proof generated offline by{' '}
             <code>oenexa-node wallet shield|unshield|shielded-transfer --zk-dir ...</code>.
@@ -270,18 +270,18 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
               />
             </div>
             <button type="submit" className="btn primary btn-block" disabled={broadcasting}>
-              {broadcasting ? 'Broadcasting...' : '📡 Broadcast Signed Shielded Tx'}
+              {broadcasting ? 'Broadcasting...' : 'Broadcast Signed Shielded Tx'}
             </button>
           </form>
 
           {broadcastError && (
             <div className="alert-box error mt-3" role="alert">
-              <span>⚠️ {broadcastError}</span>
+              <span>{broadcastError}</span>
             </div>
           )}
           {broadcastHash && (
             <div className="alert-box success mt-3" role="alert">
-              <span>✅ Shielded Tx Accepted! Hash: <code>{broadcastHash}</code></span>
+              <span>Shielded Tx Accepted! Hash: <code>{broadcastHash}</code></span>
             </div>
           )}
         </div>

@@ -105,12 +105,7 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
   return (
     <div className="terminal-container">
       <div className="terminal-header">
-        <span className="terminal-title">ONX TERMINAL // NODE TELEMETRY ({streamTransport.toUpperCase()})</span>
-        <div className="terminal-dots">
-          <div className="dot red"></div>
-          <div className="dot yellow"></div>
-          <div className="dot green"></div>
-        </div>
+        <span className="terminal-title">Node Event Stream ({streamTransport.toUpperCase()})</span>
       </div>
       <div className="terminal-body" ref={terminalBodyRef}>
         {logs.map((log, i) => (

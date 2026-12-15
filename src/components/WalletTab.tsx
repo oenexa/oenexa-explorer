@@ -205,7 +205,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
             className="btn primary"
             aria-label="Generate post-quantum keypair"
           >
-            🔑 Generate Post-Quantum Keypair
+            Generate Post-Quantum Keypair
           </button>
           <button
             onClick={() => void handleLoadValidator()}
@@ -213,7 +213,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
             disabled={loadingValidator}
             aria-label="Load Genesis Validator"
           >
-            {loadingValidator ? 'Loading...' : '⚡ Load Genesis Validator'}
+            {loadingValidator ? 'Loading...' : 'Load Genesis Validator'}
           </button>
         </div>
       </div>
@@ -257,7 +257,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
             disabled={checking || !address.trim()}
             aria-label="Check Balance"
           >
-            {checking ? 'Checking...' : '💰 Check Balance & Nonce'}
+            {checking ? 'Checking...' : 'Check Balance & Nonce'}
           </button>
         </div>
 
@@ -286,18 +286,18 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
 
       {error && (
         <div className="alert-box error mt-4" role="alert">
-          <span>⚠️ {error}</span>
+          <span>{error}</span>
         </div>
       )}
       {txResult && (
         <div className="alert-box success mt-4" role="alert">
-          <span>✅ Transaction Broadcasted! Hash: <code>{txResult}</code></span>
+          <span>Transaction Broadcasted! Hash: <code>{txResult}</code></span>
         </div>
       )}
 
       <div className="shielded-grid mt-4">
         <div className="card">
-          <h3 className="card-title">📡 Relay Offline-Signed Transaction</h3>
+          <h3 className="card-title">Relay Offline-Signed Transaction</h3>
           <p className="tab-subtitle mb-3">
             Sign transactions securely offline via <code>oenexa-cli transfer</code> or <code>oenexa-node tx send</code> and paste the ML-DSA-65 signed gob hex below.
           </p>
@@ -321,13 +321,13 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
               />
             </div>
             <button type="submit" className="btn primary btn-block">
-              🚀 Broadcast Signed Raw Transaction
+              Broadcast Signed Raw Transaction
             </button>
           </form>
         </div>
 
         <div className="card">
-          <h3 className="card-title">⚙️ Read-Only WASM Contract Query (<code>onxc_call</code>)</h3>
+          <h3 className="card-title">Read-Only WASM Contract Query (<code>onxc_call</code>)</h3>
           <p className="tab-subtitle mb-3">
             Simulate non-mutating smart contract execution against a snapshot of current chain state.
           </p>
@@ -355,7 +355,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
               />
             </div>
             <button type="submit" className="btn secondary btn-block" disabled={calling}>
-              {calling ? 'Simulating...' : '🧪 Execute Read-Only Call'}
+              {calling ? 'Simulating...' : 'Execute Read-Only Call'}
             </button>
           </form>
           {callOutput !== null && (
@@ -367,13 +367,13 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
       </div>
 
       <div className="card mt-4">
-        <h3 className="card-title">🧮 Exact BigInt Unit Converter (ONXC ⇄ nano-ONXC)</h3>
+        <h3 className="card-title">Exact BigInt Unit Converter (ONXC / nano-ONXC)</h3>
         <p className="tab-subtitle mb-3">
           ONX Chain enforces exact 9-decimal integer accounting (1 ONXC = 1,000,000,000 nano-ONXC).
         </p>
         {unitError && (
           <div className="alert-box error mb-3" role="alert">
-            <span>⚠️ {unitError}</span>
+            <span>{unitError}</span>
           </div>
         )}
         <div className="form-grid">

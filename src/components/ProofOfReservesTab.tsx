@@ -101,7 +101,7 @@ export const ProofOfReservesTab: React.FC<ProofOfReservesTabProps> = ({ client }
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h1 className="tab-title">🏛️ On-Chain Proof of Reserves &amp; Turnstile Solvency</h1>
+          <h1 className="tab-title">On-Chain Proof of Reserves &amp; Turnstile Solvency</h1>
           <p className="tab-subtitle">
             Cryptographically auditable supply conservation across ONX Chain transparent &amp; shielded pools, genesis reserves, and SHA3-256 note commitment witnesses.
           </p>
@@ -113,14 +113,14 @@ export const ProofOfReservesTab: React.FC<ProofOfReservesTabProps> = ({ client }
             className="btn secondary"
             disabled={loading}
           >
-            {loading ? 'Auditing...' : '🔄 Re-Verify Invariant'}
+            {loading ? 'Auditing...' : 'Re-Verify Invariant'}
           </button>
         )}
       </div>
 
       {rpcError && (
         <div className="alert-box error mt-4" role="alert">
-          <span>⚠️ Live Audit Unverified: {rpcError}</span>
+          <span>Live Audit Unverified: {rpcError}</span>
           {client && (
             <button type="button" onClick={() => void fetchAuditData()} className="btn-sm">
               Retry
@@ -229,7 +229,7 @@ export const ProofOfReservesTab: React.FC<ProofOfReservesTabProps> = ({ client }
 
         {verificationError && (
           <div className="alert-box error mt-3" role="alert">
-            <span>⚠️ {verificationError}</span>
+            <span>{verificationError}</span>
           </div>
         )}
 

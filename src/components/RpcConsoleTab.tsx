@@ -150,7 +150,7 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
             disabled={executing || !method.trim()}
             aria-label="Execute RPC Call"
           >
-            {executing ? 'Executing...' : '⚡ Execute RPC Call'}
+            {executing ? 'Executing...' : 'Execute RPC Call'}
           </button>
           <button
             type="button"
@@ -165,7 +165,7 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
 
       {error && (
         <div className="alert-box error mt-4" role="alert">
-          <span>⚠️ {error}</span>
+          <span>{error}</span>
         </div>
       )}
 

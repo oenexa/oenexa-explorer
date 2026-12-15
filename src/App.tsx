@@ -11,7 +11,6 @@ import { ProofOfReservesTab } from './components/ProofOfReservesTab'
 import { DeveloperHubTab } from './components/DeveloperHubTab'
 import { NetworkTab } from './components/NetworkTab'
 import { SecurityTab } from './components/SecurityTab'
-import { MatrixBackground } from './components/MatrixBackground'
 import { Footer } from './components/ui/Footer'
 import { NotFoundView } from './components/ui/NotFoundView'
 import { ONXCClient } from './services/rpcClient'
@@ -268,18 +267,12 @@ export const App: React.FC = () => {
   }, [activeTab, explorerQuery])
 
   const liveChainId = chainInfo?.chainId ?? chainInfo?.chain_id
-  const liveBaseFee = chainInfo?.baseFee ?? chainInfo?.base_fee ?? 7
-  const liveValidators = chainInfo?.validators ?? 1
-  const livePeers = chainInfo?.peerCount ?? chainInfo?.peer_count ?? 0
-  const tickerText = `[ONX NETWORK] RPC: ${endpoint} (${connected ? 'ONLINE' : 'RECONNECTING'}) // CHAIN ID: ${liveChainId ?? 1} // HEIGHT: #${height.toLocaleString('en-US')} // VALIDATORS: ${liveValidators} // PEERS: ${livePeers} // BASE FEE: ${liveBaseFee} nano-ONXC // ML-DSA-65 + ML-KEM-768 //`
 
   return (
     <div className="app-root theme-dark">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-      <MatrixBackground />
-      <div className="cyber-grid"></div>
       <Header
         endpoint={endpoint}
         connected={connected}
@@ -291,13 +284,6 @@ export const App: React.FC = () => {
         onQuickSearch={navigateToExplorer}
         onSelectTab={handleSelectTab}
       />
-
-      <div className="cyber-ticker-container">
-        <div className="cyber-ticker">
-          <span>{tickerText}</span>
-          <span aria-hidden="true">{tickerText}</span>
-        </div>
-      </div>
 
       <div className="main-layout">
         <Tabs activeTab={activeTab} onSelectTab={handleSelectTab} />

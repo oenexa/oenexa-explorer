@@ -298,13 +298,13 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
           aria-label="Search"
           disabled={loading || !query.trim()}
         >
-          {loading ? 'Searching...' : '🔍 Search'}
+          {loading ? 'Searching...' : 'Search'}
         </button>
       </form>
 
       {error && (
         <div className="alert-box error mt-4" role="alert">
-          <span>⚠️ {error}</span>
+          <span>{error}</span>
         </div>
       )}
 
@@ -345,7 +345,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
               className="btn-sm secondary"
               aria-label={autoRefreshPaused ? 'Resume Feed' : 'Pause Feed'}
             >
-              {autoRefreshPaused ? '▶ Resume Feed' : '⏸ Pause Feed'}
+              {autoRefreshPaused ? 'Resume Feed' : 'Pause Feed'}
             </button>
             <button
               onClick={() => void fetchRecent()}
@@ -353,14 +353,14 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
               disabled={loadingRecent}
               aria-label="Refresh recent blocks"
             >
-              {loadingRecent ? 'Refreshing...' : '🔄 Refresh Feed'}
+              {loadingRecent ? 'Refreshing...' : 'Refresh Feed'}
             </button>
           </div>
         </div>
 
         {recentError && displayedRecentBlocks.length === 0 && (
           <div className="alert-box error mb-3" role="alert">
-            <span>⚠️ {recentError}</span>
+            <span>{recentError}</span>
           </div>
         )}
 

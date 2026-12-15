@@ -64,32 +64,6 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
             <span>Layer-1 Explorer • EIP-1559 Elastic Fee • ONXC (9 Decimals)</span>
           </div>
         </div>
-
-        <div className="footer-watermark" aria-hidden="true">
-          <svg viewBox="0 0 1200 130" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="onxWatermarkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#9945ff" stopOpacity="0.22" />
-                <stop offset="50%" stopColor="#ffffff" stopOpacity="0.16" />
-                <stop offset="100%" stopColor="#14f195" stopOpacity="0.22" />
-              </linearGradient>
-            </defs>
-            <text
-              x="50%"
-              y="108"
-              textAnchor="middle"
-              fill="none"
-              stroke="url(#onxWatermarkGrad)"
-              strokeWidth="1.5"
-              fontFamily="Space Grotesk, Inter, sans-serif"
-              fontSize="118"
-              fontWeight="700"
-              letterSpacing="26"
-            >
-              OENEXA
-            </text>
-          </svg>
-        </div>
       </div>
     </footer>
   )

@@ -44,7 +44,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ open, onClose,
           onClick={onClose}
           aria-label="Close navigation menu"
         >
-          Close ✕
+          Close
         </button>
       </div>
 

@@ -9,7 +9,7 @@ export interface CopyButtonProps {
 
 export const CopyButton: React.FC<CopyButtonProps> = ({
   value,
-  label = '📋 Copy',
+  label = 'Copy',
   ariaLabel = 'Copy to clipboard',
   className = 'btn-sm secondary',
 }) => {
@@ -47,7 +47,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       aria-label={ariaLabel}
       title={ariaLabel}
     >
-      {copied ? '✓ Copied' : label}
+      {copied ? 'Copied' : label}
     </button>
   )
 }

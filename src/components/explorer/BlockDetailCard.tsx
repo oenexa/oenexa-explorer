@@ -35,7 +35,7 @@ export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
                 onClick={() => onInspectBlock(block.height - 1)}
                 aria-label="Previous Block"
               >
-                ◀ Prev
+                Prev
               </button>
               <button
                 type="button"
@@ -43,7 +43,7 @@ export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
                 onClick={() => onInspectBlock(block.height + 1)}
                 aria-label="Next Block"
               >
-                Next ▶
+                Next
               </button>
             </>
           )}
@@ -53,7 +53,7 @@ export const BlockDetailCard: React.FC<BlockDetailCardProps> = ({
             onClick={() => downloadJsonFile(`onx-block-${block.height}.json`, block)}
             aria-label="Export Block JSON"
           >
-            ⬇ Export JSON
+            Export JSON
           </button>
         </div>
       </div>

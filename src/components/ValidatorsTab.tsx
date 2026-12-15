@@ -102,7 +102,7 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h1 className="tab-title">⚖️ Validators, Staking &amp; Security Posture</h1>
+          <h1 className="tab-title">Validators, Staking &amp; Security Posture</h1>
           <p className="tab-subtitle">
             ONX Network BFT validator consensus health, staking delegation economics, and post-quantum security telemetry.
           </p>
@@ -113,13 +113,13 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
           className="btn secondary"
           disabled={loading}
         >
-          {loading ? 'Refreshing...' : '🔄 Refresh Telemetry'}
+          {loading ? 'Refreshing...' : 'Refresh Telemetry'}
         </button>
       </div>
 
       {error && (
         <div className="alert-box error mt-4" role="alert">
-          <span>⚠️ {error}</span>
+          <span>{error}</span>
           <button type="button" onClick={() => void fetchConsensusAndStaking()} className="btn-sm">
             Retry
           </button>
@@ -254,7 +254,7 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
       )}
 
       <div className="card mt-4">
-        <h3 className="card-title">🔍 Delegator Stake Lookup (<code>onxc_getDelegations</code>)</h3>
+        <h3 className="card-title">Delegator Stake Lookup (<code>onxc_getDelegations</code>)</h3>
         <p className="tab-subtitle mb-3">
           Query active validator bonds and pending staking rewards for any ONXC delegator address.
         </p>
@@ -283,7 +283,7 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
 
         {lookupError && (
           <div className="alert-box error mt-3" role="alert">
-            <span>⚠️ {lookupError}</span>
+            <span>{lookupError}</span>
           </div>
         )}
 
