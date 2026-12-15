@@ -101,9 +101,9 @@ export const Header: React.FC<HeaderProps> = ({
               <SpinningCoin />
             </div>
             <div className="brand-copy">
-              <span className="brand-title">OENEXA • ONX Chain</span>
+              <span className="brand-title">OENEXA</span>
               <span className="brand-badge">
-                ONX Protocol Layer-1 • NIST ML-DSA-65{chainId !== undefined ? ` • Chain #${chainId}` : ''}
+                ONX Chain{chainId !== undefined ? ` #${chainId}` : ''}
               </span>
             </div>
           </button>
@@ -213,16 +213,6 @@ export const Header: React.FC<HeaderProps> = ({
               title="Click to edit ONX Chain RPC Endpoint"
             >
               {endpoint}
-            </button>
-          )}
-
-          {onSelectTab && (
-            <button
-              type="button"
-              className="header-cta-sm"
-              onClick={() => onSelectTab('developers')}
-            >
-              Get started
             </button>
           )}
 

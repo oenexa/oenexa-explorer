@@ -108,14 +108,13 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ open, onClose,
       <div className="mt-4">
         <button
           type="button"
-          className="onx-pill-cta btn-block"
+          className="btn primary btn-block"
           onClick={() => {
             onSelectTab?.('developers')
             onClose()
           }}
         >
-          <span>Get started</span>
-          <span className="onx-pill-cta-arrow" aria-hidden="true">→</span>
+          Open Developer Hub →
         </button>
       </div>
     </div>

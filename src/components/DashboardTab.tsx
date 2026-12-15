@@ -15,9 +15,6 @@ import { formatNanoOnxc } from '../utils/format'
 import { CopyButton } from './common/CopyButton'
 import { RecentActivityCard } from './RecentActivityCard'
 import { LiveTerminal } from './LiveTerminal'
-import { SectionHeading } from './ui/SectionHeading'
-import { MetricStat } from './ui/MetricStat'
-import { CTABentoGrid, type BentoCardData } from './ui/CTABentoGrid'
 
 export interface DashboardTabProps {
   client: ONXCClient
@@ -30,55 +27,14 @@ export interface DashboardTabProps {
   onSelectTab?: (tab: TabKey) => void
 }
 
-const CAPABILITY_CARDS: BentoCardData[] = [
-  {
-    chip: 'Explorer',
-    chipTone: 'mint',
-    title: 'Inspect Blocks & Receipts',
-    description: 'Search blocks, transaction receipts, Merkle state roots, burned fees, and account delegations.',
-    cta: 'Open Block Explorer →',
-    tab: 'explorer',
-  },
-  {
-    chip: 'Consensus',
-    chipTone: 'lavender',
-    title: 'Validate the Network',
-    description: 'Monitor BFT proposers, NIST ML-DSA-65 signing posture, staking APY curves, and delegations.',
-    cta: 'View Validators →',
-    tab: 'validators',
-  },
-  {
-    chip: 'Wallet & VM',
-    chipTone: 'blue',
-    title: 'Quantum Wallet & WASM',
-    description: 'Preview post-quantum keys, convert ONXC ⇄ nano-ONXC, broadcast offline txs, and query WASM contracts.',
-    cta: 'Open Quantum Wallet →',
-    tab: 'wallet',
-  },
-  {
-    chip: 'Zero-Knowledge',
-    chipTone: 'gold',
-    title: 'Shielded ZK Privacy Pool',
-    description: 'Audit Depth-32 commitment accumulators and Turnstile invariants (default fail-closed pending audit).',
-    cta: 'Audit Shielded Pool →',
-    tab: 'shielded',
-  },
-  {
-    chip: 'Solvency',
-    chipTone: 'orange',
-    title: 'Verify Proof of Reserves',
-    description: 'Confirm 100% Turnstile conservation across transparent balances, shielded commitments, and reserves.',
-    cta: 'Inspect Solvency →',
-    tab: 'reserves',
-  },
-  {
-    chip: 'Developers',
-    chipTone: 'lime',
-    title: 'Developer Hub & Fee Calc',
-    description: 'Calculate EIP-1559 transaction fees live, copy agent setup prompts, and run JSON-RPC 2.0 queries.',
-    cta: 'Launch Developer Hub →',
-    tab: 'developers',
-  },
+const MODULE_SHORTCUTS: Array<{ label: string; tab: TabKey }> = [
+  { label: 'Block Explorer', tab: 'explorer' },
+  { label: 'Validators & Staking', tab: 'validators' },
+  { label: 'Quantum Wallet', tab: 'wallet' },
+  { label: 'Shielded Privacy', tab: 'shielded' },
+  { label: 'Proof of Reserves', tab: 'reserves' },
+  { label: 'Developer Hub', tab: 'developers' },
+  { label: 'RPC Console', tab: 'rpc-console' },
 ]
 
 export const DashboardTab: React.FC<DashboardTabProps> = ({
@@ -121,32 +77,29 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           .catch(() => undefined),
       )
     }
+
     if (typeof client.getQuantumSecurityReport === 'function') {
       tasks.push(
         client
           .getQuantumSecurityReport()
           .then((res) => {
-            if (res && typeof res.quantum_security_level === 'string') setSecurityReport(res)
+            if (res && typeof res.validator_consensus_state === 'string') setSecurityReport(res)
           })
           .catch(() => undefined),
       )
     }
+
     if (typeof client.getTokenomics === 'function') {
       tasks.push(
         client
           .getTokenomics()
           .then((res) => {
-            if (
-              res &&
-              typeof res.circulating_supply_onxc === 'number' &&
-              typeof res.max_supply_onxc === 'number'
-            ) {
-              setTokenomics(res)
-            }
+            if (res && typeof res.circulating_supply_onxc === 'number') setTokenomics(res)
           })
           .catch(() => undefined),
       )
     }
+
     if (typeof client.getTotalDelegated === 'function') {
       tasks.push(
         client
@@ -157,32 +110,30 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           .catch(() => undefined),
       )
     }
+
     if (typeof client.getRecentBlocks === 'function') {
       tasks.push(
         client
           .getRecentBlocks(12)
           .then((res) => {
-            if (Array.isArray(res) && res.length > 0 && typeof res[0]?.height === 'number') {
-              setRecentBlocks(res)
-            }
-          })
-          .catch(() => undefined),
-      )
-    }
-    if (typeof client.getRestStatus === 'function') {
-      tasks.push(
-        client
-          .getRestStatus()
-          .then((res) => {
-            if (res && typeof res.version === 'string' && typeof res.state_root === 'string') {
-              setRestStatus(res)
-            }
+            if (Array.isArray(res) && res.length > 0) setRecentBlocks(res)
           })
           .catch(() => undefined),
       )
     }
 
-    await Promise.allSettled(tasks)
+    if (typeof client.getRestStatus === 'function') {
+      tasks.push(
+        client
+          .getRestStatus()
+          .then((res) => {
+            if (res && typeof res.chain_height === 'number') setRestStatus(res)
+          })
+          .catch(() => undefined),
+      )
+    }
+
+    await Promise.all(tasks)
   }, [client])
 
   const fetchStatus = useCallback(async () => {
@@ -190,10 +141,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     setError(null)
     try {
       const info = await client.getChainInfo()
-      setChainInfo((prev) => (prev && (prev.height ?? 0) > (info.height ?? 0) ? prev : info))
+      setChainInfo(info)
       await fetchSecondaryTelemetry()
     } catch (err: any) {
-      setError(err?.message || 'Failed to connect to ONX Chain node')
+      setError(err?.message || 'Failed to connect to ONX Chain RPC node')
     } finally {
       setLoading(false)
     }
@@ -201,6 +152,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   useEffect(() => {
     void fetchStatus()
+    const interval = setInterval(() => void fetchStatus(), 12000)
+    return () => clearInterval(interval)
   }, [fetchStatus])
 
   const mergedRecentBlocks = useMemo(() => {
@@ -229,41 +182,34 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   return (
     <section className="tab-pane">
-      {/* 1. Concise Explorer Overview */}
-      <div className="onx-hero">
-        <div className="onx-hero-inner">
-          <span className="onx-hero-eyebrow">
-            <span>ONX PROTOCOL • LAYER-1 • POST-QUANTUM LEDGER</span>
-          </span>
-
-          <h1 className="onx-hero-title">
-            The sovereign ledger
-            <span className="onx-hero-title-light">for post-quantum assets.</span>
-          </h1>
-
-          <p className="onx-hero-sub">
-            2-second BFT finality, EIP-1559 elastic fee burn, deterministic wazero WASM execution, and ML-DSA-65 cryptographic settlement on ONX Chain.
+      <div className="tab-header">
+        <div>
+          <h1 className="tab-title">ONX Chain Explorer</h1>
+          <p className="tab-subtitle">
+            The sovereign ledger for post-quantum assets — 2s BFT finality, EIP-1559 fees, and ML-DSA-65 settlement
+            {restStatus ? ` (${restStatus.network} • ${restStatus.version})` : ''}.
           </p>
-
-          <div className="onx-hero-actions">
-            <button type="button" className="onx-pill-cta" onClick={handlePrimaryExplore}>
-              <span>Explore ONX Chain</span>
-              <span className="onx-pill-cta-arrow" aria-hidden="true">→</span>
-            </button>
-            <button type="button" className="onx-pill-ghost" onClick={() => onSelectTab?.('developers')}>
-              Developer Hub
-            </button>
-            <button type="button" className="onx-pill-ghost" onClick={() => onSelectTab?.('validators')}>
-              Validate &amp; Stake
-            </button>
-          </div>
+        </div>
+        <div className="btn-group">
+          <button type="button" className="btn primary" onClick={handlePrimaryExplore}>
+            Explore ONX Chain
+          </button>
+          <button
+            type="button"
+            onClick={() => void fetchStatus()}
+            className="btn secondary"
+            aria-label="Refresh"
+            disabled={loading}
+          >
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
         </div>
       </div>
 
       {error && (
-        <div className="alert-box error" role="alert">
+        <div className="alert-box error mb-3" role="alert">
           <span>{error}</span>
-          <button onClick={() => void fetchStatus()} className="btn-sm">
+          <button type="button" onClick={() => void fetchStatus()} className="btn-sm secondary">
             Retry
           </button>
         </div>
@@ -271,20 +217,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
       {loading && !chainInfo && (
         <div className="card">
-          <div className="tab-header">
-            <div>
-              <h2 className="tab-title">Live ONX Network Dashboard</h2>
-              <p className="tab-subtitle">Connecting to ONX Chain RPC telemetry...</p>
-            </div>
-            <button
-              onClick={() => void fetchStatus()}
-              className="btn primary"
-              aria-label="Refresh"
-              disabled={loading}
-            >
-              Refreshing...
-            </button>
-          </div>
           <div className="loading-container">
             <div className="spinner"></div>
             <p>Loading node status...</p>
@@ -292,7 +224,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
       )}
 
-      {/* 2. Live Network Telemetry Split & KPI Strip */}
       {chainInfo && (() => {
         const chainId = chainInfo.chainId ?? chainInfo.chain_id ?? '1'
         const height = chainInfo.height ?? 0
@@ -307,125 +238,83 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
         return (
           <>
-            <div className="onx-metrics-showcase">
-              <div className="onx-metrics-split">
-                <div>
-                  <span className="onx-eyebrow-label">Real-Time Node Telemetry</span>
-                  <h2 className="onx-section-h2">Live ONX Network Dashboard</h2>
-                  <p className="onx-section-copy">
-                    Streamed from <code>oenexa-node</code> ({restStatus?.network ?? 'mainnet'} profile •{' '}
-                    {validators} active validator • {peers} peers
-                    {restStatus?.timestamp ? ` • ${restStatus.timestamp}` : ''}).
-                  </p>
-                  <button
-                    onClick={() => void fetchStatus()}
-                    className="btn primary"
-                    aria-label="Refresh"
-                    disabled={loading}
-                  >
-                    {loading ? 'Refreshing...' : 'Refresh'}
-                  </button>
-                </div>
-
-                <div className="onx-stats-stack">
-                  <MetricStat
-                    label="Block Height"
-                    value={height.toLocaleString('en-US')}
-                    caption={`2-second BFT slot • ${peers} Peers`}
-                    gradientAccent
-                  />
-                  <MetricStat
-                    label="Base Fee (EIP-1559)"
-                    value={`${baseFee} nano-ONXC`}
-                    caption={
-                      feeEstimate?.transferStandardNano !== undefined
-                        ? `Std Transfer: ${feeEstimate.transferStandardNano} nano-ONXC`
-                        : 'Dynamic Gas Elasticity'
-                    }
-                  />
-                </div>
+            <div className="metrics-grid metrics-grid-4">
+              <div className="metric-card">
+                <span className="metric-label">Chain ID</span>
+                <span className="metric-value highlight">{chainId}</span>
+                <span className="metric-foot">NIST ML-DSA-65 • {peers} Peers</span>
               </div>
 
-              <div className="metrics-grid">
-                <div className="metric-card">
-                  <span className="metric-label">Chain ID</span>
-                  <span className="metric-value highlight">{chainId}</span>
-                  <span className="metric-foot">NIST ML-DSA-65 Validated • {peers} Peers</span>
-                </div>
+              <div className="metric-card">
+                <span className="metric-label">Block Height</span>
+                <span className="metric-value">{height.toLocaleString('en-US')}</span>
+                <span className="metric-foot">2s BFT Slot • {peers} Peers</span>
+              </div>
 
-                <div className="metric-card">
-                  <span className="metric-label">Active Validators</span>
-                  <span className="metric-value">{validators}</span>
-                  <span className="metric-foot">
-                    Round {round} Proposer
-                    {totalDelegated
-                      ? ` • ${formatNanoOnxc(totalDelegated.total_delegated, 2)} ONXC staked`
-                      : ''}
-                  </span>
-                </div>
+              <div className="metric-card">
+                <span className="metric-label">Base Fee (EIP-1559)</span>
+                <span className="metric-value">{baseFee} nano-ONXC</span>
+                <span className="metric-foot">
+                  {feeEstimate?.transferStandardNano !== undefined
+                    ? `Std Transfer: ${feeEstimate.transferStandardNano} nano-ONXC`
+                    : 'Dynamic Gas Elasticity'}
+                </span>
+              </div>
 
-                <div className="metric-card">
-                  <span className="metric-label">Mempool Size</span>
-                  <span className="metric-value">{mempoolSize} txs</span>
-                  <span className="metric-foot">Priority Fee Heap</span>
-                </div>
+              <div className="metric-card">
+                <span className="metric-label">Active Validators</span>
+                <span className="metric-value">{validators}</span>
+                <span className="metric-foot">
+                  Round {round} Proposer
+                  {totalDelegated
+                    ? ` • ${formatNanoOnxc(totalDelegated.total_delegated, 2)} ONXC staked`
+                    : ''}
+                </span>
+              </div>
 
-                <div className="metric-card">
-                  <span className="metric-label">Gas Target Ratio</span>
-                  <span className="metric-value">{(gasTargetRatio * 100).toFixed(1)}%</span>
-                  <span className="metric-foot">Target: 50% / Block</span>
-                </div>
+              <div className="metric-card">
+                <span className="metric-label">Mempool Size</span>
+                <span className="metric-value">{mempoolSize} txs</span>
+                <span className="metric-foot">Priority Fee Heap</span>
+              </div>
 
-                {tokenomics && (
-                  <>
-                    <div className="metric-card">
-                      <span className="metric-label">Circulating / Max Supply</span>
-                      <span className="metric-value">
-                        {(tokenomics.circulating_supply_onxc ?? 0).toLocaleString('en-US', {
-                          maximumFractionDigits: 2,
-                        })}{' '}
-                        ONXC
-                      </span>
-                      <span className="metric-foot">
-                        Cap: {(tokenomics.max_supply_onxc ?? 100_000_000).toLocaleString('en-US')} ONXC • Era #
-                        {tokenomics.halving_era ?? 0}
-                      </span>
-                    </div>
-                    <div className="metric-card">
-                      <span className="metric-label">Current Block Reward</span>
-                      <span className="metric-value text-green">
-                        {(tokenomics.current_block_reward_onxc ?? 0).toFixed(4)} ONXC
-                      </span>
-                      <span className="metric-foot">
-                        Next Halving: {(tokenomics.halving_countdown_blocks ?? 0).toLocaleString('en-US')} blocks
-                      </span>
-                    </div>
-                  </>
-                )}
+              <div className="metric-card">
+                <span className="metric-label">Gas Target Ratio</span>
+                <span className="metric-value">{(gasTargetRatio * 100).toFixed(1)}%</span>
+                <span className="metric-foot">Target: 50% / Block</span>
+              </div>
 
-                {securityReport && (
+              {tokenomics && (
+                <>
                   <div className="metric-card">
-                    <span className="metric-label">Shielded ZK Proof System</span>
-                    <span
-                      className={`metric-value ${securityReport.shielded_pool_active ? 'text-green' : ''}`}
-                    >
-                      {securityReport.shielded_pool_active
-                        ? (securityReport.shielded_proof_system || 'groth16-bn254').toUpperCase()
-                        : 'FAIL-CLOSED'}
+                    <span className="metric-label">Circulating Supply</span>
+                    <span className="metric-value">
+                      {(tokenomics.circulating_supply_onxc ?? 0).toLocaleString('en-US', {
+                        maximumFractionDigits: 2,
+                      })}{' '}
+                      ONXC
                     </span>
                     <span className="metric-foot">
-                      {securityReport.anti_mev_protection ? 'Anti-MEV Active • ' : ''}
-                      {securityReport.validator_consensus_state}
+                      Cap: {(tokenomics.max_supply_onxc ?? 100_000_000).toLocaleString('en-US')} ONXC
                     </span>
                   </div>
-                )}
-              </div>
+
+                  <div className="metric-card">
+                    <span className="metric-label">Block Reward</span>
+                    <span className="metric-value text-green">
+                      {(tokenomics.current_block_reward_onxc ?? 0).toFixed(4)} ONXC
+                    </span>
+                    <span className="metric-foot">
+                      Era #{tokenomics.halving_era ?? 0} • {(tokenomics.halving_countdown_blocks ?? 0).toLocaleString('en-US')} left
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
-            {/* 3. Consensus State + ONX Terminal + Tempo Chart */}
             <div className="dashboard-lower-split">
               <div className="card consensus-panel">
-                <h3 className="card-title">ONX Protocol State &amp; Best Tip</h3>
+                <h2 className="card-title">Node Identity &amp; Consensus</h2>
                 <div className="info-row">
                   <span className="info-key">Tip Block Hash:</span>
                   <div className="copy-inline-group">
@@ -451,13 +340,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   <span className="info-val">{gasLimit.toLocaleString('en-US')} gas</span>
                 </div>
                 <div className="info-row">
-                  <span className="info-key">Signature Scheme:</span>
-                  <span className="info-val text-green">ML-DSA-65 (NIST FIPS 204 Standard)</span>
+                  <span className="info-key">Signatures / KEM:</span>
+                  <span className="info-val text-green">ML-DSA-65 (FIPS 204) • ML-KEM-768</span>
                 </div>
-                <div className="info-row">
-                  <span className="info-key">Key Encapsulation:</span>
-                  <span className="info-val text-cyan">ML-KEM-768 (NIST FIPS 203 Standard)</span>
-                </div>
+                {securityReport && (
+                  <div className="info-row">
+                    <span className="info-key">Shielded Pool Posture:</span>
+                    <span className="info-val">
+                      {securityReport.shielded_pool_active
+                        ? (securityReport.shielded_proof_system || 'groth16-bn254').toUpperCase()
+                        : 'FAIL-CLOSED'}{' '}
+                      ({securityReport.validator_consensus_state})
+                    </span>
+                  </div>
+                )}
                 {feeEstimate && (
                   <div className="info-row">
                     <span className="info-key">Priority Tips (Low / Std / Fast):</span>
@@ -509,21 +405,25 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         )
       })()}
 
-      {/* Interactive Modules */}
-      <div className="onx-bento-section" aria-label="ONX Chain Capabilities">
-        <SectionHeading
-          eyebrow="Modules"
-          title="Build & verify on ONX Chain."
-          subtitle="Direct ONX Protocol interfaces backed by live JSON-RPC 2.0 and WebSocket streams."
-          action={
-            <button type="button" className="onx-pill-ghost" onClick={() => onSelectTab?.('rpc-console')}>
-              View RPC Templates →
-            </button>
-          }
-        />
-
-        <CTABentoGrid items={CAPABILITY_CARDS} onSelectTab={onSelectTab} />
-      </div>
+      {onSelectTab && (
+        <div className="card mt-4">
+          <div className="card-header-flex">
+            <h2 className="card-title">Build &amp; verify on ONX Chain.</h2>
+            <div className="btn-group">
+              {MODULE_SHORTCUTS.map((m) => (
+                <button
+                  key={m.tab}
+                  type="button"
+                  className="btn-sm secondary"
+                  onClick={() => onSelectTab(m.tab)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

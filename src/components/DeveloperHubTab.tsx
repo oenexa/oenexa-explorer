@@ -113,53 +113,47 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
       </div>
 
       {section === 'start' && (
-        <div className="onx-numbered-grid">
-          <div className="onx-numbered-card">
-            <div>
-              <div className="onx-card-num-row">
-                <span className="onx-card-num">01</span>
-                <span className="status-chip-pill live">Live</span>
-              </div>
-              <h3 className="onx-bento-title mt-3">Connect to Live RPC &amp; WS</h3>
-              <p className="onx-bento-desc">
-                Query blocks, balances, and fee estimates over HTTPS JSON-RPC 2.0 (<code>https://oenexa.com/rpc</code>),
-                WebSocket <code>eth_subscribe(&quot;newHeads&quot;)</code>, or SSE <code>/api/events</code>.
-              </p>
+        <div className="metrics-grid">
+          <div className="card">
+            <div className="card-header-flex">
+              <span className="onx-eyebrow-label">01 • RPC &amp; Streams</span>
+              <span className="status-chip-pill live">Live</span>
             </div>
+            <h3 className="card-title">Connect to Live RPC &amp; WS</h3>
+            <p className="tab-subtitle mb-3">
+              Query blocks, balances, and fee estimates over HTTPS JSON-RPC 2.0 (<code>https://oenexa.com/rpc</code>),
+              WebSocket <code>eth_subscribe(&quot;newHeads&quot;)</code>, or SSE <code>/api/events</code>.
+            </p>
             <button type="button" className="btn-sm secondary" onClick={() => setSection('rpc')}>
               View Tested RPC Snippet →
             </button>
           </div>
 
-          <div className="onx-numbered-card">
-            <div>
-              <div className="onx-card-num-row">
-                <span className="onx-card-num">02</span>
-                <span className="status-chip-pill live">Live</span>
-              </div>
-              <h3 className="onx-bento-title mt-3">Generate ML-DSA-65 Keys &amp; CLI</h3>
-              <p className="onx-bento-desc">
-                Build <code>oenexa-node</code> and <code>oenexa-cli</code> from source in Go 1.27.5 with Argon2id
-                encrypted keystores and SHA-3-256 recoverable backups.
-              </p>
+          <div className="card">
+            <div className="card-header-flex">
+              <span className="onx-eyebrow-label">02 • Node &amp; CLI</span>
+              <span className="status-chip-pill live">Live</span>
             </div>
+            <h3 className="card-title">Generate ML-DSA-65 Keys &amp; CLI</h3>
+            <p className="tab-subtitle mb-3">
+              Build <code>oenexa-node</code> and <code>oenexa-cli</code> from source in Go 1.27.5 with Argon2id
+              encrypted keystores and SHA-3-256 recoverable backups.
+            </p>
             <button type="button" className="btn-sm secondary" onClick={() => setSection('wasm')}>
               CLI &amp; WASM Quickstart →
             </button>
           </div>
 
-          <div className="onx-numbered-card">
-            <div>
-              <div className="onx-card-num-row">
-                <span className="onx-card-num">03</span>
-                <span className="status-chip-pill soon">Coming soon</span>
-              </div>
-              <h3 className="onx-bento-title mt-3">Standalone Client SDKs</h3>
-              <p className="onx-bento-desc">
-                Packaged npm / PyPI / external Go SDK libraries are planned. Today, integrate directly via
-                JSON-RPC 2.0, Rosetta v1.4.14, or <code>api/v1/openapi.json</code>.
-              </p>
+          <div className="card">
+            <div className="card-header-flex">
+              <span className="onx-eyebrow-label">03 • Client SDKs</span>
+              <span className="status-chip-pill soon">Coming soon</span>
             </div>
+            <h3 className="card-title">Standalone Client SDKs</h3>
+            <p className="tab-subtitle mb-3">
+              Packaged npm / PyPI / external Go SDK libraries are planned. Today, integrate directly via
+              JSON-RPC 2.0, Rosetta v1.4.14, or <code>api/v1/openapi.json</code>.
+            </p>
             <a
               href="https://github.com/oenexa/oenexa-node/blob/main/docs/API.md"
               target="_blank"
