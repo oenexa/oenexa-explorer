@@ -490,7 +490,7 @@ test.describe('Step 9: Live Production Deployment Verification @live', () => {
     expect((await request.get(`${BASE_URL}/sitemap.xml`)).status()).toBe(200)
 
     await expect(page.getByText(/The sovereign ledger/i)).toBeVisible()
-    await expect(page.getByText('Online')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText('Online', { exact: true })).toBeVisible({ timeout: 15000 })
     await expect(page.locator('.metric-pill')).toContainText(/Block #\d/, { timeout: 15000 })
     await expect(page.getByText(/OENEXA ECOSYSTEM/i)).toHaveCount(0)
 
