@@ -36,6 +36,29 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ onSelectTab }) => {
     }
   }
 
+  const handleGroupKeyDown = (ev: React.KeyboardEvent<HTMLDivElement>, groupId: string) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(ev.key)) return
+    const items = Array.from(ev.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+    if (items.length === 0) {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault()
+        setOpenId(groupId)
+      }
+      return
+    }
+    ev.preventDefault()
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement)
+    let nextIndex = 0
+    if (ev.key === 'ArrowDown') {
+      nextIndex = currentIndex >= 0 ? (currentIndex + 1) % items.length : 0
+    } else if (ev.key === 'ArrowUp') {
+      nextIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1
+    } else if (ev.key === 'End') {
+      nextIndex = items.length - 1
+    }
+    items[nextIndex]?.focus()
+  }
+
   return (
     <nav className="megamenu-nav" ref={navRef} aria-label="Primary site navigation">
       {NAV_GROUPS.map((group) => {
@@ -45,12 +68,19 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ onSelectTab }) => {
             key={group.id}
             className="megamenu-item"
             onMouseLeave={() => setOpenId((curr) => (curr === group.id ? null : curr))}
+            onBlur={(ev) => {
+              if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) {
+                setOpenId((curr) => (curr === group.id ? null : curr))
+              }
+            }}
+            onKeyDown={(ev) => handleGroupKeyDown(ev, group.id)}
           >
             <button
               type="button"
               className="megamenu-trigger"
               aria-expanded={isOpen}
               aria-haspopup="menu"
+              aria-controls={`megamenu-panel-${group.id}`}
               onClick={() => setOpenId(isOpen ? null : group.id)}
               onMouseEnter={() => setOpenId(group.id)}
             >
@@ -59,7 +89,12 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ onSelectTab }) => {
             </button>
 
             {isOpen && (
-              <div className="megamenu-panel" role="menu" aria-label={`${group.label} submenu`}>
+              <div
+                id={`megamenu-panel-${group.id}`}
+                className="megamenu-panel"
+                role="menu"
+                aria-label={`${group.label} submenu`}
+              >
                 {group.items.map((item) =>
                   item.href ? (
                     <a

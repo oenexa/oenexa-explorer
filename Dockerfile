@@ -23,6 +23,16 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # Copy Nginx configuration with RPC proxy and /healthz probe
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
+RUN apk add --no-cache libcap \
+    && setcap 'cap_net_bind_service=+ep' /usr/sbin/nginx \
+    && apk del libcap \
+    && sed -i 's|/run/nginx.pid|/tmp/nginx.pid|g' /etc/nginx/nginx.conf \
+    && sed -i '/^user /d' /etc/nginx/nginx.conf \
+    && mkdir -p /var/cache/nginx /var/log/nginx /etc/nginx/conf.d \
+    && chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
+
+USER nginx
+
 EXPOSE 80
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \

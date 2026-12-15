@@ -124,7 +124,11 @@ describe('OENEXA Portal v3.0 Upgrade Suite', () => {
 
     // Select WASM Contract Deploy + 100 bytes => (5000 + 6800) * 12 = 141,600 nano-ONXC
     fireEvent.change(screen.getByLabelText('Transaction Type'), { target: { value: 'deploy' } })
-    fireEvent.change(screen.getByLabelText('Contract Bytecode Size (Bytes)'), { target: { value: '100' } })
+    const bytesInput = screen.getByLabelText('Contract Bytecode Size (Bytes)')
+    fireEvent.change(bytesInput, { target: { value: 'invalid' } })
+    expect(screen.getByRole('alert')).toHaveTextContent(/non-negative integer/i)
+
+    fireEvent.change(bytesInput, { target: { value: '100' } })
     expect(screen.getByText(/11,800 gas/i)).toBeInTheDocument()
     expect(screen.getByText(/141,600 nano-ONXC/i)).toBeInTheDocument()
 

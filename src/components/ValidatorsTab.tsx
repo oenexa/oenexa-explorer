@@ -102,7 +102,7 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h2 className="tab-title">⚖️ Validators, Staking &amp; Security Posture</h2>
+          <h1 className="tab-title">⚖️ Validators, Staking &amp; Security Posture</h1>
           <p className="tab-subtitle">
             ONX Network BFT validator consensus health, staking delegation economics, and post-quantum security telemetry.
           </p>
@@ -203,7 +203,7 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
         <div className="shielded-grid mt-4">
           {staking && (
             <div className="card">
-              <h3 className="card-title">Delegation &amp; Yield Curve (`onxc_getStakingInfo`)</h3>
+              <h3 className="card-title">Delegation &amp; Yield Curve (<code>onxc_getStakingInfo</code>)</h3>
               <div className="detail-table">
                 <div className="detail-row">
                   <span className="detail-key">Estimated APY @ 50% Bonded</span>
@@ -227,7 +227,7 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
 
           {tokenomics && (
             <div className="card">
-              <h3 className="card-title">ONXC Issuance &amp; Genesis Reserves (`onxc_getTokenomics`)</h3>
+              <h3 className="card-title">ONXC Issuance &amp; Genesis Reserves (<code>onxc_getTokenomics</code>)</h3>
               <div className="detail-table">
                 <div className="detail-row">
                   <span className="detail-key">Treasury Allocation</span>
@@ -254,7 +254,7 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
       )}
 
       <div className="card mt-4">
-        <h3 className="card-title">🔍 Delegator Stake Lookup (`onxc_getDelegations`)</h3>
+        <h3 className="card-title">🔍 Delegator Stake Lookup (<code>onxc_getDelegations</code>)</h3>
         <p className="tab-subtitle mb-3">
           Query active validator bonds and pending staking rewards for any ONXC delegator address.
         </p>

@@ -101,7 +101,7 @@ export const Header: React.FC<HeaderProps> = ({
               <SpinningCoin />
             </div>
             <div className="brand-copy">
-              <h1 className="brand-title">OENEXA • ONX Chain</h1>
+              <span className="brand-title">OENEXA • ONX Chain</span>
               <span className="brand-badge">
                 ONX Protocol Layer-1 • NIST ML-DSA-65{chainId !== undefined ? ` • Chain #${chainId}` : ''}
               </span>

@@ -125,6 +125,12 @@ describe('React Component Suite (TDD)', () => {
 
     fireEvent.click(screen.getByText('RPC Console'))
     expect(onSelect).toHaveBeenCalledWith('rpc-console')
+
+    const dashTab = screen.getByRole('tab', { name: /Dashboard/i })
+    fireEvent.keyDown(dashTab, { key: 'ArrowRight' })
+    expect(onSelect).toHaveBeenCalledWith('explorer')
+    fireEvent.keyDown(dashTab, { key: 'End' })
+    expect(onSelect).toHaveBeenCalledWith('security')
   })
 
   it('DashboardTab displays chain metrics, tokenomics, and refreshes', async () => {
@@ -386,6 +392,10 @@ describe('React Component Suite (TDD)', () => {
     await waitFor(() => {
       expect(screen.getByText(/"status": "synced"/i)).toBeInTheDocument()
     })
+    expect(screen.getByRole('button', { name: /Copy JSON-RPC response/i })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Template' }))
+    expect(screen.queryByText(/"status": "synced"/i)).not.toBeInTheDocument()
   })
 
   it('App shell renders clean enterprise UI without ecosystem link bar', async () => {

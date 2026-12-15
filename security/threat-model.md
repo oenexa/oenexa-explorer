@@ -1,9 +1,9 @@
 ﻿# Threat Model: oenexa-explorer
 
 ## STRIDE Analysis
-- **Spoofing / Malicious Endpoint Injection:** `sanitizeRpcEndpoint()` restricts editable RPC endpoints to `http://`, `https://`, or safe same-origin `/...` paths (blocking `javascript:`, `data:`, and `//` protocol-relative redirects).
-- **Tampering:** In-transit TLS 1.3 termination at the edge proxy (`oenexa-caddy`); immutable Vite content hashes on `/assets/` with strict Nginx Content Security Policy (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`).
-- **Repudiation / Misleading Verification:** Offline RPC states and missing note commitments fail closed rather than fabricating synthetic "VERIFIED" UI state; wallet actions require externally signed transactions without storing client custody secrets.
-- **Information Disclosure:** No validator credentials, API keys, or keystores are bundled; Nginx blocks `/actuator/` and `/metrics` with `403`.
-- **Denial of Service:** Gzip compression, `client_max_body_size 2m`, upstream proxy timeouts (`5s` connect / `15s` read), and client `AbortController` timeouts (`10s`).
-- **Elevation of Privilege:** Stateless read-only nginx runtime container with administrative RPC endpoints isolated behind bearer auth on `oenexa-node`.
+- **Spoofing / Malicious Endpoint Injection:** `sanitizeRpcEndpoint()` restricts editable RPC endpoints to `https://`, localhost loopback `http://`, or safe same-origin `/...` paths (blocking `javascript:`, `data:`, `//` protocol-relative redirects, and mixed-content plaintext HTTP on HTTPS origins).
+- **Tampering:** In-transit TLS 1.3 termination at the edge proxy (`oenexa-caddy`); immutable Vite content hashes on `/assets/` with strict Nginx Content Security Policy (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`, `connect-src` scoped to `self`, `https:`, `wss:`, and loopback `localhost`/`127.0.0.1`), `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`, and `server_tokens off`.
+- **Repudiation / Misleading Verification:** Offline RPC states and missing note commitments fail closed rather than fabricating synthetic "VERIFIED" UI state; client key-preview utilities enforce fail-closed Web Crypto CSPRNG (`crypto.getRandomValues`) without deterministic PRNG fallbacks, and wallet actions require externally signed transactions without storing client custody secrets.
+- **Information Disclosure:** No validator credentials, API keys, or keystores are bundled; Nginx blocks `/actuator/` and `/metrics` with `403`, hides `X-Powered-By`, and suppresses server version banners.
+- **Denial of Service:** Gzip compression, `client_max_body_size 2m`, upstream proxy timeouts (`5s` connect / `15s` read), and client `AbortController` timeouts (`10s`) across both JSON-RPC POST and `/api/status` REST probes.
+- **Elevation of Privilege:** Non-root `USER nginx` runtime (`cap_net_bind_service`) with `/tmp` runtime paths and Kubernetes `readOnlyRootFilesystem: true` + `runAsNonRoot: true`, keeping administrative node RPC endpoints isolated behind bearer auth on `oenexa-node`.

@@ -28,6 +28,7 @@ export const NetworkTab: React.FC<NetworkTabProps> = ({ client }) => {
   return (
     <section className="tab-pane">
       <SectionHeading
+        headingLevel="h1"
         eyebrow="Live Node & Benchmarks"
         title="ONX Network Posture"
         subtitle="Live mainnet-profile single-validator production telemetry paired with reproducible local cluster benchmark figures from oenexa-node/docs/BENCHMARKS.md."

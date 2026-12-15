@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
+import { CopyButton } from './common/CopyButton'
 
 export interface RpcConsoleTabProps {
   client: ONXCClient
@@ -49,13 +50,26 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
   const handleTemplateSelect = (key: string) => {
     setSelectedTemplate(key)
     const tpl = RPC_TEMPLATES[key]
-    if (tpl) {
+      if (tpl) {
       setMethod(tpl.method)
       setParamsJson(JSON.stringify(tpl.params, null, 2))
+      setError(null)
     }
   }
 
+  const handleResetTemplate = () => {
+    const tpl = RPC_TEMPLATES[selectedTemplate] ?? RPC_TEMPLATES.chainInfo
+    setMethod(tpl.method)
+    setParamsJson(JSON.stringify(tpl.params, null, 2))
+    setError(null)
+    setResponseOutput(null)
+  }
+
   const handleExecute = async () => {
+    if (!method.trim()) {
+      setError('JSON-RPC method name cannot be empty')
+      return
+    }
     setExecuting(true)
     setError(null)
     setResponseOutput(null)
@@ -82,7 +96,7 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h2 className="tab-title">Interactive JSON-RPC 2.0 Console</h2>
+          <h1 className="tab-title">Interactive JSON-RPC 2.0 Console</h1>
           <p className="tab-subtitle">Test and debug ONX Protocol node RPC endpoints directly</p>
         </div>
       </div>
@@ -128,14 +142,23 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
           </div>
         </div>
 
-        <div className="form-action mt-3">
+        <div className="form-action btn-group mt-3">
           <button
+            type="button"
             onClick={() => void handleExecute()}
             className="btn primary"
             disabled={executing || !method.trim()}
             aria-label="Execute RPC Call"
           >
             {executing ? 'Executing...' : '⚡ Execute RPC Call'}
+          </button>
+          <button
+            type="button"
+            onClick={handleResetTemplate}
+            className="btn secondary"
+            disabled={executing}
+          >
+            Reset Template
           </button>
         </div>
       </div>
@@ -148,7 +171,10 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
 
       {responseOutput && (
         <div className="card mt-4">
-          <h3 className="card-title">Response (JSON-RPC 2.0 Result)</h3>
+          <div className="card-header-flex">
+            <h3 className="card-title">Response (JSON-RPC 2.0 Result)</h3>
+            <CopyButton value={responseOutput} label="Copy JSON" ariaLabel="Copy JSON-RPC response" />
+          </div>
           <pre className="code-block">
             <code>{responseOutput}</code>
           </pre>

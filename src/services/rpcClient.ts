@@ -44,7 +44,7 @@ export class ONXCClient {
   private idCounter: number = 0
 
   constructor(endpoint: string = 'http://localhost:8545') {
-    this.endpoint = endpoint
+    this.endpoint = sanitizeRpcEndpoint(endpoint)
   }
 
   getEndpoint(): string {
@@ -59,17 +59,13 @@ export class ONXCClient {
     return ++this.idCounter
   }
 
-  private async postJson<R>(payload: RPCRequest | RPCRequest[]): Promise<R> {
+  private async fetchJsonWithTimeout<R>(url: string, init?: RequestInit): Promise<R> {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined
     const timer = controller ? setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS) : undefined
 
     try {
-      const response = await fetch(this.endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
+      const response = await fetch(url, {
+        ...init,
         ...(controller ? { signal: controller.signal } : {}),
       })
 
@@ -78,11 +74,26 @@ export class ONXCClient {
       }
 
       return (await response.json()) as R
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        throw new Error(`Request timeout after ${DEFAULT_TIMEOUT_MS}ms (${url})`)
+      }
+      throw err
     } finally {
       if (timer !== undefined) {
         clearTimeout(timer)
       }
     }
+  }
+
+  private async postJson<R>(payload: RPCRequest | RPCRequest[]): Promise<R> {
+    return this.fetchJsonWithTimeout<R>(this.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    })
   }
 
   async dispatch<T = any>(method: string, params: any[] = []): Promise<T> {
@@ -253,11 +264,7 @@ export class ONXCClient {
       const parsed = new URL(this.endpoint)
       statusUrl = `${parsed.origin}/api/status`
     }
-    const response = await fetch(statusUrl)
-    if (!response.ok) {
-      throw new Error(`HTTP Error ${response.status}: ${response.statusText}`)
-    }
-    return (await response.json()) as NodeRestStatus
+    return this.fetchJsonWithTimeout<NodeRestStatus>(statusUrl)
   }
 }
 

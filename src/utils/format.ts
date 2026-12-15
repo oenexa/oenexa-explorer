@@ -164,18 +164,28 @@ export function sanitizeRpcEndpoint(rawUrl: string): string {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error('RPC endpoint must use http://, https://, or relative /rpc')
   }
+  const host = parsed.hostname.toLowerCase()
+  const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.protocol === 'https:' &&
+    parsed.protocol === 'http:' &&
+    !isLoopback
+  ) {
+    throw new Error('Mixed-content http:// RPC endpoints are blocked on HTTPS; use https:// or relative /rpc')
+  }
   return trimmed
 }
 
 export function secureRandomHex(byteLength: number): string {
-  const bytes = new Uint8Array(byteLength)
-  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
-    globalThis.crypto.getRandomValues(bytes)
-  } else {
-    for (let i = 0; i < byteLength; i++) {
-      bytes[i] = (i * 37 + 19) & 0xff
-    }
+  if (!Number.isInteger(byteLength) || byteLength <= 0) {
+    throw new Error('Byte length must be a positive integer')
   }
+  if (typeof globalThis.crypto === 'undefined' || typeof globalThis.crypto.getRandomValues !== 'function') {
+    throw new Error('Web Crypto CSPRNG (crypto.getRandomValues) is unavailable in this environment')
+  }
+  const bytes = new Uint8Array(byteLength)
+  globalThis.crypto.getRandomValues(bytes)
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 

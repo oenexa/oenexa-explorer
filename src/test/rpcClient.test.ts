@@ -269,7 +269,10 @@ describe('ONXCClient JSON-RPC 2.0 Client (TDD)', () => {
 
     const rest = await client.getRestStatus()
     expect(rest.chain_height).toBe(900)
-    expect(mockFetch).toHaveBeenLastCalledWith('http://127.0.0.1:8545/api/status')
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      'http://127.0.0.1:8545/api/status',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
   })
 
   it('throws RPCError when server returns JSON-RPC error', async () => {

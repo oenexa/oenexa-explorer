@@ -61,11 +61,14 @@ export const MatrixBackground: React.FC = () => {
       }
     }
 
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
     renderFrame()
-    const timer = setInterval(renderFrame, 60)
+    const timer = prefersReducedMotion ? null : setInterval(renderFrame, 60)
 
     return () => {
-      clearInterval(timer)
+      if (timer !== null) clearInterval(timer)
       window.removeEventListener('resize', handleResize)
     }
   }, [])

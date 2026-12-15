@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { NAV_GROUPS } from '../data/siteContent'
 import type { TabKey } from './Tabs'
 
@@ -10,6 +10,26 @@ export interface MobileNavDrawerProps {
 
 export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ open, onClose, onSelectTab }) => {
   const [expandedId, setExpandedId] = useState<string>('use')
+  const closeBtnRef = useRef<HTMLButtonElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!open) {
+      const prev = previousFocusRef.current
+      previousFocusRef.current = null
+      if (prev && typeof prev.focus === 'function') {
+        prev.focus()
+      }
+      return
+    }
+    previousFocusRef.current = document.activeElement as HTMLElement | null
+    closeBtnRef.current?.focus()
+    const handleKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [open, onClose])
 
   if (!open) return null
 
@@ -17,7 +37,13 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ open, onClose,
     <div className="mobile-drawer-overlay" role="dialog" aria-modal="true" aria-label="Mobile Navigation Drawer">
       <div className="mobile-drawer-top">
         <span className="brand-title">OENEXA • ONX Chain</span>
-        <button type="button" className="btn-sm secondary" onClick={onClose} aria-label="Close navigation menu">
+        <button
+          ref={closeBtnRef}
+          type="button"
+          className="btn-sm secondary"
+          onClick={onClose}
+          aria-label="Close navigation menu"
+        >
           Close ✕
         </button>
       </div>

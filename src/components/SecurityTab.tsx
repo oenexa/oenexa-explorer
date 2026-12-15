@@ -19,6 +19,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ client }) => {
   return (
     <section className="tab-pane">
       <SectionHeading
+        headingLevel="h1"
         eyebrow="Security & Verification Transparency"
         title="Cryptographic Foundations & Pre-Mainnet Audit Posture"
         subtitle="OENEXA relies exclusively on established NIST cryptographic primitives and explicit fail-closed boundaries with zero fabricated audit claims."
@@ -79,7 +80,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ client }) => {
             </div>
             <div className="detail-row">
               <span className="detail-key">Remediation Record:</span>
-              <span className="detail-val">Phases 1–7.7 Verified in Go CI</span>
+              <span className="detail-val">Phases 1–7.10 Verified in Go CI</span>
             </div>
           </div>
         </div>

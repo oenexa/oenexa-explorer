@@ -14,11 +14,13 @@ describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
   })
 
   it('nginx.conf enforces security headers even inside asset cache blocks and blocks /metrics', () => {
+    expect(nginxRaw).toContain('server_tokens off;')
     expect(nginxRaw).toContain('Content-Security-Policy')
     expect(nginxRaw).toContain("script-src 'self'")
     expect(nginxRaw).toContain("object-src 'none'")
     expect(nginxRaw).toContain("frame-ancestors 'self'")
-    expect(nginxRaw).toContain('wss: ws:')
+    expect(nginxRaw).toContain('connect-src \'self\' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*')
+    expect(nginxRaw).not.toContain('connect-src \'self\' https: http: wss: ws:')
     expect(nginxRaw).toMatch(/location\s+\/ws\s*\{[\s\S]*?Upgrade\s+\$http_upgrade;/m)
     expect(nginxRaw).toMatch(/location\s*=\s*\/api\/events\s*\{[\s\S]*?proxy_buffering\s+off;/m)
     expect(nginxRaw).toMatch(/location\s*=\s*\/metrics\s*\{[\s\S]*?return 403;/m)
@@ -33,6 +35,8 @@ describe('Security, Nginx CSP & OpenAPI Parity Invariants', () => {
       const blockBody = match![1]
       expect(blockBody).toContain('X-Frame-Options')
       expect(blockBody).toContain('X-Content-Type-Options')
+      expect(blockBody).toContain('Content-Security-Policy')
+      expect(blockBody).toContain('Permissions-Policy')
     }
   })
 

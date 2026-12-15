@@ -19,9 +19,24 @@ import { ONXBlockStream, type StreamTransport } from './services/blockStream'
 import type { BlockInfo, ChainInfo } from './types/rpc'
 import { sanitizeRpcEndpoint } from './utils/format'
 import { buildExplorerSearch, parseAppRoute } from './utils/navigation'
+import { readStorage, removeStorage, writeStorage } from './utils/storage'
 import './App.css'
 
 const rpcEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {}
+
+const TAB_TITLES: Record<TabKey, string> = {
+  dashboard: 'OENEXA • ONX Chain Explorer & Sovereign Layer-1 Portal',
+  explorer: 'Block & Tx Explorer — OENEXA ONX Chain',
+  validators: 'Validators & Staking — OENEXA ONX Chain',
+  wallet: 'Quantum Wallet — OENEXA ONX Chain',
+  shielded: 'Shielded Privacy — OENEXA ONX Chain',
+  'rpc-console': 'RPC Console — OENEXA ONX Chain',
+  reserves: 'Proof of Reserves — OENEXA ONX Chain',
+  developers: 'Developer Hub — OENEXA ONX Chain',
+  network: 'ONX Network & Status — OENEXA ONX Chain',
+  security: 'Security & Cryptography — OENEXA ONX Chain',
+  'not-found': '404 Route Not Found — OENEXA ONX Chain',
+}
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -56,7 +71,7 @@ class ExplorerErrorBoundary extends React.Component<{ children: React.ReactNode 
 
 export function resolveInitialRpcEndpoint(): string {
   if (typeof window !== 'undefined') {
-    const saved = localStorage.getItem('onxc_rpc_endpoint')
+    const saved = readStorage('onxc_rpc_endpoint')
     if (saved) {
       const s = saved.trim().toLowerCase()
       const host = (window.location.hostname || '').toLowerCase()
@@ -66,15 +81,17 @@ export function resolveInitialRpcEndpoint(): string {
       const isStaticWeb = (s.includes(':8080') || s.includes(':5173') || s.includes(':3000')) && !s.includes('/rpc')
       const isStaleLocalOnRemote = isRemoteHost && (s.includes('://localhost') || s.includes('://127.0.0.1'))
       const isUnreachableDirectRpc = isRemoteHost && isProxiedPort && s.includes(':8545')
+      const isMixedContentOnHttps = window.location.protocol === 'https:' && s.startsWith('http://') && !s.includes('://localhost') && !s.includes('://127.0.0.1')
       if (
         !isStaticWeb &&
         !isStaleLocalOnRemote &&
         !isUnreachableDirectRpc &&
+        !isMixedContentOnHttps &&
         (s.startsWith('http://') || s.startsWith('https://') || (s.startsWith('/') && !s.startsWith('//')))
       ) {
         return saved.trim()
       }
-      localStorage.removeItem('onxc_rpc_endpoint')
+      removeStorage('onxc_rpc_endpoint')
     }
 
     if (rpcEnv.VITE_RPC_URL && rpcEnv.VITE_RPC_URL.trim() !== '') {
@@ -149,9 +166,7 @@ export const App: React.FC = () => {
     setHeight(0)
     setChainInfo(null)
     setStreamBlocks([])
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('onxc_rpc_endpoint', cleaned)
-    }
+    writeStorage('onxc_rpc_endpoint', cleaned)
   }
 
   const navigateToExplorer = useCallback(
@@ -240,8 +255,17 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', 'dark')
-    localStorage.setItem('onxc_theme', 'dark')
+    writeStorage('onxc_theme', 'dark')
   }, [])
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    if (activeTab === 'explorer' && explorerQuery.trim()) {
+      document.title = `Inspect ${explorerQuery.trim()} — OENEXA ONX Chain Explorer`
+    } else {
+      document.title = TAB_TITLES[activeTab] ?? TAB_TITLES.dashboard
+    }
+  }, [activeTab, explorerQuery])
 
   const liveChainId = chainInfo?.chainId ?? chainInfo?.chain_id
   const liveBaseFee = chainInfo?.baseFee ?? chainInfo?.base_fee ?? 7
@@ -251,6 +275,9 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-root theme-dark">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <MatrixBackground />
       <div className="cyber-grid"></div>
       <Header
@@ -275,8 +302,13 @@ export const App: React.FC = () => {
       <div className="main-layout">
         <Tabs activeTab={activeTab} onSelectTab={handleSelectTab} />
 
-        <main className="content-container">
-          <ExplorerErrorBoundary>
+        <main id="main-content" className="content-container" tabIndex={-1}>
+          <div
+            id={activeTab !== 'not-found' ? `tabpanel-${activeTab}` : undefined}
+            role={activeTab !== 'not-found' ? 'tabpanel' : undefined}
+            aria-labelledby={activeTab !== 'not-found' ? `tab-${activeTab}` : undefined}
+          >
+            <ExplorerErrorBoundary>
             {activeTab === 'dashboard' && (
               <DashboardTab
                 client={client}
@@ -313,7 +345,8 @@ export const App: React.FC = () => {
             {activeTab === 'network' && <NetworkTab client={client} />}
             {activeTab === 'security' && <SecurityTab client={client} />}
             {activeTab === 'not-found' && <NotFoundView onSelectTab={handleSelectTab} />}
-          </ExplorerErrorBoundary>
+            </ExplorerErrorBoundary>
+          </div>
         </main>
       </div>
 

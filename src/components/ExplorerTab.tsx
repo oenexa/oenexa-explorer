@@ -34,12 +34,14 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
 }) => {
   const [query, setQuery] = useState(initialQuery ?? '')
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const lastAutoQueryRef = useRef<string>('')
   const [block, setBlock] = useState<BlockInfo | null>(null)
   const [txView, setTxView] = useState<TxInspection | null>(null)
   const [accountView, setAccountView] = useState<AccountInspection | null>(null)
   const [recentBlocks, setRecentBlocks] = useState<BlockInfo[]>([])
   const [loading, setLoading] = useState(false)
   const [loadingRecent, setLoadingRecent] = useState(false)
+  const [recentError, setRecentError] = useState<string | null>(null)
   const [autoRefreshPaused, setAutoRefreshPaused] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -50,8 +52,9 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
       if (Array.isArray(blocks) && blocks.length > 0) {
         setRecentBlocks(blocks)
       }
-    } catch {
-      // Ignore background refresh errors cleanly
+      setRecentError(null)
+    } catch (err: any) {
+      setRecentError(err?.message || 'Unable to refresh recent blocks feed')
     } finally {
       setLoadingRecent(false)
     }
@@ -241,10 +244,16 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   )
 
   useEffect(() => {
-    if (initialQuery && initialQuery.trim()) {
-      void handleSearch(undefined, initialQuery.trim())
+    const trimmedInitial = initialQuery?.trim() ?? ''
+    if (!trimmedInitial) {
+      lastAutoQueryRef.current = ''
+      return
     }
-  }, [initialQuery]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (trimmedInitial === lastAutoQueryRef.current) return
+    lastAutoQueryRef.current = trimmedInitial
+    setQuery(trimmedInitial)
+    void handleSearch(undefined, trimmedInitial)
+  }, [initialQuery, handleSearch])
 
   const displayedRecentBlocks = useMemo(() => {
     if (autoRefreshPaused || !Array.isArray(streamBlocks) || streamBlocks.length === 0) {
@@ -266,7 +275,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h2 className="tab-title">Block, Transaction &amp; Address Explorer</h2>
+          <h1 className="tab-title">Block, Transaction &amp; Address Explorer</h1>
           <p className="tab-subtitle">
             Inspect ONX Chain blocks, ML-DSA-65 transactions, execution receipts, and account state
           </p>
@@ -348,6 +357,12 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
             </button>
           </div>
         </div>
+
+        {recentError && displayedRecentBlocks.length === 0 && (
+          <div className="alert-box error mb-3" role="alert">
+            <span>⚠️ {recentError}</span>
+          </div>
+        )}
 
         {displayedRecentBlocks.length > 0 ? (
           <div className="table-responsive">

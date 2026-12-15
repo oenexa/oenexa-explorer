@@ -271,10 +271,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <span>ONX PROTOCOL • LAYER-1 • POST-QUANTUM SOVEREIGNTY</span>
           </span>
 
-          <h2 className="onx-hero-title">
+          <h1 className="onx-hero-title">
             The sovereign ledger
             <span className="onx-hero-title-light">for post-quantum assets.</span>
-          </h2>
+          </h1>
 
           <p className="onx-hero-sub">
             OENEXA powers 2-second BFT finality, EIP-1559 elastic fee burn, deterministic wazero WASM

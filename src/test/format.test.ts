@@ -10,6 +10,7 @@ import {
   isValidSignedTxHex,
   parseOnxcToNano,
   sanitizeRpcEndpoint,
+  secureRandomHex,
   shortenHex,
 } from '../utils/format'
 
@@ -73,5 +74,31 @@ describe('ONX Chain format & security utilities', () => {
     expect(formatNanoToDecimalInput('1500000000')).toBe('1.5')
     expect(formatNanoToDecimalInput('7')).toBe('0.000000007')
     expect(formatNanoToDecimalInput(1_000_000_000n)).toBe('1')
+  })
+
+  it('enforces fail-closed CSPRNG and blocks mixed-content HTTP RPC URLs on HTTPS origins', () => {
+    expect(secureRandomHex(16)).toMatch(/^[0-9a-f]{32}$/)
+    expect(() => secureRandomHex(0)).toThrow()
+
+    const origCrypto = globalThis.crypto
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined })
+    try {
+      expect(() => secureRandomHex(16)).toThrow(/CSPRNG/i)
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { configurable: true, value: origCrypto })
+    }
+
+    const origLoc = window.location
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { protocol: 'https:', hostname: 'oenexa.com', origin: 'https://oenexa.com' },
+    })
+    try {
+      expect(() => sanitizeRpcEndpoint('http://remote-node.example:8545')).toThrow(/Mixed-content/i)
+      expect(sanitizeRpcEndpoint('http://127.0.0.1:8545')).toBe('http://127.0.0.1:8545')
+      expect(sanitizeRpcEndpoint('https://node.oenexa.com/rpc')).toBe('https://node.oenexa.com/rpc')
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: origLoc })
+    }
   })
 })

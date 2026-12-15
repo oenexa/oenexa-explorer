@@ -332,16 +332,19 @@ function setSecurityHeaders(res) {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https: http: wss: ws:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
   )
 }
 
 const server = http.createServer((req, res) => {
+  setSecurityHeaders(res)
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`)
 
-  if (url.pathname === '/healthz') {
+  if (url.pathname === '/healthz' || url.pathname === '/api/health/live' || url.pathname === '/api/health/ready') {
     res.writeHead(200, { 'Content-Type': 'text/plain' })
     res.end('ok\n')
     return

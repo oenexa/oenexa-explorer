@@ -44,9 +44,19 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
   }, [client])
 
   const selectedOp = FEE_OPERATIONS.find((op) => op.id === selectedOpId) ?? FEE_OPERATIONS[0]
-  const parsedBytes = /^\d+$/.test(bytecodeBytes.trim()) ? Number.parseInt(bytecodeBytes.trim(), 10) : 0
-  const effectiveGas =
-    selectedOp.id === 'deploy' ? selectedOp.gas + Math.min(parsedBytes, 1_048_576) * 68 : selectedOp.gas
+  const rawBytesTrimmed = bytecodeBytes.trim()
+  const isBytecodeValid = /^\d+$/.test(rawBytesTrimmed)
+  const rawParsedBytes = isBytecodeValid ? Number.parseInt(rawBytesTrimmed, 10) : 0
+  const clampedBytes = Math.min(rawParsedBytes, 1_048_576)
+  const bytecodeValidationError =
+    selectedOp.id === 'deploy' && rawBytesTrimmed !== ''
+      ? !isBytecodeValid
+        ? 'Enter a non-negative integer bytecode size in bytes.'
+        : rawParsedBytes > 1_048_576
+          ? 'Max WASM contract bytecode size is 1,048,576 bytes (1 MiB); capped in estimate.'
+          : null
+      : null
+  const effectiveGas = selectedOp.id === 'deploy' ? selectedOp.gas + clampedBytes * 68 : selectedOp.gas
   const baseFee = feeEstimate?.baseFee ?? 10
   const tip =
     tier === 'slow'
@@ -59,6 +69,7 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
   return (
     <section className="tab-pane">
       <SectionHeading
+        headingLevel="h1"
         eyebrow="Developer Hub • ONX Protocol v1"
         title="Build on ONX Chain"
         subtitle="Real node interfaces, live EIP-1559 fee calculation from onxc_feeEstimate, deterministic wazero WASM specs, and direct access to ONX Academy."
@@ -211,10 +222,17 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
                 <input
                   id="wasm-bytes-input"
                   type="text"
+                  inputMode="numeric"
                   className="form-input font-mono"
+                  aria-invalid={bytecodeValidationError ? true : undefined}
                   value={bytecodeBytes}
                   onChange={(e) => setBytecodeBytes(e.target.value)}
                 />
+                {bytecodeValidationError && (
+                  <span className="endpoint-error" role="alert">
+                    {bytecodeValidationError}
+                  </span>
+                )}
               </div>
             )}
           </div>

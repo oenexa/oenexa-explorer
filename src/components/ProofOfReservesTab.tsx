@@ -101,7 +101,7 @@ export const ProofOfReservesTab: React.FC<ProofOfReservesTabProps> = ({ client }
     <section className="tab-pane">
       <div className="tab-header">
         <div>
-          <h2 className="tab-title">🏛️ On-Chain Proof of Reserves &amp; Turnstile Solvency</h2>
+          <h1 className="tab-title">🏛️ On-Chain Proof of Reserves &amp; Turnstile Solvency</h1>
           <p className="tab-subtitle">
             Cryptographically auditable supply conservation across ONX Chain transparent &amp; shielded pools, genesis reserves, and SHA3-256 note commitment witnesses.
           </p>
@@ -206,7 +206,9 @@ export const ProofOfReservesTab: React.FC<ProofOfReservesTabProps> = ({ client }
       )}
 
       <div className="card mt-4">
-        <h3 className="card-title">Cryptographic Inclusion Self-Audit (`onxc_getShieldedWitness`)</h3>
+        <h3 className="card-title">
+          Cryptographic Inclusion Self-Audit (<code>onxc_getShieldedWitness</code>)
+        </h3>
         <p className="tab-subtitle mb-3">
           Verify note inclusion against the live node commitment tree root using a leaf index or 32-byte commitment hash.
         </p>

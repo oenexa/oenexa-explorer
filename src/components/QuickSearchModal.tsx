@@ -17,12 +17,19 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
 }) => {
   const [term, setTerm] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!open) {
       setTerm('')
+      const prev = previousFocusRef.current
+      previousFocusRef.current = null
+      if (prev && typeof prev.focus === 'function') {
+        prev.focus()
+      }
       return
     }
+    previousFocusRef.current = document.activeElement as HTMLElement | null
     inputRef.current?.focus()
     const handleEsc = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') onClose()
