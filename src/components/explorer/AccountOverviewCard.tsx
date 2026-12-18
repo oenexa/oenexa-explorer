@@ -1,7 +1,8 @@
 import React from 'react'
 import type { DelegationRecord } from '../../types/rpc'
-import { formatHexOrByteArray, formatNanoOnxc, shortenHex } from '../../utils/format'
+import { formatHexOrByteArray, formatNanoOnxc } from '../../utils/format'
 import { CopyButton } from '../common/CopyButton'
+import { HashDisplay } from '../common/HashDisplay'
 
 export interface AccountOverviewCardProps {
   address: string
@@ -50,16 +51,24 @@ export const AccountOverviewCard: React.FC<AccountOverviewCardProps> = ({
           <table className="data-table">
             <thead>
               <tr>
-                <th>Validator</th>
-                <th>Staked (ONXC)</th>
-                <th>Pending Rewards (ONXC)</th>
-                <th>Bonded Since Height</th>
+                <th scope="col">Validator</th>
+                <th scope="col">Staked (ONXC)</th>
+                <th scope="col">Pending Rewards (ONXC)</th>
+                <th scope="col">Bonded Since Height</th>
               </tr>
             </thead>
             <tbody>
               {delegations.map((d, idx) => (
                 <tr key={`${formatHexOrByteArray(d.validator)}-${idx}`}>
-                  <td><code>{shortenHex(d.validator, 12, 8)}</code></td>
+                  <td>
+                    <HashDisplay
+                      value={d.validator}
+                      mode="truncate"
+                      label="validator address"
+                      copyAriaLabel="Copy validator address"
+                      badgeClassName="addr-badge"
+                    />
+                  </td>
                   <td className="text-green">{formatNanoOnxc(d.amount, 4)} ONXC</td>
                   <td>{formatNanoOnxc(d.pending_rewards, 4)} ONXC</td>
                   <td>#{(d.initial_height ?? 0).toLocaleString('en-US')}</td>

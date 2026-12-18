@@ -95,9 +95,9 @@ export const NetworkTab: React.FC<NetworkTabProps> = ({ client }) => {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Benchmark Metric</th>
-                <th>Observed Value</th>
-                <th>Test Configuration &amp; Scope</th>
+                <th scope="col">Benchmark Metric</th>
+                <th scope="col">Observed Value</th>
+                <th scope="col">Test Configuration &amp; Scope</th>
               </tr>
             </thead>
             <tbody>

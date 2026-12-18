@@ -7,7 +7,8 @@ import type {
   TokenomicsInfo,
   TotalDelegatedInfo,
 } from '../types/rpc'
-import { formatHexOrByteArray, formatNanoOnxc, isHexAddress, shortenHex } from '../utils/format'
+import { formatHexOrByteArray, formatNanoOnxc, isHexAddress } from '../utils/format'
+import { HashDisplay } from './common/HashDisplay'
 
 export interface ValidatorsTabProps {
   client: ONXCClient
@@ -306,16 +307,24 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Validator</th>
-                    <th>Delegated Amount</th>
-                    <th>Pending Rewards</th>
-                    <th>Initial Height</th>
+                    <th scope="col">Validator</th>
+                    <th scope="col">Delegated Amount</th>
+                    <th scope="col">Pending Rewards</th>
+                    <th scope="col">Initial Height</th>
                   </tr>
                 </thead>
                 <tbody>
                   {delegations.map((d, idx) => (
                     <tr key={`${formatHexOrByteArray(d.validator)}-${idx}`}>
-                      <td><code>{shortenHex(d.validator, 12, 8)}</code></td>
+                      <td>
+                        <HashDisplay
+                          value={d.validator}
+                          mode="truncate"
+                          label="validator address"
+                          copyAriaLabel="Copy validator address"
+                          badgeClassName="addr-badge"
+                        />
+                      </td>
                       <td className="text-green">{formatNanoOnxc(d.amount, 4)} ONXC</td>
                       <td>{formatNanoOnxc(d.pending_rewards, 4)} ONXC</td>
                       <td>#{(d.initial_height ?? 0).toLocaleString('en-US')}</td>

@@ -96,24 +96,30 @@ export const TxReceiptCard: React.FC<TxReceiptCardProps> = ({
         )}
         <div className="detail-row">
           <span className="detail-key">From</span>
-          <button
-            type="button"
-            className="link-code-btn break-all"
-            onClick={() => onInspectAddress(tx.from)}
-          >
-            {tx.from}
-          </button>
+          <div className="copy-inline-group">
+            <button
+              type="button"
+              className="link-code-btn break-all"
+              onClick={() => onInspectAddress(tx.from)}
+            >
+              {tx.from}
+            </button>
+            <CopyButton value={tx.from} label="Copy" ariaLabel="Copy sender address" />
+          </div>
         </div>
         <div className="detail-row">
           <span className="detail-key">To</span>
           {tx.to ? (
-            <button
-              type="button"
-              className="link-code-btn break-all"
-              onClick={() => onInspectAddress(tx.to)}
-            >
-              {tx.to}
-            </button>
+            <div className="copy-inline-group">
+              <button
+                type="button"
+                className="link-code-btn break-all"
+                onClick={() => onInspectAddress(tx.to)}
+              >
+                {tx.to}
+              </button>
+              <CopyButton value={tx.to} label="Copy" ariaLabel="Copy recipient address" />
+            </div>
           ) : (
             <span className="detail-val">Contract Deployment</span>
           )}

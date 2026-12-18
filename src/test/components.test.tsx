@@ -220,7 +220,8 @@ describe('React Component Suite (TDD)', () => {
     })
     expect(screen.getByText('2.5000')).toBeInTheDocument()
     expect(screen.getByText(/ONXC1A2B3C4D5E6F7890123456789012345678901/i)).toBeInTheDocument()
-    expect(screen.getByText(/0xtxhash123/i)).toBeInTheDocument()
+    expect(screen.getByText('0xtxha…cdef')).toBeInTheDocument()
+    expect(screen.getByTitle(/0xtxhash1234567890abcdef/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Export Block JSON/i })).toBeInTheDocument()
 
     const pauseBtn = screen.getByRole('button', { name: /Pause Feed/i })

@@ -114,6 +114,9 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
     <section className="tab-pane">
       <div className="tab-header">
         <div>
+          <div className="btn-group mb-3">
+            <span className="status-chip-pill progress">In progress • Fail-closed</span>
+          </div>
           <h1 className="tab-title">Quantum-Shielded Privacy &amp; Turnstile Audit</h1>
           <p className="tab-subtitle">
             Live dual-pool commitment accumulator, Turnstile supply invariant telemetry, and Groth16 BN254 / ONXZK1 witness verification.
@@ -127,6 +130,13 @@ export const ShieldedTab: React.FC<ShieldedTabProps> = ({ client }) => {
         >
           {loading ? 'Syncing...' : 'Refresh Pool'}
         </button>
+      </div>
+
+      <div className="alert-box warning mt-4" role="note">
+        <span>
+          <strong>Pre-Mainnet Fail-Closed Status:</strong> Shielded ZK execution remains disabled in production nodes (
+          <code>[zk] enabled = false</code>) until an independent third-party R1CS circuit audit and verifiable multi-party setup ceremony complete. No production shielded privacy guarantees are claimed before audit sign-off.
+        </span>
       </div>
 
       {poolError && (

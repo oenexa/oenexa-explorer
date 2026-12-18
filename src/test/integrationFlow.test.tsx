@@ -193,7 +193,7 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
     expect(writeText).toHaveBeenCalledWith(BLK_HASH)
 
     // Drill down from block tx table into receipt inspector
-    fireEvent.click(screen.getByTitle(`0x${TX_HASH}`))
+    fireEvent.click(screen.getByTitle(new RegExp(`0x${TX_HASH}`, 'i')))
     await waitFor(() => {
       expect(screen.getByText(/EXECUTED \(SUCCESS\)/i)).toBeInTheDocument()
     })

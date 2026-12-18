@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import type { BlockInfo } from '../../types/rpc'
+import { HashDisplay } from '../common/HashDisplay'
 
 export type RecentBlocksSortCol = 'height' | 'tx_count' | 'gas_used' | 'base_fee'
 
@@ -92,29 +93,29 @@ export const RecentBlocksCard: React.FC<RecentBlocksCardProps> = ({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th aria-sort={sortBy === 'height' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  <th scope="col" aria-sort={sortBy === 'height' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                     <button type="button" className="sort-btn" onClick={() => toggleSort('height')}>
                       Height {sortBy === 'height' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
                     </button>
                   </th>
-                  <th>Hash</th>
-                  <th>Proposer</th>
-                  <th aria-sort={sortBy === 'tx_count' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  <th scope="col">Hash</th>
+                  <th scope="col">Proposer</th>
+                  <th scope="col" aria-sort={sortBy === 'tx_count' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                     <button type="button" className="sort-btn" onClick={() => toggleSort('tx_count')}>
                       Tx Count {sortBy === 'tx_count' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
                     </button>
                   </th>
-                  <th aria-sort={sortBy === 'gas_used' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  <th scope="col" aria-sort={sortBy === 'gas_used' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                     <button type="button" className="sort-btn" onClick={() => toggleSort('gas_used')}>
                       Gas Used {sortBy === 'gas_used' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
                     </button>
                   </th>
-                  <th aria-sort={sortBy === 'base_fee' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  <th scope="col" aria-sort={sortBy === 'base_fee' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                     <button type="button" className="sort-btn" onClick={() => toggleSort('base_fee')}>
                       Base Fee {sortBy === 'base_fee' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
                     </button>
                   </th>
-                  <th>Action</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -123,15 +124,23 @@ export const RecentBlocksCard: React.FC<RecentBlocksCardProps> = ({
                   return (
                     <tr key={b.height}>
                       <td><strong className="text-cyan">#{b.height}</strong></td>
-                      <td><code className="tx-hash-badge">{b.hash ? `${b.hash.slice(0, 14)}...` : '-'}</code></td>
                       <td>
-                        <code className="addr-badge">
-                          {b.validator_addr
-                            ? `${b.validator_addr.slice(0, 12)}...`
-                            : b.proposer
-                              ? `${b.proposer.slice(0, 12)}...`
-                              : 'Validator'}
-                        </code>
+                        <HashDisplay
+                          value={b.hash}
+                          mode="truncate"
+                          label={`block #${b.height} hash`}
+                          copyAriaLabel={`Copy block #${b.height} hash`}
+                          onInspect={() => onInspectBlock(b)}
+                        />
+                      </td>
+                      <td>
+                        <HashDisplay
+                          value={b.validator_addr ?? b.proposer}
+                          mode="truncate"
+                          label={`block #${b.height} proposer`}
+                          copyAriaLabel={`Copy block #${b.height} proposer`}
+                          badgeClassName="addr-badge"
+                        />
                       </td>
                       <td><span className="badge secondary">{b.tx_count ?? b.txCount ?? 0} txs</span></td>
                       <td>{(b.gas_used ?? b.gasUsed ?? 0).toLocaleString('en-US')}</td>
