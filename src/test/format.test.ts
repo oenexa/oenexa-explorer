@@ -3,6 +3,7 @@ import {
   formatHexOrByteArray,
   formatNanoOnxc,
   formatNanoToDecimalInput,
+  formatRelativeAge,
   formatTimestamp,
   formatTxType,
   isHexAddress,
@@ -12,6 +13,7 @@ import {
   sanitizeRpcEndpoint,
   secureRandomHex,
   shortenHex,
+  truncateMiddleHash,
 } from '../utils/format'
 
 describe('ONX Chain format & security utilities', () => {
@@ -100,5 +102,14 @@ describe('ONX Chain format & security utilities', () => {
     } finally {
       Object.defineProperty(window, 'location', { configurable: true, value: origLoc })
     }
+  })
+
+  it('truncates hashes with middle ellipsis 0xabab…abab and computes deterministic relative ages', () => {
+    const sample = '0x' + 'abab'.repeat(16)
+    expect(truncateMiddleHash(sample)).toBe('0xabab…abab')
+    expect(truncateMiddleHash('1234567890abcdef')).toBe('0x1234…cdef')
+    expect(truncateMiddleHash('')).toBe('-')
+    expect(formatRelativeAge(1725890000, 1725890012 * 1000)).toBe('12s ago')
+    expect(formatRelativeAge(1725890000, (1725890000 + 180) * 1000)).toBe('3m ago')
   })
 })

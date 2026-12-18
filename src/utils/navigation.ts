@@ -29,7 +29,7 @@ const TAB_PATH_MAP: Record<TabKey, string> = {
   wallet: '/wallet',
   shielded: '/shielded',
   reserves: '/reserves',
-  developers: '/developers',
+  developers: '/build',
   network: '/network',
   security: '/security',
   'rpc-console': '/rpc-console',
@@ -100,10 +100,14 @@ export function parseAppRoute(search: string, pathname = '/'): ExplorerRouteStat
   if (relPath === '/') {
     return { tab: 'dashboard', query: '' }
   }
-  if (relPath === '/blocks') {
+  if (relPath === '/blocks' || relPath === '/explorer') {
     return rawQuery
       ? { tab: 'explorer', query: rawQuery, queryKind: inferQueryKind(rawQuery) }
       : { tab: 'explorer', query: '' }
+  }
+  if (relPath.startsWith('/block/')) {
+    const id = decodeURIComponent(relPath.slice('/block/'.length)).trim()
+    return id ? { tab: 'explorer', query: id, queryKind: 'block' } : { tab: 'explorer', query: '' }
   }
   if (relPath.startsWith('/blocks/')) {
     const id = decodeURIComponent(relPath.slice('/blocks/'.length)).trim()
@@ -126,6 +130,9 @@ export function parseAppRoute(search: string, pathname = '/'): ExplorerRouteStat
     if (tabKey !== 'dashboard' && tabKey !== 'not-found' && relPath === tabPath) {
       return { tab: tabKey, query: '' }
     }
+  }
+  if (relPath === '/developers' || relPath === '/build') {
+    return { tab: 'developers', query: '' }
   }
   if (relPath === '/console') {
     return { tab: 'rpc-console', query: '' }
@@ -153,7 +160,7 @@ export function buildAppUrl(
 
   const kind = queryKind && queryKind !== 'search' ? queryKind : inferQueryKind(cleanQuery)
   if (kind === 'block' || /^\d+$/.test(cleanQuery)) {
-    return `${basePrefix}/blocks/${encodeURIComponent(cleanQuery)}`
+    return `${basePrefix}/block/${encodeURIComponent(cleanQuery)}`
   }
   if (kind === 'tx') {
     return `${basePrefix}/tx/${encodeURIComponent(cleanQuery)}`

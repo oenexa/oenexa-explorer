@@ -174,11 +174,20 @@ export const App: React.FC = () => {
     [],
   )
 
-  // Canonicalize legacy ?tab=&q= query URLs seamlessly to clean History paths.
+  // Canonicalize legacy ?tab=&q= query URLs and alias paths seamlessly to clean History paths.
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (initialRoute.tab !== 'not-found' && /[?&](tab|q)=/i.test(window.location.search)) {
-      syncBrowserUrl(initialRoute.tab, initialRoute.query, initialRoute.queryKind, true)
+    if (initialRoute.tab !== 'not-found') {
+      const targetUrl = buildAppUrl(
+        initialRoute.tab,
+        initialRoute.query,
+        initialRoute.queryKind,
+        window.location.pathname,
+      )
+      const currentFull = `${window.location.pathname || '/'}${window.location.search || ''}`
+      if (/[?&](tab|q)=/i.test(window.location.search) || currentFull !== targetUrl) {
+        syncBrowserUrl(initialRoute.tab, initialRoute.query, initialRoute.queryKind, true)
+      }
     }
   }, [initialRoute, syncBrowserUrl])
 

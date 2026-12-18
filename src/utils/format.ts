@@ -53,6 +53,34 @@ export function shortenHex(val: string | number[] | undefined | null, head = 10,
   return `${s.slice(0, head)}...${s.slice(-tail)}`
 }
 
+/**
+ * Formats hashes and addresses in list views using compact middle truncation
+ * matching the canvas convention: `0xabab…abab` (Unicode ellipsis `\u2026`).
+ */
+export function truncateMiddleHash(
+  val: string | number[] | undefined | null,
+  headHex = 4,
+  tailHex = 4,
+): string {
+  const raw = formatHexOrByteArray(val)
+  if (!raw) return '-'
+  const body = stripHexPrefix(raw)
+  if (body.length <= headHex + tailHex) {
+    return raw.startsWith('0x') || raw.startsWith('0X') ? `0x${body}` : raw
+  }
+  return `0x${body.slice(0, headHex)}\u2026${body.slice(-tailHex)}`
+}
+
+export function formatRelativeAge(ts?: number, nowMs = Date.now()): string {
+  const ms = timestampToMs(ts)
+  if (ms === null) return 'Genesis'
+  const diffSec = Math.max(0, Math.floor((nowMs - ms) / 1000))
+  if (diffSec < 60) return `${diffSec}s ago`
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
+  if (diffSec < 86_400) return `${Math.floor(diffSec / 3600)}h ago`
+  return `${Math.floor(diffSec / 86_400)}d ago`
+}
+
 export function isHexHash64(input: string): boolean {
   const clean = stripHexPrefix(input)
   return /^[0-9a-fA-F]{64}$/.test(clean)

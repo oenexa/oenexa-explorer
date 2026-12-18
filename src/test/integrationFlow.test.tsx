@@ -185,7 +185,7 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Block #105 Details/i)).toBeInTheDocument()
-      expect(window.location.pathname).toBe('/blocks/105')
+      expect(window.location.pathname).toBe('/block/105')
     })
     expect(screen.getByText('3.0000')).toBeInTheDocument()
 
@@ -234,7 +234,7 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
     // Step Prev Block button triggers getBlockByHeight(104)
     fireEvent.click(screen.getByRole('button', { name: 'Previous Block' }))
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/blocks/104')
+      expect(window.location.pathname).toBe('/block/104')
     })
   })
 
