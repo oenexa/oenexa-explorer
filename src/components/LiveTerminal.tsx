@@ -107,7 +107,13 @@ export const LiveTerminal: React.FC<LiveTerminalProps> = ({
       <div className="terminal-header">
         <span className="terminal-title">Node Event Stream ({streamTransport.toUpperCase()})</span>
       </div>
-      <div className="terminal-body" ref={terminalBodyRef}>
+      <div
+        className="terminal-body"
+        ref={terminalBodyRef}
+        tabIndex={0}
+        role="log"
+        aria-label="Live ONX node event stream"
+      >
         {logs.map((log, i) => (
           <div key={i} className="terminal-line">
             <span className="terminal-prompt">&gt;</span> {renderColoredLog(log)}

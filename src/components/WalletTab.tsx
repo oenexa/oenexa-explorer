@@ -162,14 +162,13 @@ export const WalletTab: React.FC<WalletTabProps> = ({ client }) => {
           </p>
         </div>
         <div className="btn-group">
-          <button onClick={handleGenerateKeypair} className="btn secondary" aria-label="Generate post-quantum keypair">
+          <button onClick={handleGenerateKeypair} className="btn secondary">
             Generate Post-Quantum Keypair
           </button>
           <button
             onClick={() => void handleLoadValidator()}
             className="btn secondary"
             disabled={loadingValidator}
-            aria-label="Load Genesis Validator"
           >
             {loadingValidator ? 'Loading...' : 'Load Genesis Validator'}
           </button>

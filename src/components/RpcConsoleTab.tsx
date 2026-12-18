@@ -148,7 +148,6 @@ export const RpcConsoleTab: React.FC<RpcConsoleTabProps> = ({ client }) => {
             onClick={() => void handleExecute()}
             className="btn primary"
             disabled={executing || !method.trim()}
-            aria-label="Execute RPC Call"
           >
             {executing ? 'Executing...' : 'Execute RPC Call'}
           </button>

@@ -200,7 +200,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             type="button"
             onClick={() => void fetchStatus()}
             className="btn secondary"
-            aria-label="Refresh"
             disabled={loading}
           >
             {loading ? 'Refreshing...' : 'Refresh'}

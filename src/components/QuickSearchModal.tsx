@@ -88,7 +88,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
         <div className="cmdk-modal-body">
           <div className="card-header-flex">
             <span className="onx-eyebrow-label">Quick Navigation &amp; Chain Search</span>
-            <button type="button" className="btn-sm secondary" onClick={onClose} aria-label="Close search modal">
+            <button type="button" className="btn-sm secondary" onClick={onClose} aria-label="Esc — Close search modal">
               Esc
             </button>
           </div>

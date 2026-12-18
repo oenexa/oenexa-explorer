@@ -95,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="brand-link-btn"
             onClick={() => onSelectTab?.('dashboard')}
-            aria-label="Go to OENEXA Home"
+            title="Go to OENEXA Home"
           >
             <div className="header-coin-wrap">
               <SpinningCoin />
@@ -125,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="submit"
               className="btn-sm primary"
               disabled={!quickQuery.trim()}
-              aria-label="Quick Jump"
+              aria-label="Go — Quick Jump"
             >
               Go
             </button>
@@ -137,10 +137,11 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="cmdk-trigger-btn"
             onClick={() => setCmdkOpen(true)}
-            aria-label="Open command search"
+            aria-label="Search ⌘K — Open command search (Ctrl/Cmd + K)"
             title="Search routes & ONX Chain (Ctrl/Cmd + K)"
           >
-            <span>⌘K</span>
+            <span>Search</span>
+            <kbd className="cmdk-kbd">⌘K</kbd>
           </button>
 
           <div className="metric-pill">
@@ -159,7 +160,7 @@ export const Header: React.FC<HeaderProps> = ({
               className={`stream-pill stream-${streamTransport}`}
               onClick={onToggleStream}
               disabled={!onToggleStream}
-              aria-label="Toggle live block stream"
+              aria-label={`${formatStreamLabel(streamTransport)} — Toggle live block stream`}
               title={
                 streamTransport === 'paused'
                   ? 'Resume real-time WS/SSE block subscription'

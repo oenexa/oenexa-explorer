@@ -45,9 +45,8 @@ export const TxReceiptCard: React.FC<TxReceiptCardProps> = ({
             onClick={() =>
               downloadJsonFile(`onx-tx-${tx.hash.replace(/^0x/, '').slice(0, 10)}.json`, { tx, receipt })
             }
-            aria-label="Export Transaction JSON"
           >
-            Export JSON
+            Export Transaction JSON
           </button>
         </div>
       </div>

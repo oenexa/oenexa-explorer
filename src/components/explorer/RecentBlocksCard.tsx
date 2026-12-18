@@ -73,7 +73,7 @@ export const RecentBlocksCard: React.FC<RecentBlocksCardProps> = ({
             onClick={onRefresh}
             className="btn-sm secondary"
             disabled={loadingRecent}
-            aria-label="Refresh recent blocks"
+            title="Refresh recent blocks"
           >
             {loadingRecent ? 'Refreshing...' : 'Refresh Feed'}
           </button>

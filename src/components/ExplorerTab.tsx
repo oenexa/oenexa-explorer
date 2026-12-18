@@ -332,7 +332,6 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         <button
           type="submit"
           className="btn primary"
-          aria-label="Search"
           disabled={loading || !query.trim()}
         >
           {loading ? 'Searching...' : 'Search'}

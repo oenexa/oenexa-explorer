@@ -223,7 +223,7 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
     // Global Quick Search from Header while on Validators tab jumps directly into Block Inspector
     const quickInput = screen.getByLabelText('Global chain search')
     fireEvent.change(quickInput, { target: { value: '105' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Quick Jump' }))
+    fireEvent.click(screen.getByRole('button', { name: /Quick Jump/i }))
 
     await waitFor(() => {
       expect(screen.getByText(/Block #105 Details/i)).toBeInTheDocument()

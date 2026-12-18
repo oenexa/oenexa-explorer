@@ -39,15 +39,24 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
     }
   }
 
+  const visibleText = copied ? 'Copied' : label
+  const normalizedVisible = visibleText.trim().toLowerCase()
+  const accessibleName =
+    ariaLabel && ariaLabel.trim().toLowerCase().includes(normalizedVisible)
+      ? ariaLabel
+      : ariaLabel
+        ? `${visibleText} — ${ariaLabel}`
+        : visibleText
+
   return (
     <button
       type="button"
       onClick={handleCopy}
       className={className}
-      aria-label={ariaLabel}
+      aria-label={accessibleName}
       title={ariaLabel}
     >
-      {copied ? 'Copied' : label}
+      {visibleText}
     </button>
   )
 }

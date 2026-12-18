@@ -62,7 +62,6 @@ export const WalletAccountCard: React.FC<WalletAccountCardProps> = ({
           onClick={onCheckBalance}
           className="btn secondary"
           disabled={checking || !address.trim()}
-          aria-label="Check Balance"
         >
           {checking ? 'Checking...' : 'Check Balance & Nonce'}
         </button>
