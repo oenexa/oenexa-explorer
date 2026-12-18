@@ -6,9 +6,7 @@ import { Breadcrumbs } from './components/ui/Breadcrumbs'
 import { SkeletonCard } from './components/ui/Skeleton'
 import { NotFoundView } from './components/ui/NotFoundView'
 
-const DashboardTab = React.lazy(() =>
-  import('./components/DashboardTab').then((m) => ({ default: m.DashboardTab })),
-)
+import { DashboardTab } from './components/DashboardTab'
 const ExplorerTab = React.lazy(() =>
   import('./components/ExplorerTab').then((m) => ({ default: m.ExplorerTab })),
 )
