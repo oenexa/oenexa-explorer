@@ -21,6 +21,7 @@ function isPrimaryEntryActive(activeTab: TabKey | undefined, entryId: string, en
 export const MegaMenu: React.FC<MegaMenuProps> = ({ activeTab, onSelectTab }) => {
   const [openId, setOpenId] = useState<string | null>(null)
   const navRef = useRef<HTMLElement>(null)
+  const hoverOpenedRef = useRef<{ id: string; at: number } | null>(null)
 
   useEffect(() => {
     const handleOutside = (ev: MouseEvent) => {
@@ -99,7 +100,10 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ activeTab, onSelectTab }) =>
           <div
             key={entry.id}
             className="megamenu-item"
-            onMouseLeave={() => setOpenId((curr) => (curr === group.id ? null : curr))}
+            onMouseLeave={() => {
+              hoverOpenedRef.current = null
+              setOpenId((curr) => (curr === group.id ? null : curr))
+            }}
             onBlur={(ev) => {
               if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) {
                 setOpenId((curr) => (curr === group.id ? null : curr))
@@ -114,8 +118,20 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ activeTab, onSelectTab }) =>
               aria-haspopup="menu"
               aria-controls={`megamenu-panel-${group.id}`}
               aria-current={isActive ? 'page' : undefined}
-              onClick={() => setOpenId(isOpen ? null : group.id)}
-              onMouseEnter={() => setOpenId(group.id)}
+              onMouseEnter={() => {
+                if (!isOpen) {
+                  hoverOpenedRef.current = { id: group.id, at: Date.now() }
+                  setOpenId(group.id)
+                }
+              }}
+              onClick={() => {
+                const justHovered =
+                  hoverOpenedRef.current?.id === group.id &&
+                  Date.now() - hoverOpenedRef.current.at < 350
+                hoverOpenedRef.current = null
+                if (isOpen && justHovered) return
+                setOpenId(isOpen ? null : group.id)
+              }}
             >
               <span>{entry.label}</span>
               <span aria-hidden="true">{isOpen ? '▴' : '▾'}</span>

@@ -115,49 +115,56 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     const errors = attachErrorCollectors(page)
     await page.goto('/', { waitUntil: 'networkidle' })
 
-    // MegaMenu desktop dropdown + Escape dismiss
-    await page.getByRole('button', { name: /Build/i }).click()
+    // Single-header primary nav & Build / Security mega menu dropdowns + Escape dismiss
+    const primaryNav = page.getByRole('navigation', { name: 'Primary site navigation' })
+    await primaryNav.getByRole('button', { name: /Build/i }).click()
     const buildMenu = page.getByRole('menu', { name: /Build submenu/i })
     await expect(buildMenu).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Escape')
     await expect(buildMenu).toBeHidden()
 
-    // WAI-ARIA Tabs keyboard navigation & dynamic document.title
-    const dashTab = page.getByRole('tab', { name: /Dashboard/i })
-    await dashTab.focus()
-    await page.keyboard.press('ArrowRight')
+    await primaryNav.getByRole('button', { name: /Security/i }).click()
+    const secMenu = page.getByRole('menu', { name: /Security submenu/i })
+    await expect(secMenu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(secMenu).toBeHidden()
+
+    // Primary nav button routing + dynamic document.title (zero second tab strip)
+    await expect(page.getByRole('tablist')).toHaveCount(0)
+    await primaryNav.getByRole('button', { name: 'Blocks' }).click()
     await expect(page).toHaveURL(/\/blocks$/)
     await expect(page).toHaveTitle(/Block & Tx Explorer/i)
-    await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'tab-explorer')
 
-    await page.keyboard.press('End')
+    await primaryNav.getByRole('button', { name: /Security/i }).click()
+    await page.getByRole('menuitem', { name: /Security & Audits/i }).click()
     await expect(page).toHaveURL(/\/security$/)
     await expect(page).toHaveTitle(/Security & Cryptography/i)
 
-    await page.keyboard.press('Home')
+    await primaryNav.getByRole('button', { name: 'Overview' }).click()
     await expect(page).toHaveTitle(/OENEXA • ONX Chain Explorer/i)
 
-    // Header RPC Endpoint security validation (blocks javascript:, protocol-relative //, empty)
-    await page.getByTitle(/edit ONX Chain RPC Endpoint/i).click()
-    const rpcInput = page.getByLabel('RPC Endpoint')
-    await rpcInput.fill('javascript:alert(1)')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByRole('alert')).toContainText(/http:\/\/, https:\/\/, or relative \/rpc/i)
-
-    await rpcInput.fill('//evil.example/rpc')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByRole('alert')).toContainText(/Protocol-relative/i)
-    await page.getByRole('button', { name: 'Cancel' }).click()
-
-    // Ctrl+K Command Search navigation + direct chain query
+    // Ctrl+K Command Search RPC Endpoint guard (blocks javascript:, protocol-relative //, empty)
     await page.keyboard.press('Control+k')
     const dialog = page.getByRole('dialog', { name: /OENEXA Command Search/i })
     await expect(dialog).toBeVisible()
-    const paletteInput = page.getByLabel('Command palette search input')
+    await dialog.getByRole('button', { name: 'Change RPC' }).click()
+    const rpcInput = dialog.getByLabel('RPC Endpoint')
+    await rpcInput.fill('javascript:alert(1)')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog.getByRole('alert')).toContainText(/http:\/\/, https:\/\/, or relative \/rpc/i)
+
+    await rpcInput.fill('//evil.example/rpc')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog.getByRole('alert')).toContainText(/Protocol-relative/i)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+
+    // Command Search route navigation
+    const paletteInput = dialog.getByLabel('Command palette search input')
     await paletteInput.fill('Developer Hub')
     await dialog.getByRole('button', { name: /Developer Hub/i }).click()
     await expect(page.getByText(/Build on ONX Chain/i)).toBeVisible()
+    await expect(page).toHaveURL(/\/build$/)
 
     // Open Command Search again to jump directly to Block #105
     await page.getByRole('button', { name: /Open command search/i }).click()
@@ -179,16 +186,17 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await page.goto('/', { waitUntil: 'networkidle' })
 
     const streamBtn = page.getByRole('button', { name: /Toggle live block stream/i })
-    await expect(streamBtn).toContainText('WS LIVE', { timeout: 10000 })
+    await expect(streamBtn).toContainText('WS Live', { timeout: 10000 })
 
-    // Push simulated block #110 over gateway -> broadcasts live over /ws
+    // Push simulated new block over gateway -> broadcasts live over /ws
     const pushRes = await request.post('/__test/push-block', {
-      data: { height: 110, tx_count: 4, base_fee: 9 },
+      data: { tx_count: 4, base_fee: 9 },
     })
     expect(pushRes.ok()).toBe(true)
+    const { tipHeight: nextTip } = (await pushRes.json()) as { tipHeight: number }
 
-    await expect(page.locator('.metric-pill')).toContainText('Block #111', { timeout: 10000 })
-    await expect(page.locator('.terminal-body')).toContainText('[WS] Block #111 synced', { timeout: 10000 })
+    await expect(streamBtn).toContainText(`Block #${nextTip}`, { timeout: 10000 })
+    await expect(page.locator('.terminal-body')).toContainText(`[WS] Block #${nextTip} synced`, { timeout: 10000 })
 
     // LiveTerminal auto-scroll stays scoped (must not hijack viewport scroll)
     const scrollY = await page.evaluate(() => window.scrollY)
@@ -196,9 +204,9 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
 
     // Pause / Resume stream toggle
     await streamBtn.click()
-    await expect(streamBtn).toContainText('STREAM PAUSED')
+    await expect(streamBtn).toContainText(`Paused • Block #${nextTip}`)
     await streamBtn.click()
-    await expect(streamBtn).toContainText('WS LIVE', { timeout: 10000 })
+    await expect(streamBtn).toContainText('WS Live', { timeout: 10000 })
 
     // Verify automatic SSE fallback when WebSocket upgrade fails
     const ssePage = await context.newPage()
@@ -207,7 +215,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
       void ws.close({ code: 1006, reason: 'Simulated WS outage' })
     })
     await ssePage.goto('/', { waitUntil: 'networkidle' })
-    await expect(ssePage.getByRole('button', { name: /Toggle live block stream/i })).toContainText('SSE LIVE', {
+    await expect(ssePage.getByRole('button', { name: /Toggle live block stream/i })).toContainText('SSE Live', {
       timeout: 10000,
     })
     await expect(ssePage.locator('.terminal-body')).toContainText('Server-Sent Events', { timeout: 10000 })
@@ -235,9 +243,9 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await explorerInput.fill('105')
     await searchBtn.click()
     await expect(page.getByText(/Block #105 Details/i)).toBeVisible()
-    await expect(page).toHaveURL(/\/blocks\/105$/)
+    await expect(page).toHaveURL(/\/block\/105$/)
 
-    await page.getByTitle(TX_HASH).click()
+    await page.getByTitle(new RegExp(TX_HASH, 'i')).click()
     await expect(page.getByText(/EXECUTED \(SUCCESS\)/i)).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/tx/(0x)?${TX_HASH}$`))
 
@@ -260,7 +268,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
 
     await page.getByRole('button', { name: 'Previous Block' }).click()
     await expect(page.getByText(/Block #104 Details/i)).toBeVisible()
-    await expect(page).toHaveURL(/\/blocks\/104$/)
+    await expect(page).toHaveURL(/\/block\/104$/)
 
     await page.goBack()
     await expect(page.getByText(/Block #105 Details/i)).toBeVisible()
@@ -282,9 +290,10 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
   }) => {
     const errors = attachErrorCollectors(page)
     await page.goto('/', { waitUntil: 'networkidle' })
+    const primaryNav = page.getByRole('navigation', { name: 'Primary site navigation' })
 
     // Validators & Staking
-    await page.getByRole('tab', { name: /Validators & Staking/i }).click()
+    await primaryNav.getByRole('button', { name: 'Validators' }).click()
     await expect(page.getByText('HEALTHY_BFT_POS')).toBeVisible()
     await expect(page.getByText('15.00%')).toBeVisible()
     await expect(page.getByText('11.20%')).toBeVisible()
@@ -298,7 +307,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await expect(page.getByText('1,500.0000 ONXC')).toBeVisible()
 
     // Quantum Wallet
-    await page.getByRole('tab', { name: /Quantum Wallet/i }).click()
+    await primaryNav.getByRole('button', { name: 'Wallet' }).click()
     await page.getByRole('button', { name: /Generate post-quantum keypair/i }).click()
     await expect(page.getByText(/Read-only address format preview/i)).toBeVisible()
 
@@ -407,9 +416,11 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
   }) => {
     const errors = attachErrorCollectors(page)
     await page.goto('/', { waitUntil: 'networkidle' })
+    const primaryNav = page.getByRole('navigation', { name: 'Primary site navigation' })
 
-    // Shielded Privacy + Witness verification
-    await page.getByRole('tab', { name: /Shielded Privacy/i }).click()
+    // Shielded Privacy + Witness verification (via Security mega menu)
+    await primaryNav.getByRole('button', { name: /Security/i }).click()
+    await page.getByRole('menuitem', { name: /Shielded Privacy/i }).click()
     await expect(page.getByText('VERIFIED PRESERVED')).toBeVisible()
     await expect(page.getByText('GROTH16-BN254')).toBeVisible()
 
@@ -422,7 +433,8 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await expect(page.getByText('VERIFIED ON-CHAIN')).toBeVisible()
 
     // Proof of Reserves Solvency & Merkle Self-Audit
-    await page.getByRole('tab', { name: /Proof of Reserves/i }).click()
+    await primaryNav.getByRole('button', { name: /Security/i }).click()
+    await page.getByRole('menuitem', { name: /Proof of Reserves/i }).click()
     await expect(page.getByText('100.00% CONSERVED')).toBeVisible()
     await expect(page.getByText('5,000,000 ONXC')).toBeVisible()
 
@@ -438,7 +450,8 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await offlinePage.close()
 
     // RPC Console: validation, reset, template execution, and copy button
-    await page.getByRole('tab', { name: /RPC Console/i }).click()
+    await primaryNav.getByRole('button', { name: /Build/i }).click()
+    await page.getByRole('menuitem', { name: /JSON-RPC Console/i }).click()
     await page.getByLabel(/Parameters \(JSON array\)/i).fill('{not-array}')
     await page.getByRole('button', { name: /Execute RPC Call/i }).click()
     await expect(page.getByRole('alert')).toBeVisible()
@@ -458,7 +471,8 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     page,
   }) => {
     const errors = attachErrorCollectors(page)
-    await page.goto('/developers', { waitUntil: 'networkidle' })
+    await page.goto('/build', { waitUntil: 'networkidle' })
+    const primaryNav = page.getByRole('navigation', { name: 'Primary site navigation' })
 
     // Start here view + copy CTA
     await expect(page.getByText(/Build on ONX Chain/i)).toBeVisible()
@@ -487,12 +501,14 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await expect(page.getByRole('button', { name: /Copy coding agent setup prompt/i })).toBeVisible()
 
     // Network Status & Benchmarks disclosure
-    await page.getByRole('tab', { name: /Network/i }).click()
+    await primaryNav.getByRole('button', { name: /Build/i }).click()
+    await page.getByRole('menuitem', { name: /Network & Benchmarks/i }).click()
     await expect(page.getByText('1,102.39 tx/s')).toBeVisible()
     await expect(page.getByText(/Protocol Component Readiness/i)).toBeVisible()
 
     // Security & Honest ZK Disclosure
-    await page.getByRole('tab', { name: /Security/i }).click()
+    await primaryNav.getByRole('button', { name: /Security/i }).click()
+    await page.getByRole('menuitem', { name: /Security & Audits/i }).click()
     await expect(page.getByText('Phases 1–7.10 Verified in Go CI')).toBeVisible()
     await expect(page.getByText(/No external third-party cryptographic circuit audit/i)).toBeVisible()
     await expect(page.getByText('security@oenexa.com', { exact: true })).toBeVisible()
@@ -569,21 +585,24 @@ test.describe('Step 9: Live Production Deployment Verification @live', () => {
     expect((await request.get(`${BASE_URL}/sitemap.xml`)).status()).toBe(200)
 
     await expect(page.getByText(/The sovereign ledger/i)).toBeVisible()
-    await expect(page.getByText('Online', { exact: true })).toBeVisible({ timeout: 15000 })
-    await expect(page.locator('.metric-pill')).toContainText(/Block #\d/, { timeout: 15000 })
+    const livePill = page.getByRole('button', { name: /Toggle live block stream/i })
+    await expect(livePill).toContainText(/Block #\d/, { timeout: 15000 })
     await expect(page.getByText(/OENEXA ECOSYSTEM/i)).toHaveCount(0)
 
-    await page.getByRole('tab', { name: /Explorer/i }).click()
+    const liveNav = page.getByRole('navigation', { name: 'Primary site navigation' })
+    await liveNav.getByRole('button', { name: 'Blocks' }).click()
     await expect(page.getByText(/Live Recent Blocks/i)).toBeVisible()
 
-    await page.getByRole('tab', { name: /Developers/i }).click()
+    await liveNav.getByRole('button', { name: /Build/i }).click()
+    await page.getByRole('menuitem', { name: /Developer Hub/i }).click()
     await expect(page.getByText(/Build on ONX Chain/i)).toBeVisible()
 
-    await page.getByRole('tab', { name: /Security/i }).click()
+    await liveNav.getByRole('button', { name: /Security/i }).click()
+    await page.getByRole('menuitem', { name: /Security & Audits/i }).click()
     await expect(page.getByText('Phases 1–7.10 Verified in Go CI')).toBeVisible()
 
     // Exercise real Go WASM wallet initialization & encrypted keystore creation in production Chromium without broadcasting
-    await page.getByRole('tab', { name: /Quantum Wallet/i }).click()
+    await liveNav.getByRole('button', { name: 'Wallet' }).click()
     await page.getByRole('button', { name: 'Create Encrypted Wallet' }).click()
     await page.getByLabel(/Keystore Password \(Min 8 Chars\)/i).fill('LiveSmokePass!2026')
     await page.getByLabel(/Confirm Password/i).fill('LiveSmokePass!2026')

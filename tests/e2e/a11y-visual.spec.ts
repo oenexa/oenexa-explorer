@@ -3,11 +3,12 @@ import AxeBuilder from '@axe-core/playwright'
 import path from 'node:path'
 
 const A11Y_ROUTES = [
-  { path: '/', label: 'dashboard', waitForText: /The sovereign ledger/i },
-  { path: '/blocks/105', label: 'block-105', waitForText: /Block #105 Details/i },
+  { path: '/', label: 'overview', waitForText: /The sovereign ledger/i },
+  { path: '/blocks', label: 'blocks', waitForText: /Live Recent Blocks/i },
+  { path: '/block/105', label: 'block-105', waitForText: /Block #105 Details/i },
   { path: '/validators', label: 'validators', waitForText: /HEALTHY_BFT_POS/i },
   { path: '/wallet', label: 'wallet', waitForText: /Encrypted ONXC Wallet Vault/i },
-  { path: '/developers', label: 'developers', waitForText: /Build on ONX Chain/i },
+  { path: '/build', label: 'build', waitForText: /Build on ONX Chain/i },
   { path: '/security', label: 'security', waitForText: /Phases 1–7\.10 Verified/i },
 ] as const
 
@@ -15,6 +16,7 @@ const VIEWPORTS = [
   { width: 390, height: 844, name: '390px' },
   { width: 768, height: 1024, name: '768px' },
   { width: 1280, height: 800, name: '1280px' },
+  { width: 1440, height: 900, name: '1440px' },
   { width: 1920, height: 1080, name: '1920px' },
 ] as const
 
@@ -43,7 +45,7 @@ test.describe('WCAG 2.2 AA Accessibility & Multi-Viewport Verification', () => {
         )}`,
       ).toEqual([])
 
-      if (screenshotDir) {
+      if (screenshotDir && test.info().project.name === 'chromium') {
         await page.screenshot({
           path: path.join(screenshotDir, `route-${route.label}-1280px.png`),
           fullPage: true,
@@ -52,30 +54,32 @@ test.describe('WCAG 2.2 AA Accessibility & Multi-Viewport Verification', () => {
     }
   })
 
-  test('renders cleanly without horizontal overflow at 390, 768, 1280, and 1920px viewports', async ({
+  test('renders cleanly without horizontal overflow across 390, 768, 1280, 1440, and 1920px viewports', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const screenshotDir = process.env.SCREENSHOT_DIR?.trim()
 
-    for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height })
-      await page.goto('/', { waitUntil: 'networkidle' })
-      await expect(page.getByText(/The sovereign ledger/i)).toBeVisible()
+    for (const vr of A11Y_ROUTES) {
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height })
+        await page.goto(vr.path, { waitUntil: 'networkidle' })
+        await expect(page.getByText(vr.waitForText)).toBeVisible()
 
-      const metrics = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-      }))
-      expect(
-        metrics.scrollWidth,
-        `horizontal overflow at ${vp.name}: scroll=${metrics.scrollWidth} client=${metrics.clientWidth}`,
-      ).toBeLessThanOrEqual(metrics.clientWidth + 2)
+        const metrics = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }))
+        expect(
+          metrics.scrollWidth,
+          `horizontal overflow on ${vr.path} at ${vp.name}: scroll=${metrics.scrollWidth} client=${metrics.clientWidth}`,
+        ).toBeLessThanOrEqual(metrics.clientWidth + 2)
 
-      if (screenshotDir) {
-        await page.screenshot({
-          path: path.join(screenshotDir, `home-${vp.name}.png`),
-          fullPage: false,
-        })
+        if (screenshotDir && testInfo.project.name === 'chromium') {
+          await page.screenshot({
+            path: path.join(screenshotDir, `${vr.label}-${vp.name}.png`),
+            fullPage: false,
+          })
+        }
       }
     }
   })
