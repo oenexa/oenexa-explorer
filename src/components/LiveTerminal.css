@@ -72,3 +72,10 @@
 .log-error { color: #fb7185; }
 .log-success { color: #14f195; }
 .log-debug { color: #ca9ff5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-line {
+    animation: none !important;
+    transition: none !important;
+  }
+}

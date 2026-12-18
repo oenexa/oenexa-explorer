@@ -12,12 +12,13 @@ import { DeveloperHubTab } from './components/DeveloperHubTab'
 import { NetworkTab } from './components/NetworkTab'
 import { SecurityTab } from './components/SecurityTab'
 import { Footer } from './components/ui/Footer'
+import { Breadcrumbs } from './components/ui/Breadcrumbs'
 import { NotFoundView } from './components/ui/NotFoundView'
 import { ONXCClient } from './services/rpcClient'
 import { ONXBlockStream, type StreamTransport } from './services/blockStream'
 import type { BlockInfo, ChainInfo } from './types/rpc'
 import { sanitizeRpcEndpoint } from './utils/format'
-import { buildExplorerSearch, parseAppRoute } from './utils/navigation'
+import { buildAppUrl, parseAppRoute, type ExplorerQueryKind } from './utils/navigation'
 import { readStorage, removeStorage, writeStorage } from './utils/storage'
 import './App.css'
 
@@ -37,6 +38,20 @@ const TAB_TITLES: Record<TabKey, string> = {
   'not-found': '404 Route Not Found — OENEXA ONX Chain',
 }
 
+const TAB_DESCRIPTIONS: Record<TabKey, string> = {
+  dashboard: 'Live ONX Chain dashboard, block cadence, BFT validators, and post-quantum security telemetry.',
+  explorer: 'Inspect ONX Chain blocks, ML-DSA-65 transactions, execution receipts, and account state.',
+  validators: 'Monitor BFT consensus validators, staking rewards, unbonding parameters, and delegation totals.',
+  wallet: 'Self-custodial client-side ML-DSA-65 Go WebAssembly keystore vault and transaction signer for ONXC.',
+  shielded: 'Inspect shielded Turnstile reserve invariants and pre-mainnet Groth16 circuit activation status.',
+  'rpc-console': 'Execute interactive JSON-RPC 2.0 calls directly against the connected oenexa-node endpoint.',
+  reserves: 'Verify live on-chain ONXC transparent, shielded, burned, and Turnstile solvency reserves.',
+  developers: 'Live ONX Chain developer hub, dynamic fee telemetry, WASM contracts, and verified endpoints.',
+  network: 'Real-time ONX Network health, active peers, protocol parameters, and node version status.',
+  security: 'Post-quantum cryptography primitives, Turnstile enforcement, and security posture.',
+  'not-found': 'Requested route was not found on the OENEXA ONX Chain portal.',
+}
+
 interface ErrorBoundaryState {
   hasError: boolean
   message: string
@@ -53,7 +68,7 @@ class ExplorerErrorBoundary extends React.Component<{ children: React.ReactNode 
     if (this.state.hasError) {
       return (
         <div className="alert-box error mt-4" role="alert">
-          <span>⚠️ View error: {this.state.message}</span>
+          <span>View error: {this.state.message}</span>
           <button
             type="button"
             className="btn-sm primary"
@@ -116,24 +131,36 @@ export const App: React.FC = () => {
   )
   const [activeTab, setActiveTab] = useState<TabKey>(initialRoute.tab)
   const [explorerQuery, setExplorerQuery] = useState<string>(initialRoute.query)
+  const [explorerQueryKind, setExplorerQueryKind] = useState<ExplorerQueryKind | undefined>(
+    initialRoute.queryKind,
+  )
 
-  const syncBrowserUrl = useCallback((nextTab: TabKey, nextQuery?: string, replace = false) => {
-    if (typeof window === 'undefined' || !window.history) return
-    try {
-      const nextSearch = buildExplorerSearch(nextTab, nextQuery)
-      const currentPath = window.location.pathname || '/'
-      const targetBase = currentPath === '/explorer/' || currentPath === '/explorer' ? currentPath : '/'
-      if (currentPath === targetBase && window.location.search === nextSearch) return
-      const targetUrl = `${targetBase}${nextSearch}`
-      if (replace) {
-        window.history.replaceState(null, '', targetUrl)
-      } else {
-        window.history.pushState(null, '', targetUrl)
+  const syncBrowserUrl = useCallback(
+    (nextTab: TabKey, nextQuery?: string, nextKind?: ExplorerQueryKind, replace = false) => {
+      if (typeof window === 'undefined' || !window.history) return
+      try {
+        const targetUrl = buildAppUrl(nextTab, nextQuery, nextKind, window.location.pathname)
+        const currentUrl = `${window.location.pathname || '/'}${window.location.search || ''}`
+        if (currentUrl === targetUrl) return
+        if (replace) {
+          window.history.replaceState(null, '', targetUrl)
+        } else {
+          window.history.pushState(null, '', targetUrl)
+        }
+      } catch {
+        // Ignore history errors in restricted test sandboxes
       }
-    } catch {
-      // Ignore history errors in restricted test sandboxes
+    },
+    [],
+  )
+
+  // Canonicalize legacy ?tab=&q= query URLs seamlessly to clean History paths.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (initialRoute.tab !== 'not-found' && /[?&](tab|q)=/i.test(window.location.search)) {
+      syncBrowserUrl(initialRoute.tab, initialRoute.query, initialRoute.queryKind, true)
     }
-  }, [])
+  }, [initialRoute, syncBrowserUrl])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -141,6 +168,7 @@ export const App: React.FC = () => {
       const route = parseAppRoute(window.location.search, window.location.pathname)
       setActiveTab(route.tab)
       setExplorerQuery(route.query)
+      setExplorerQueryKind(route.queryKind)
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
@@ -149,10 +177,21 @@ export const App: React.FC = () => {
   const handleSelectTab = useCallback(
     (tab: TabKey) => {
       setActiveTab(tab)
-      syncBrowserUrl(tab, tab === 'explorer' ? explorerQuery : '')
+      syncBrowserUrl(
+        tab,
+        tab === 'explorer' ? explorerQuery : '',
+        tab === 'explorer' ? explorerQueryKind : undefined,
+      )
     },
-    [explorerQuery, syncBrowserUrl],
+    [explorerQuery, explorerQueryKind, syncBrowserUrl],
   )
+
+  const handleResetExplorer = useCallback(() => {
+    setExplorerQuery('')
+    setExplorerQueryKind(undefined)
+    setActiveTab('explorer')
+    syncBrowserUrl('explorer', '', undefined)
+  }, [syncBrowserUrl])
 
   const initialEndpoint = useMemo(() => resolveInitialRpcEndpoint(), [])
 
@@ -169,10 +208,11 @@ export const App: React.FC = () => {
   }
 
   const navigateToExplorer = useCallback(
-    (query: string) => {
+    (query: string, kind?: ExplorerQueryKind) => {
       setExplorerQuery(query)
+      setExplorerQueryKind(kind)
       setActiveTab('explorer')
-      syncBrowserUrl('explorer', query)
+      syncBrowserUrl('explorer', query, kind)
     },
     [syncBrowserUrl],
   )
@@ -259,12 +299,22 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (typeof document === 'undefined') return
-    if (activeTab === 'explorer' && explorerQuery.trim()) {
-      document.title = `Inspect ${explorerQuery.trim()} — OENEXA ONX Chain Explorer`
-    } else {
-      document.title = TAB_TITLES[activeTab] ?? TAB_TITLES.dashboard
+    const cleanQ = explorerQuery.trim()
+    const nextTitle =
+      activeTab === 'explorer' && cleanQ
+        ? `Inspect ${cleanQ} — OENEXA ONX Chain Explorer`
+        : TAB_TITLES[activeTab] ?? TAB_TITLES.dashboard
+    document.title = nextTitle
+
+    const metaDesc = document.querySelector('meta[name="description"]')
+    if (metaDesc) {
+      const desc =
+        activeTab === 'explorer' && cleanQ
+          ? `Live ONX Chain inspection for ${explorerQueryKind ?? 'query'} ${cleanQ}.`
+          : TAB_DESCRIPTIONS[activeTab] ?? TAB_DESCRIPTIONS.dashboard
+      metaDesc.setAttribute('content', desc)
     }
-  }, [activeTab, explorerQuery])
+  }, [activeTab, explorerQuery, explorerQueryKind])
 
   const liveChainId = chainInfo?.chainId ?? chainInfo?.chain_id
 
@@ -289,6 +339,13 @@ export const App: React.FC = () => {
         <Tabs activeTab={activeTab} onSelectTab={handleSelectTab} />
 
         <main id="main-content" className="content-container" tabIndex={-1}>
+          <Breadcrumbs
+            activeTab={activeTab}
+            query={explorerQuery}
+            queryKind={explorerQueryKind}
+            onSelectTab={handleSelectTab}
+            onResetExplorer={handleResetExplorer}
+          />
           <div
             id={activeTab !== 'not-found' ? `tabpanel-${activeTab}` : undefined}
             role={activeTab !== 'not-found' ? 'tabpanel' : undefined}
@@ -311,15 +368,20 @@ export const App: React.FC = () => {
               <ExplorerTab
                 client={client}
                 initialQuery={explorerQuery}
+                initialQueryKind={explorerQueryKind}
                 streamBlocks={streamBlocks}
-                onQueryChange={(q) => {
+                onQueryChange={(q, kind) => {
                   setExplorerQuery(q)
-                  syncBrowserUrl('explorer', q)
+                  setExplorerQueryKind(kind)
+                  syncBrowserUrl('explorer', q, kind)
                 }}
               />
             )}
             {activeTab === 'validators' && (
-              <ValidatorsTab client={client} onInspectAddress={navigateToExplorer} />
+              <ValidatorsTab
+                client={client}
+                onInspectAddress={(addr) => navigateToExplorer(addr, 'address')}
+              />
             )}
             {activeTab === 'wallet' && <WalletTab client={client} />}
             {activeTab === 'shielded' && <ShieldedTab client={client} />}

@@ -5,12 +5,14 @@ import { formatNanoOnxc, isHexAddress, isHexHash64 } from '../utils/format'
 import { BlockDetailCard } from './explorer/BlockDetailCard'
 import { TxReceiptCard } from './explorer/TxReceiptCard'
 import { AccountOverviewCard } from './explorer/AccountOverviewCard'
+import type { ExplorerQueryKind } from '../utils/navigation'
 
 export interface ExplorerTabProps {
   client: ONXCClient
   initialQuery?: string
+  initialQueryKind?: ExplorerQueryKind
   streamBlocks?: BlockInfo[]
-  onQueryChange?: (query: string) => void
+  onQueryChange?: (query: string, kind?: ExplorerQueryKind) => void
 }
 
 interface AccountInspection {
@@ -29,12 +31,14 @@ interface TxInspection {
 export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   client,
   initialQuery,
+  initialQueryKind,
   streamBlocks,
   onQueryChange,
 }) => {
   const [query, setQuery] = useState(initialQuery ?? '')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const lastAutoQueryRef = useRef<string>('')
+  const prevInitialQueryRef = useRef<string>(initialQuery?.trim() ?? '')
   const [block, setBlock] = useState<BlockInfo | null>(null)
   const [txView, setTxView] = useState<TxInspection | null>(null)
   const [accountView, setAccountView] = useState<AccountInspection | null>(null)
@@ -90,8 +94,9 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
     async (addr: string) => {
       const clean = addr.trim()
       if (!clean) return
+      lastAutoQueryRef.current = clean
       setQuery(clean)
-      onQueryChange?.(clean)
+      onQueryChange?.(clean, 'address')
       setLoading(true)
       resetResults()
 
@@ -119,15 +124,16 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         setLoading(false)
       }
     },
-    [client],
+    [client, onQueryChange],
   )
 
   const inspectTransaction = useCallback(
     async (txHash: string) => {
       const clean = txHash.trim()
       if (!clean) return
+      lastAutoQueryRef.current = clean
       setQuery(clean)
-      onQueryChange?.(clean)
+      onQueryChange?.(clean, 'tx')
       setLoading(true)
       resetResults()
 
@@ -160,35 +166,59 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         setLoading(false)
       }
     },
-    [client],
+    [client, onQueryChange],
   )
 
   const handleSearch = useCallback(
-    async (e?: React.FormEvent, customQuery?: string) => {
+    async (e?: React.FormEvent, customQuery?: string, hintKind?: ExplorerQueryKind) => {
       if (e) e.preventDefault()
       const trimmed = (customQuery ?? query).trim()
       if (!trimmed) return
+      lastAutoQueryRef.current = trimmed
       if (customQuery !== undefined) setQuery(trimmed)
-      onQueryChange?.(trimmed)
+
+      const digitsOnly = /^\d+$/.test(trimmed)
+      if (digitsOnly) {
+        onQueryChange?.(trimmed, 'block')
+      } else if (/^(0x|0X)?[0-9a-fA-F]{40}$/.test(trimmed)) {
+        onQueryChange?.(trimmed, 'address')
+      } else {
+        onQueryChange?.(trimmed, hintKind ?? 'search')
+      }
 
       setLoading(true)
       resetResults()
 
       try {
-        if (/^\d+$/.test(trimmed)) {
+        if (digitsOnly) {
           setBlock(await client.getBlockByHeight(Number.parseInt(trimmed, 10)))
           return
         }
 
-        if (/^(0x|0X)?[0-9a-fA-F]{40}$/.test(trimmed)) {
+        if (/^(0x|0X)?[0-9a-fA-F]{40}$/.test(trimmed) || hintKind === 'address') {
           await inspectAddress(trimmed)
           return
+        }
+
+        if (hintKind === 'tx') {
+          await inspectTransaction(trimmed)
+          return
+        }
+
+        if (hintKind === 'block') {
+          const blk = await client.getBlockByHash(trimmed)
+          if (blk) {
+            setBlock(blk)
+            return
+          }
+          throw new Error('Block not found for hash')
         }
 
         if (isHexHash64(trimmed)) {
           try {
             const b = await client.getBlockByHash(trimmed)
             if (b) {
+              onQueryChange?.(trimmed, 'block')
               setBlock(b)
               return
             }
@@ -214,6 +244,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
                 amount: 0,
                 nonce: 0,
               }
+              onQueryChange?.(trimmed, 'tx')
               setTxView({ tx: displayTx, receipt })
               return
             }
@@ -230,6 +261,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
 
         const fallbackBlock = await client.getBlockByHash(trimmed)
         if (fallbackBlock) {
+          onQueryChange?.(trimmed, 'block')
           setBlock(fallbackBlock)
           return
         }
@@ -240,20 +272,26 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         setLoading(false)
       }
     },
-    [client, inspectAddress, query],
+    [client, inspectAddress, inspectTransaction, onQueryChange, query],
   )
 
   useEffect(() => {
     const trimmedInitial = initialQuery?.trim() ?? ''
+    const prevInitial = prevInitialQueryRef.current
+    prevInitialQueryRef.current = trimmedInitial
     if (!trimmedInitial) {
       lastAutoQueryRef.current = ''
+      if (prevInitial !== '') {
+        setQuery('')
+        resetResults()
+      }
       return
     }
     if (trimmedInitial === lastAutoQueryRef.current) return
     lastAutoQueryRef.current = trimmedInitial
     setQuery(trimmedInitial)
-    void handleSearch(undefined, trimmedInitial)
-  }, [initialQuery, handleSearch])
+    void handleSearch(undefined, trimmedInitial, initialQueryKind)
+  }, [initialQuery, initialQueryKind, handleSearch])
 
   const displayedRecentBlocks = useMemo(() => {
     if (autoRefreshPaused || !Array.isArray(streamBlocks) || streamBlocks.length === 0) {
@@ -400,8 +438,10 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
                         onClick={() => {
                           resetResults()
                           setBlock(b)
-                          setQuery(String(b.height))
-                          onQueryChange?.(String(b.height))
+                          const hStr = String(b.height)
+                          lastAutoQueryRef.current = hStr
+                          setQuery(hStr)
+                          onQueryChange?.(hStr, 'block')
                           if (typeof window.scrollTo === 'function') {
                             window.scrollTo({ top: 0, behavior: 'smooth' })
                           }

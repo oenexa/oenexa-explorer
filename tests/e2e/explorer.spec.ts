@@ -92,13 +92,14 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
         .count(),
     ).toBe(0)
 
-    // /explorer/ subpath deep link works cleanly
+    // /explorer/ legacy query deep link redirects cleanly to clean path URL
     const explorerSub = await page.goto('/explorer/?tab=validators', { waitUntil: 'networkidle' })
     expect(explorerSub?.status()).toBe(200)
+    await expect(page).toHaveURL(/\/explorer\/validators$/)
     await expect(page.getByText('HEALTHY_BFT_POS')).toBeVisible()
 
-    // Unknown tab / route recovers via 404 screen
-    await page.goto('/?tab=nonexistent-route', { waitUntil: 'networkidle' })
+    // Unknown path or route recovers via 404 screen
+    await page.goto('/nonexistent-route', { waitUntil: 'networkidle' })
     await expect(page.getByText(/HTTP 404 • ROUTE NOT FOUND/i)).toBeVisible()
     await page.getByRole('button', { name: /Go to Home Dashboard/i }).click()
     await expect(page.getByText(/The sovereign ledger/i)).toBeVisible()
@@ -126,12 +127,12 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     const dashTab = page.getByRole('tab', { name: /Dashboard/i })
     await dashTab.focus()
     await page.keyboard.press('ArrowRight')
-    await expect(page).toHaveURL(/\?tab=explorer/)
+    await expect(page).toHaveURL(/\/blocks$/)
     await expect(page).toHaveTitle(/Block & Tx Explorer/i)
     await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'tab-explorer')
 
     await page.keyboard.press('End')
-    await expect(page).toHaveURL(/\?tab=security/)
+    await expect(page).toHaveURL(/\/security$/)
     await expect(page).toHaveTitle(/Security & Cryptography/i)
 
     await page.keyboard.press('Home')
@@ -221,7 +222,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     page,
   }) => {
     const errors = attachErrorCollectors(page)
-    await page.goto('/?tab=explorer', { waitUntil: 'networkidle' })
+    await page.goto('/blocks', { waitUntil: 'networkidle' })
 
     // "/" hotkey focuses block search input outside inputs
     await page.locator('h1.tab-title').click()
@@ -234,14 +235,15 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await explorerInput.fill('105')
     await searchBtn.click()
     await expect(page.getByText(/Block #105 Details/i)).toBeVisible()
-    await expect(page).toHaveURL(/\?tab=explorer&q=105/)
+    await expect(page).toHaveURL(/\/blocks\/105$/)
 
     await page.getByTitle(TX_HASH).click()
     await expect(page.getByText(/EXECUTED \(SUCCESS\)/i)).toBeVisible()
-    await expect(page).toHaveURL(new RegExp(`q=${TX_HASH}`))
+    await expect(page).toHaveURL(new RegExp(`/tx/(0x)?${TX_HASH}$`))
 
     await page.getByRole('button', { name: VAL_ADDR }).click()
     await expect(page.getByText(/ONXC Account Overview/i)).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`/address/(0x)?${'11'.repeat(32)}$`))
     await expect(page.getByText(/9,000\.0000 ONXC/i)).toBeVisible()
     await expect(page.getByText('Confirmed Nonce: 12')).toBeVisible()
 
@@ -249,6 +251,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await explorerInput.fill(EVM_ADDR_40)
     await searchBtn.click()
     await expect(page.getByText(/ONXC Account Overview/i)).toBeVisible()
+    await expect(page).toHaveURL(/\/address\//)
 
     // Prev / Next block navigation & popstate Back/Forward
     await explorerInput.fill('105')
@@ -257,7 +260,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
 
     await page.getByRole('button', { name: 'Previous Block' }).click()
     await expect(page.getByText(/Block #104 Details/i)).toBeVisible()
-    await expect(page).toHaveURL(/\?tab=explorer&q=104/)
+    await expect(page).toHaveURL(/\/blocks\/104$/)
 
     await page.goBack()
     await expect(page.getByText(/Block #105 Details/i)).toBeVisible()
@@ -336,7 +339,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     page,
   }) => {
     const errors = attachErrorCollectors(page)
-    await page.goto('/?tab=wallet', { waitUntil: 'networkidle' })
+    await page.goto('/wallet', { waitUntil: 'networkidle' })
 
     await page.getByRole('button', { name: 'Create Encrypted Wallet' }).click()
     await page.getByLabel(/Wallet Label/i).fill('Treasury WASM E2E')
@@ -430,7 +433,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     // Fail-closed Proof of Reserves check when RPC is offline
     const offlinePage = await context.newPage()
     await offlinePage.route('**/rpc', (route) => route.abort('failed'))
-    await offlinePage.goto('/?tab=reserves', { waitUntil: 'domcontentloaded' })
+    await offlinePage.goto('/reserves', { waitUntil: 'domcontentloaded' })
     await expect(offlinePage.getByText('UNVERIFIED', { exact: true })).toBeVisible({ timeout: 10000 })
     await offlinePage.close()
 
@@ -455,7 +458,7 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     page,
   }) => {
     const errors = attachErrorCollectors(page)
-    await page.goto('/?tab=developers', { waitUntil: 'networkidle' })
+    await page.goto('/developers', { waitUntil: 'networkidle' })
 
     // Start here view + copy CTA
     await expect(page.getByText(/Build on ONX Chain/i)).toBeVisible()

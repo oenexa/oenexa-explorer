@@ -62,6 +62,10 @@ function createPortalMockClient(): ONXCClient {
 describe('OENEXA Portal v3.0 Upgrade Suite', () => {
   it('routes valid tabs and resolves unknown paths or tabs to 404 view cleanly', () => {
     expect(parseAppRoute('', '/')).toEqual({ tab: 'dashboard', query: '' })
+    expect(parseAppRoute('', '/developers')).toEqual({ tab: 'developers', query: '' })
+    expect(parseAppRoute('', '/blocks/105')).toEqual({ tab: 'explorer', query: '105', queryKind: 'block' })
+    expect(parseAppRoute('', '/tx/0xabcd')).toEqual({ tab: 'explorer', query: '0xabcd', queryKind: 'tx' })
+    expect(parseAppRoute('', '/address/0x1111')).toEqual({ tab: 'explorer', query: '0x1111', queryKind: 'address' })
     expect(parseAppRoute('?tab=developers', '/')).toEqual({ tab: 'developers', query: '' })
     expect(parseAppRoute('?tab=network', '/explorer/')).toEqual({ tab: 'network', query: '' })
     expect(parseAppRoute('', '/unknown-page')).toEqual({ tab: 'not-found', query: '' })

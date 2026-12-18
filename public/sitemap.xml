@@ -6,34 +6,49 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://oenexa.com/?tab=explorer</loc>
+    <loc>https://oenexa.com/blocks</loc>
     <changefreq>always</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://oenexa.com/?tab=validators</loc>
+    <loc>https://oenexa.com/validators</loc>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oenexa.com/?tab=wallet</loc>
+    <loc>https://oenexa.com/wallet</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oenexa.com/?tab=developers</loc>
+    <loc>https://oenexa.com/shielded</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://oenexa.com/reserves</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://oenexa.com/developers</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://oenexa.com/?tab=network</loc>
+    <loc>https://oenexa.com/network</loc>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://oenexa.com/?tab=security</loc>
+    <loc>https://oenexa.com/security</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://oenexa.com/rpc-console</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://academy.oenexa.com/</loc>

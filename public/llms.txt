@@ -4,6 +4,7 @@
 
 ## Canonical Endpoints
 - Public Website & Layer-1 Explorer Portal: https://oenexa.com/
+- Canonical Portal Routes: `/blocks`, `/blocks/:height`, `/tx/:hash`, `/address/:addr`, `/validators`, `/wallet`, `/shielded`, `/reserves`, `/developers`, `/network`, `/security`, `/rpc-console`
 - Documentation & Visual Academy: https://academy.oenexa.com/
 - JSON-RPC 2.0 Gateway (`POST`): https://oenexa.com/rpc
 - WebSocket Subscriptions (`eth_subscribe("newHeads")`): wss://oenexa.com/ws

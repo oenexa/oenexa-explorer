@@ -1,21 +1,43 @@
 import { describe, it, expect } from 'vitest'
-import { buildExplorerSearch, isTabKey, parseExplorerUrl } from '../utils/navigation'
+import {
+  buildAppUrl,
+  buildExplorerSearch,
+  isTabKey,
+  parseAppRoute,
+  parseExplorerUrl,
+} from '../utils/navigation'
 import { computeBlockWindowMetrics } from '../utils/analytics'
 import type { BlockInfo } from '../types/rpc'
 
 describe('URL routing & block window analytics', () => {
-  it('parses and builds shareable explorer URL routes safely', () => {
+  it('parses and builds clean History API path routes plus legacy ?tab= fallbacks', () => {
     expect(isTabKey('validators')).toBe(true)
     expect(isTabKey('evil-tab')).toBe(false)
 
-    expect(parseExplorerUrl('')).toEqual({ tab: 'dashboard', query: '' })
-    expect(parseExplorerUrl('?tab=explorer&q=105')).toEqual({ tab: 'explorer', query: '105' })
-    expect(parseExplorerUrl('?q=0xabc')).toEqual({ tab: 'explorer', query: '0xabc' })
-    expect(parseExplorerUrl('?tab=unknown')).toEqual({ tab: 'dashboard', query: '' })
+    // Canonical path routing
+    expect(parseAppRoute('', '/')).toEqual({ tab: 'dashboard', query: '' })
+    expect(parseAppRoute('', '/blocks')).toEqual({ tab: 'explorer', query: '' })
+    expect(parseAppRoute('', '/blocks/105')).toEqual({ tab: 'explorer', query: '105', queryKind: 'block' })
+    expect(parseAppRoute('', '/tx/0xabcd')).toEqual({ tab: 'explorer', query: '0xabcd', queryKind: 'tx' })
+    expect(parseAppRoute('', '/address/0x1111')).toEqual({ tab: 'explorer', query: '0x1111', queryKind: 'address' })
+    expect(parseAppRoute('', '/validators')).toEqual({ tab: 'validators', query: '' })
+    expect(parseAppRoute('', '/rpc-console')).toEqual({ tab: 'rpc-console', query: '' })
+    expect(parseAppRoute('', '/explorer/wallet')).toEqual({ tab: 'wallet', query: '' })
+    expect(parseAppRoute('', '/nonexistent')).toEqual({ tab: 'not-found', query: '' })
 
-    expect(buildExplorerSearch('dashboard')).toBe('')
+    expect(buildAppUrl('dashboard')).toBe('/')
+    expect(buildAppUrl('validators')).toBe('/validators')
+    expect(buildAppUrl('explorer', '105')).toBe('/blocks/105')
+    expect(buildAppUrl('explorer', '0x' + 'cd'.repeat(32), 'tx')).toBe('/tx/0x' + 'cd'.repeat(32))
+    expect(buildAppUrl('explorer', '0x' + '11'.repeat(20))).toBe('/address/0x' + '11'.repeat(20))
+    expect(buildAppUrl('wallet', '', undefined, '/explorer/')).toBe('/explorer/wallet')
+
+    // Legacy ?tab=&q= query fallback compatibility
+    expect(parseExplorerUrl('')).toEqual({ tab: 'dashboard', query: '' })
+    expect(parseExplorerUrl('?tab=explorer&q=105')).toEqual({ tab: 'explorer', query: '105', queryKind: 'block' })
+    expect(parseExplorerUrl('?q=0xabc')).toEqual({ tab: 'explorer', query: '0xabc', queryKind: 'search' })
+    expect(parseExplorerUrl('?tab=unknown')).toEqual({ tab: 'dashboard', query: '' })
     expect(buildExplorerSearch('validators')).toBe('?tab=validators')
-    expect(buildExplorerSearch('explorer', '105')).toBe('?tab=explorer&q=105')
   })
 
   it('computes block tempo, gas utilization, and burned fees across recent blocks', () => {

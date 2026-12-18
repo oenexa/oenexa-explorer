@@ -23,7 +23,7 @@ interface TabDefinition {
   label: string
 }
 
-const TABS: TabDefinition[] = [
+export const TABS: TabDefinition[] = [
   { key: 'dashboard', label: 'Dashboard' },
   { key: 'explorer', label: 'Explorer' },
   { key: 'validators', label: 'Validators & Staking' },
