@@ -46,5 +46,11 @@
 - [x] Extracted factual typed configuration (`src/data/siteContent.ts`) and reusable UI components (`MegaMenu`, `QuickSearchModal` `Ctrl/⌘K`, `MobileNavDrawer`, `SectionHeading`, `NumberedCard`, `MetricStat`, `CTABentoGrid`, `Footer`, `NotFoundView`).
 - [x] Added verified `DeveloperHubTab` (with real `onxc_feeEstimate` BigInt EIP-1559 Fee Calculator, WASM/CLI quickstart, coding-agent setup prompt, and ONX Academy deep links), `NetworkTab` (live status + `docs/BENCHMARKS.md` lab metrics), `SecurityTab` (explicit pre-mainnet ZK/audit posture), and SEO/LLM crawl assets (`robots.txt`, `sitemap.xml`, `llms.txt`, `og-card.svg`).
 
+## Phase 12: Clean History Routing, Modular WASM Wallet Decomposition & OpenAPI Contract Parity (v3.1.0 — Completed)
+- [x] Zero-dependency History API path routing (`/blocks/:height`, `/tx/:hash`, `/address/:addr`, `/validators`, `/wallet`, `/shielded`, `/reserves`, `/developers`, `/network`, `/security`, `/rpc-console`) with automatic `?tab=&q=` redirects and `<Breadcrumbs>`.
+- [x] Unified `:root` design tokens, WCAG 2.2 AA muted foreground contrast (`>= 4.5:1`), `prefers-reduced-motion` compliance, vector SVG favicon, and `@axe-core/playwright` gating.
+- [x] Decomposed `WalletTab` into focused components + `useEncryptedVault` hook, added sortable/paginated recent blocks table (`RecentBlocksCard`), route-level `React.lazy` code splitting, honest offline fallbacks, and dynamic consensus unbonding interval display.
+- [x] Synchronized `api/v1/openapi.json` (`39` RPC methods + `/wasm/*` + probe routes) with `oenexa-node` via Vitest contract parity tests, aligned unified `v3.1.0` metadata, and documented ADRs (`docs/adr/`).
+
 ## Future Backlog
-- [ ] Optional multi-browser (Firefox / WebKit) scheduled visual regression runs against staging `oenexa-node` Docker Compose.
+- [ ] Scheduled multi-browser visual regression diffs in CI against staging `oenexa-node` Docker Compose.

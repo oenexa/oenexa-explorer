@@ -11,7 +11,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
       <div className="footer-inner">
         <div className="footer-meta-bar">
           <div className="footer-left">
-            <span className="footer-brand-name">OENEXA • ONX Chain Explorer v3.0.0</span>
+            <span className="footer-brand-name">OENEXA • ONX Chain Explorer v3.1.0</span>
             <span className="dot-sep">•</span>
             <span>NIST ML-DSA-65 &amp; ML-KEM-768</span>
             <span className="dot-sep">•</span>

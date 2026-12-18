@@ -431,7 +431,7 @@ describe('React Component Suite (TDD)', () => {
       ).toBe(0)
       expect(screen.getByText(/The sovereign ledger/i)).toBeInTheDocument()
       expect(screen.getByText(/Build & verify on ONX Chain\./i)).toBeInTheDocument()
-      expect(screen.getByText('OENEXA • ONX Chain Explorer v3.0.0')).toBeInTheDocument()
+      expect(screen.getByText('OENEXA • ONX Chain Explorer v3.1.0')).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: /Dashboard/i })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: /Validators & Staking/i })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: /Proof of Reserves/i })).toBeInTheDocument()

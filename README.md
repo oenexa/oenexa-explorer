@@ -22,9 +22,9 @@ In accordance with ONX Chain separation of concerns, `oenexa-explorer` runs stri
 ## Features
 
 - **Dashboard (`DashboardTab.tsx`):** Live ONX Network height, active validators, total delegated ONXC, EIP-1559 base fee & transfer fee tiers (`onxc_feeEstimate`), tokenomics halving countdown (`onxc_getTokenomics`), shielded proof-system telemetry (`onxc_getQuantumSecurityReport`), clickable tip hash inspection, and live telemetry console.
-- **Block, Transaction & Account Explorer (`ExplorerTab.tsx`):** Search by block height, 32-byte block/transaction hash, or 20/32-byte address; inspect MPT `state_root`, `merkle_root`, burned fees, execution receipts (`onxc_getTransactionReceipt`), and account balances/nonces/delegations.
-- **Validators & Staking (`ValidatorsTab.tsx`):** Consensus posture, NIST Category-3 cryptographic parameters (`ML-DSA-65`, `ML-KEM-768`, `SHA3-256`, `AES-256-GCM`), APY yield curves (`onxc_getStakingInfo`), genesis reserves, and per-address delegation lookup (`onxc_getDelegations`).
-- **Quantum Wallet Inspector (`WalletTab.tsx`):** Non-custodial address preview, live balance/nonce/delegation checks, offline-signed raw transaction broadcasting (`onxc_sendRawTransaction`), and read-only WASM contract query simulation (`onxc_call`).
+- **Block, Transaction & Account Explorer (`ExplorerTab.tsx`):** Clean path URLs (`/blocks/:height`, `/tx/:hash`, `/address/:addr`) with sortable/paginated recent blocks (`RecentBlocksCard.tsx`), MPT `state_root`, `merkle_root`, burned fees, execution receipts (`onxc_getTransactionReceipt`), and account balances/nonces/delegations.
+- **Validators & Staking (`ValidatorsTab.tsx`):** Consensus posture, NIST Category-3 cryptographic parameters (`ML-DSA-65`, `ML-KEM-768`, `SHA3-256`, `AES-256-GCM`), APY yield curves (`onxc_getStakingInfo`), dynamic consensus unbonding interval display, and per-address delegation lookup (`onxc_getDelegations`).
+- **Self-Custodial Quantum WASM Wallet (`WalletTab.tsx`, `components/wallet/`, `hooks/useEncryptedVault.ts`):** Client-side `Argon2id` + `AES-256-GCM` keystore creation/import/recovery & `ML-DSA-65` transaction signing inside `onx-wallet.wasm`, offline-signed raw tx relay, `onxc_call` simulation, and exact `BigInt` unit conversion.
 - **Shielded Privacy (`ShieldedTab.tsx`):** Live Depth-32 SHA3-256 commitment accumulator stats, Turnstile supply invariant checks, Groth16 BN254 / fail-closed status (`onxc_getQuantumSecurityReport`), live Merkle note witness verification (`onxc_getShieldedWitness`), and offline-proved shielded tx relay.
 - **Proof of Reserves & Turnstile Solvency (`ProofOfReservesTab.tsx`):** Real-time transparent + shielded == total supply verification, genesis reserve breakdown (`5M` Treasury, `3M` Liquidity, `2M` Staking Bootstrap), and on-chain commitment witness self-audit.
 - **RPC Console (`RpcConsoleTab.tsx`):** Pre-filled JSON-RPC 2.0 method templates covering core, tokenomics, staking, shielded witness, and quantum security APIs.
@@ -40,12 +40,14 @@ oenexa-explorer/
 ├── Dockerfile                  # Multi-stage container (node:24-alpine -> nginx:1.27-alpine)
 ├── nginx.conf                  # Hardened SPA serving, CSP/security headers, /rpc, /ws, & /api proxies
 ├── vite.config.ts              # Vite bundler, dev /rpc & /ws proxy, Vitest configuration
-├── api/v1/openapi.json         # OpenAPI 3.1 HTTP & proxy contract
-├── public/                     # Static robots.txt, sitemap.xml, llms.txt, and og-card.svg
+├── api/v1/openapi.json         # OpenAPI 3.1 HTTP, 39-method RPC & /wasm/* contract
+├── docs/adr/                   # Architecture Decision Records (0001–0003)
+├── public/                     # Static robots.txt, sitemap.xml, llms.txt, og-card.svg & /wasm/*
 ├── src/
-│   ├── App.tsx                 # Root layout, route/404 handling, ErrorBoundary & telemetry polling
+│   ├── App.tsx                 # Route-lazy layout, History path routing, Breadcrumbs & telemetry polling
 │   ├── data/siteContent.ts     # Verified protocol constants, nav structure, benchmarks & status matrix
-│   ├── components/             # MegaMenu, QuickSearchModal (Ctrl/Cmd+K), MobileDrawer, Tabs & UI primitives
+│   ├── hooks/useEncryptedVault.ts # Argon2id WASM keystore vault state hook
+│   ├── components/             # MegaMenu, QuickSearchModal, MobileDrawer, Tabs, wallet/, dashboard/, explorer/ & ui/ primitives
 │   ├── services/rpcClient.ts   # Typed ONXCClient JSON-RPC 2.0 + REST client & ONXBlockStream
 │   ├── types/rpc.ts            # ONX Protocol TypeScript interfaces
 │   ├── utils/format.ts         # BigInt nano-ONXC formatting, URL sanitization, hex validation

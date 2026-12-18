@@ -162,7 +162,7 @@ describe('OENEXA Portal v3.0 Upgrade Suite', () => {
     expect(onSelectTab).toHaveBeenCalledWith('dashboard')
 
     rerender(<Footer onSelectTab={onSelectTab} />)
-    expect(screen.getByText('OENEXA • ONX Chain Explorer v3.0.0')).toBeInTheDocument()
+    expect(screen.getByText('OENEXA • ONX Chain Explorer v3.1.0')).toBeInTheDocument()
   })
 
   it('NetworkTab and DeveloperHubTab fail closed cleanly without offline fabricated metrics', async () => {

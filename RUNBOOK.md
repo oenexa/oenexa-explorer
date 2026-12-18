@@ -10,6 +10,7 @@
 # Container / Docker Compose status on host
 docker compose ps oenexa-explorer
 curl -fsS http://127.0.0.1/healthz
+curl -fsS http://127.0.0.1/blocks >/dev/null
 curl -fsS -X POST http://127.0.0.1/rpc -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"onxc_chainInfo","params":[],"id":1}'
 

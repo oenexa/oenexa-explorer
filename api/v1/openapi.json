@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OENEXA ONX Chain Explorer HTTP & Proxy Contract",
-    "version": "3.0.0",
-    "description": "Decoupled stateless React 18 SPA and Nginx reverse-proxy gateway connecting to the sovereign ONX Chain Layer-1 daemon (oenexa-node) over same-origin JSON-RPC 2.0 (/rpc), WebSocket (/ws), SSE (/api/events), and REST telemetry (/api/status)."
+    "version": "3.1.0",
+    "description": "Decoupled stateless React 18 SPA and Nginx reverse-proxy gateway connecting to the sovereign ONX Chain Layer-1 daemon (oenexa-node) over same-origin JSON-RPC 2.0 (/rpc), WebSocket (/ws), SSE (/api/events), REST telemetry (/api/status), and local Go WASM wallet assets (/wasm/*)."
   },
   "servers": [
     {
@@ -24,27 +24,45 @@
           "method": {
             "type": "string",
             "enum": [
-              "onxc_chainInfo",
-              "onxc_recentBlocks",
-              "onxc_blockByHeight",
+              "eth_blockNumber",
+              "eth_call",
+              "eth_chainId",
+              "eth_circulatingSupply",
+              "eth_gasPrice",
+              "eth_getBalance",
+              "eth_getBlockByNumber",
+              "eth_getTransactionByHash",
+              "eth_getTransactionCount",
+              "eth_getTransactionReceipt",
+              "eth_sendRawTransaction",
+              "eth_totalSupply",
+              "net_version",
               "onxc_blockByHash",
-              "onxc_getBalance",
-              "onxc_getTransactionCount",
-              "onxc_sendRawTransaction",
+              "onxc_blockByHeight",
+              "onxc_blockHeight",
               "onxc_call",
+              "onxc_chainInfo",
               "onxc_feeEstimate",
               "onxc_gasPrice",
-              "onxc_getTransactionByHash",
-              "onxc_getTransactionReceipt",
+              "onxc_getBalance",
+              "onxc_getCirculatingSupply",
+              "onxc_getConsensusStatus",
+              "onxc_getDelegations",
+              "onxc_getLatestBlocks",
+              "onxc_getQuantumSecurityReport",
               "onxc_getShieldedBalance",
               "onxc_getShieldedWitness",
-              "onxc_getTurnstileStatus",
-              "onxc_getQuantumSecurityReport",
-              "onxc_getConsensusStatus",
-              "onxc_getTokenomics",
               "onxc_getStakingInfo",
-              "onxc_getDelegations",
-              "onxc_getTotalDelegated"
+              "onxc_getTokenomics",
+              "onxc_getTotalDelegated",
+              "onxc_getTotalSupply",
+              "onxc_getTransactionByHash",
+              "onxc_getTransactionCount",
+              "onxc_getTransactionReceipt",
+              "onxc_getTurnstileStatus",
+              "onxc_recentBlocks",
+              "onxc_sendRawTransaction",
+              "web3_clientVersion"
             ]
           },
           "params": { "type": "array" },
@@ -92,6 +110,37 @@
         "summary": "Nginx container liveness probe",
         "operationId": "getHealthz",
         "responses": { "200": { "description": "ok" } }
+      }
+    },
+    "/livez": {
+      "get": {
+        "summary": "Proxied oenexa-node process liveness probe",
+        "operationId": "getProxiedLivez",
+        "responses": { "200": { "description": "alive" } }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Proxied oenexa-node consensus/storage readiness probe",
+        "operationId": "getProxiedReadyz",
+        "responses": {
+          "200": { "description": "ready" },
+          "503": { "description": "node syncing or storage not ready" }
+        }
+      }
+    },
+    "/wasm/onx-wallet.wasm": {
+      "get": {
+        "summary": "Static Go WebAssembly ML-DSA-65 keystore and transaction signing module",
+        "operationId": "getWasmWalletBinary",
+        "responses": { "200": { "description": "application/wasm binary" } }
+      }
+    },
+    "/wasm/wasm_exec.js": {
+      "get": {
+        "summary": "Go WebAssembly runtime glue helper",
+        "operationId": "getWasmExecJs",
+        "responses": { "200": { "description": "application/javascript glue runtime" } }
       }
     },
     "/api/health/live": {

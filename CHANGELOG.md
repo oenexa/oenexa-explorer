@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-18
+### Added
+- Clean History API path routing (`/blocks`, `/blocks/:height`, `/tx/:hash`, `/address/:addr`, `/validators`, `/wallet`, `/shielded`, `/reserves`, `/developers`, `/network`, `/security`, `/rpc-console`), `<Breadcrumbs>`, per-route meta descriptions, and seamless legacy `?tab=&q=` redirects.
+- Shared UI primitives (`Skeleton`, `StatTile`, `Badge`, `Toast`) and decomposed wallet/explorer modules (`src/hooks/useEncryptedVault.ts`, `src/components/wallet/*`, `src/components/dashboard/ConsensusStatusCard.tsx`, `src/components/explorer/RecentBlocksCard.tsx`).
+- OpenAPI `3.1.0` full `39`-method RPC & `/wasm/*` parity with `oenexa-node` enforced by `src/test/openapiContract.test.ts`, plus Architecture Decision Records (`docs/adr/`).
+
+### Changed
+- Consolidated `src/App.css` design tokens, raised `--text-muted` / `--text-secondary` contrast to WCAG 2.2 AA (`>= 5.3:1`), removed emoji UI/favicon glyphs, and enabled `React.lazy` route splitting (`index.js` reduced from `291.30 kB` to `190.74 kB`).
+- Removed synthetic offline fallbacks in `DashboardTab`, `NetworkTab`, and `DeveloperHubTab`, added sortable/paginated recent block controls, aligned `ValidatorsTab` dynamic unbonding display (`100` blocks -> `~3m`), and unified version `3.1.0` across manifests, UI, and docs.
+
 ## [3.0.0] - 2026-12-14
 ### Added
 - Built modular OENEXA public website & portal architecture backed strictly by verified `oenexa-node` / `oenexa-docs` capabilities (`src/data/siteContent.ts`, `MegaMenu`, `QuickSearchModal` with `Ctrl/⌘K`, `MobileNavDrawer`, `SectionHeading`, `NumberedCard` `01–03`, `MetricStat`, `CTABentoGrid`, `Footer`, and `NotFoundView` `404` route recovery).
