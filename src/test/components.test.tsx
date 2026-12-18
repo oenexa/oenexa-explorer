@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { Header } from '../components/Header'
 import { Tabs } from '../components/Tabs'
 import { DashboardTab } from '../components/DashboardTab'
@@ -95,10 +95,10 @@ describe('React Component Suite (TDD)', () => {
     )
 
     expect(screen.getAllByText(/OENEXA/i).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Block #105/i)).toBeInTheDocument()
-    expect(screen.getByText(/Online/i)).toBeInTheDocument()
+    expect(screen.getByText(/Live • Block #105/i)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByTitle(/edit ONX Chain RPC Endpoint/i))
+    fireEvent.click(screen.getByRole('button', { name: /Open command search/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change RPC' }))
     const input = screen.getByLabelText('RPC Endpoint')
     fireEvent.change(input, { target: { value: 'javascript:alert(1)' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -106,27 +106,27 @@ describe('React Component Suite (TDD)', () => {
     expect(onEndpointChange).not.toHaveBeenCalled()
   })
 
-  it('Tabs component renders all navigation options including Validators & Staking', () => {
+  it('Tabs component exports primary navigation keys safely', () => {
     const onSelect = vi.fn()
     render(<Tabs activeTab="dashboard" onSelectTab={onSelect} />)
 
-    expect(screen.getByText('Dashboard')).toBeInTheDocument()
-    expect(screen.getByText('Explorer')).toBeInTheDocument()
-    expect(screen.getByText('Validators & Staking')).toBeInTheDocument()
-    expect(screen.getByText('Quantum Wallet')).toBeInTheDocument()
+    expect(screen.getByText('Overview')).toBeInTheDocument()
+    expect(screen.getByText('Blocks')).toBeInTheDocument()
+    expect(screen.getByText('Validators')).toBeInTheDocument()
+    expect(screen.getByText('Wallet')).toBeInTheDocument()
     expect(screen.getByText('Shielded Privacy')).toBeInTheDocument()
     expect(screen.getByText('RPC Console')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('Explorer'))
+    fireEvent.click(screen.getByText('Blocks'))
     expect(onSelect).toHaveBeenCalledWith('explorer')
 
-    fireEvent.click(screen.getByText('Validators & Staking'))
+    fireEvent.click(screen.getByText('Validators'))
     expect(onSelect).toHaveBeenCalledWith('validators')
 
     fireEvent.click(screen.getByText('RPC Console'))
     expect(onSelect).toHaveBeenCalledWith('rpc-console')
 
-    const dashTab = screen.getByRole('tab', { name: /Dashboard/i })
+    const dashTab = screen.getByRole('tab', { name: /Overview/i })
     fireEvent.keyDown(dashTab, { key: 'ArrowRight' })
     expect(onSelect).toHaveBeenCalledWith('explorer')
     fireEvent.keyDown(dashTab, { key: 'End' })
@@ -432,9 +432,14 @@ describe('React Component Suite (TDD)', () => {
       expect(screen.getByText(/The sovereign ledger/i)).toBeInTheDocument()
       expect(screen.getByText(/Build & verify on ONX Chain\./i)).toBeInTheDocument()
       expect(screen.getByText('OENEXA • ONX Chain Explorer v3.1.0')).toBeInTheDocument()
-      expect(screen.getByRole('tab', { name: /Dashboard/i })).toBeInTheDocument()
-      expect(screen.getByRole('tab', { name: /Validators & Staking/i })).toBeInTheDocument()
-      expect(screen.getByRole('tab', { name: /Proof of Reserves/i })).toBeInTheDocument()
+      const primaryNav = within(screen.getByRole('navigation', { name: 'Primary site navigation' }))
+      expect(primaryNav.getByRole('button', { name: 'Overview' })).toBeInTheDocument()
+      expect(primaryNav.getByRole('button', { name: 'Blocks' })).toBeInTheDocument()
+      expect(primaryNav.getByRole('button', { name: 'Validators' })).toBeInTheDocument()
+      expect(primaryNav.getByRole('button', { name: 'Wallet' })).toBeInTheDocument()
+      expect(primaryNav.getByRole('button', { name: /Build/i })).toBeInTheDocument()
+      expect(primaryNav.getByRole('button', { name: /Security/i })).toBeInTheDocument()
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
     } finally {
       fetchSpy.mockRestore()
     }

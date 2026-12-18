@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { App } from '../App'
 
 const VAL_HEX = '11'.repeat(32)
@@ -206,24 +206,26 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
     expect(screen.getByText(/9,000\.0000 ONXC/i)).toBeInTheDocument()
     expect(screen.getByText('1,500.0000 ONXC')).toBeInTheDocument()
 
-    // Switch to Dashboard and verify Live Block Tempo card rendered from recent blocks
-    fireEvent.click(screen.getByRole('tab', { name: /Dashboard/i }))
+    // Switch to Overview via single header nav and verify Live Block Tempo card rendered
+    const primaryNav = within(screen.getByRole('navigation', { name: 'Primary site navigation' }))
+    fireEvent.click(primaryNav.getByRole('button', { name: 'Overview' }))
     await waitFor(() => {
       expect(screen.getByText(/Live Block Tempo & Gas Telemetry/i)).toBeInTheDocument()
     })
     expect(screen.getByText(/2\.00s avg block/i)).toBeInTheDocument()
 
-    // Click Validators & Staking tab and verify URL updates cleanly
-    fireEvent.click(screen.getByRole('tab', { name: /Validators & Staking/i }))
+    // Click Validators primary nav button and verify URL updates cleanly
+    fireEvent.click(primaryNav.getByRole('button', { name: 'Validators' }))
     await waitFor(() => {
       expect(screen.getByText('HEALTHY_BFT_POS')).toBeInTheDocument()
     })
     expect(window.location.pathname).toBe('/validators')
 
-    // Global Quick Search from Header while on Validators tab jumps directly into Block Inspector
-    const quickInput = screen.getByLabelText('Global chain search')
+    // Command Search modal from Header jumps directly into Block Inspector
+    fireEvent.click(screen.getByRole('button', { name: /Open command search/i }))
+    const quickInput = screen.getByLabelText('Command palette search input')
     fireEvent.change(quickInput, { target: { value: '105' } })
-    fireEvent.click(screen.getByRole('button', { name: /Quick Jump/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Query' }))
 
     await waitFor(() => {
       expect(screen.getByText(/Block #105 Details/i)).toBeInTheDocument()
@@ -265,7 +267,7 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
         wsInstance.onopen()
       })
       await waitFor(() => {
-        expect(screen.getByText('WS LIVE')).toBeInTheDocument()
+        expect(screen.getByText(/WS Live • Block #106/i)).toBeInTheDocument()
       })
 
       await act(async () => {
@@ -291,7 +293,7 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
       expect(screen.getByText(/\[WS\] Block #110 synced/i)).toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('button', { name: /Toggle live block stream/i }))
-      expect(screen.getByText('STREAM PAUSED')).toBeInTheDocument()
+      expect(screen.getByText(/Paused • Block #110/i)).toBeInTheDocument()
     } finally {
       globalThis.WebSocket = originalWS
     }

@@ -24,14 +24,14 @@ interface TabDefinition {
 }
 
 export const TABS: TabDefinition[] = [
-  { key: 'dashboard', label: 'Dashboard' },
-  { key: 'explorer', label: 'Explorer' },
-  { key: 'validators', label: 'Validators & Staking' },
-  { key: 'wallet', label: 'Quantum Wallet' },
+  { key: 'dashboard', label: 'Overview' },
+  { key: 'explorer', label: 'Blocks' },
+  { key: 'validators', label: 'Validators' },
+  { key: 'wallet', label: 'Wallet' },
   { key: 'shielded', label: 'Shielded Privacy' },
   { key: 'rpc-console', label: 'RPC Console' },
   { key: 'reserves', label: 'Proof of Reserves' },
-  { key: 'developers', label: 'Developers' },
+  { key: 'developers', label: 'Build' },
   { key: 'network', label: 'Network' },
   { key: 'security', label: 'Security' },
 ]

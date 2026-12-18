@@ -41,7 +41,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
         className="breadcrumb-link"
         onClick={() => onSelectTab('dashboard')}
       >
-        Home
+        Overview
       </button>
       <span aria-hidden="true">/</span>
       {hasExplorerChild ? (

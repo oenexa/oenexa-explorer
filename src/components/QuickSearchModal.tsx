@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { NAV_GROUPS } from '../data/siteContent'
+import { NAV_GROUPS, QUICK_NAV_ITEMS } from '../data/siteContent'
+import { sanitizeRpcEndpoint } from '../utils/format'
 import type { TabKey } from './Tabs'
 
 export interface QuickSearchModalProps {
@@ -7,6 +8,8 @@ export interface QuickSearchModalProps {
   onClose: () => void
   onSelectTab?: (tab: TabKey) => void
   onQuickSearch?: (query: string) => void
+  endpoint?: string
+  onEndpointChange?: (url: string) => void
 }
 
 export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
@@ -14,14 +17,21 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
   onClose,
   onSelectTab,
   onQuickSearch,
+  endpoint = '/rpc',
+  onEndpointChange,
 }) => {
   const [term, setTerm] = useState('')
+  const [editingRpc, setEditingRpc] = useState(false)
+  const [rpcDraft, setRpcDraft] = useState(endpoint)
+  const [rpcError, setRpcError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!open) {
       setTerm('')
+      setEditingRpc(false)
+      setRpcError(null)
       const prev = previousFocusRef.current
       previousFocusRef.current = null
       if (prev && typeof prev.focus === 'function') {
@@ -30,15 +40,22 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
       return
     }
     previousFocusRef.current = document.activeElement as HTMLElement | null
+    setRpcDraft(endpoint)
     inputRef.current?.focus()
     const handleEsc = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', handleEsc)
     return () => window.removeEventListener('keydown', handleEsc)
-  }, [open, onClose])
+  }, [open, onClose, endpoint])
 
-  const allItems = useMemo(() => NAV_GROUPS.flatMap((g) => g.items.map((item) => ({ ...item, group: g.label }))), [])
+  const allItems = useMemo(
+    () => [
+      ...QUICK_NAV_ITEMS,
+      ...NAV_GROUPS.flatMap((g) => g.items.map((item) => ({ ...item, group: g.label }))),
+    ],
+    [],
+  )
 
   const filtered = useMemo(() => {
     const q = term.trim().toLowerCase()
@@ -74,6 +91,18 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
     }
   }
 
+  const handleSaveRpc = () => {
+    if (!onEndpointChange) return
+    try {
+      const cleaned = sanitizeRpcEndpoint(rpcDraft)
+      setRpcError(null)
+      onEndpointChange(cleaned)
+      setEditingRpc(false)
+    } catch (err: any) {
+      setRpcError(err?.message || 'Invalid RPC endpoint')
+    }
+  }
+
   return (
     <div
       className="cmdk-modal-backdrop"
@@ -99,7 +128,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
               type="text"
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              placeholder="Search sections, Developer Hub, block height, tx hash, or address..."
+              placeholder="Jump to block #, tx hash, address, Build, Validators, or Wallet..."
               className="search-input"
               aria-label="Command palette search input"
             />
@@ -116,6 +145,72 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
               </button>
             )}
           </form>
+
+          {onEndpointChange && (
+            <div className="cmdk-rpc-bar">
+              {editingRpc ? (
+                <div className="endpoint-edit-wrap">
+                  <div className="endpoint-edit">
+                    <input
+                      type="text"
+                      value={rpcDraft}
+                      onChange={(e) => {
+                        setRpcDraft(e.target.value)
+                        if (rpcError) setRpcError(null)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          handleSaveRpc()
+                        }
+                        if (e.key === 'Escape') {
+                          e.stopPropagation()
+                          setEditingRpc(false)
+                          setRpcError(null)
+                        }
+                      }}
+                      className="endpoint-input"
+                      aria-label="RPC Endpoint"
+                    />
+                    <button type="button" onClick={handleSaveRpc} className="btn-sm primary">
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRpc(false)
+                        setRpcError(null)
+                      }}
+                      className="btn-sm secondary"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  {rpcError && (
+                    <span className="endpoint-error" role="alert">
+                      {rpcError}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="cmdk-rpc-summary">
+                  <span className="text-muted">Node RPC Endpoint:</span>
+                  <code className="font-mono">{endpoint}</code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRpcDraft(endpoint)
+                      setRpcError(null)
+                      setEditingRpc(true)
+                    }}
+                    className="btn-sm secondary"
+                  >
+                    Change RPC
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="detail-table">
             {filtered.length === 0 ? (

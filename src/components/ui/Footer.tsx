@@ -20,13 +20,13 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
 
           <div className="footer-right">
             <button type="button" className="footer-link-btn" onClick={() => onSelectTab('explorer')}>
-              Explorer
+              Blocks
             </button>
             <button type="button" className="footer-link-btn" onClick={() => onSelectTab('validators')}>
               Validators
             </button>
             <button type="button" className="footer-link-btn" onClick={() => onSelectTab('developers')}>
-              Developers
+              Build
             </button>
             <button type="button" className="footer-link-btn" onClick={() => onSelectTab('security')}>
               Security

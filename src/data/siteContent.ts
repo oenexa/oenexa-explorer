@@ -14,31 +14,90 @@ export interface NavGroup {
   items: NavItem[]
 }
 
+export interface PrimaryNavEntry {
+  id: string
+  label: string
+  tab: TabKey
+  groupId?: 'build' | 'security'
+}
+
+export const PRIMARY_NAV_ITEMS: PrimaryNavEntry[] = [
+  { id: 'overview', label: 'Overview', tab: 'dashboard' },
+  { id: 'blocks', label: 'Blocks', tab: 'explorer' },
+  { id: 'validators', label: 'Validators', tab: 'validators' },
+  { id: 'wallet', label: 'Wallet', tab: 'wallet' },
+  { id: 'build', label: 'Build', tab: 'developers', groupId: 'build' },
+  { id: 'security', label: 'Security', tab: 'security', groupId: 'security' },
+]
+
+export const QUICK_NAV_ITEMS: Array<NavItem & { group: string }> = [
+  {
+    group: 'Explore',
+    label: 'Overview',
+    description: 'Latest block hero, real block-interval chart, key metrics, and live block/tx feeds.',
+    tab: 'dashboard',
+  },
+  {
+    group: 'Explore',
+    label: 'Blocks & Explorer',
+    description: 'Inspect blocks, SHA-3-256 hashes, receipts, burned fees, and accounts.',
+    tab: 'explorer',
+  },
+  {
+    group: 'Explore',
+    label: 'Validators',
+    description: 'BFT proposer health, staking APY curves, and delegator lookups.',
+    tab: 'validators',
+  },
+  {
+    group: 'Explore',
+    label: 'Wallet',
+    description: 'Non-custodial Argon2id + AES-256-GCM browser vault and ML-DSA-65 WASM signing.',
+    tab: 'wallet',
+  },
+]
+
 export const NAV_GROUPS: NavGroup[] = [
   {
-    id: 'use',
-    label: 'Use Oenexa',
+    id: 'build',
+    label: 'Build',
     items: [
       {
-        label: 'Network Overview',
-        description: 'Live ONX Chain telemetry, supply conservation, and real-time block feed.',
-        tab: 'dashboard',
+        label: 'Developer Hub',
+        description: 'Live EIP-1559 fee calculator, WASM runtime specs, CLI usage, and agent setup.',
+        tab: 'developers',
       },
       {
-        label: 'Block Explorer',
-        description: 'Inspect blocks, SHA-3-256 hashes, receipts, burned fees, and accounts.',
-        tab: 'explorer',
+        label: 'JSON-RPC Console',
+        description: 'Interactive runner for onxc_*, eth_*, Rosetta, and quantum telemetry calls.',
+        tab: 'rpc-console',
       },
       {
-        label: 'Validators & Staking',
-        description: 'BFT proposer health, staking APY curves, and delegator lookups.',
-        tab: 'validators',
+        label: 'Network & Benchmarks',
+        description: 'Live mainnet node posture and reproducible local cluster benchmarks.',
+        tab: 'network',
       },
       {
-        label: 'Quantum Wallet',
-        description:
-          'Non-custodial Argon2id + AES-256-GCM browser vault, local WASM ML-DSA-65 signing, and BigInt unit tools.',
-        tab: 'wallet',
+        label: 'ONX Academy Docs',
+        description: 'Full 70-guide ONX Protocol, cryptography, node ops, and OpenAPI reference.',
+        href: 'https://academy.oenexa.com/',
+      },
+      {
+        label: 'Client SDK Packages',
+        description: 'Standalone npm, Go, and Python packages (use JSON-RPC 2.0 / Rosetta today).',
+        tab: 'developers',
+        badge: 'Coming soon',
+      },
+    ],
+  },
+  {
+    id: 'security',
+    label: 'Security',
+    items: [
+      {
+        label: 'Security & Audits',
+        description: 'NIST PQC primitives, fail-closed ZK posture, and pre-mainnet milestones.',
+        tab: 'security',
       },
       {
         label: 'Shielded Privacy',
@@ -50,49 +109,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Proof of Reserves',
         description: 'Turnstile supply conservation audit across transparent and genesis pools.',
         tab: 'reserves',
-      },
-    ],
-  },
-  {
-    id: 'build',
-    label: 'Build',
-    items: [
-      {
-        label: 'Developer Hub',
-        description: 'Live EIP-1559 fee calculator, WASM runtime specs, CLI usage, and agent setup.',
-        tab: 'developers',
-      },
-      {
-        label: 'ONX Academy Docs',
-        description: 'Full 70-guide ONX Protocol, cryptography, node ops, and OpenAPI reference.',
-        href: 'https://academy.oenexa.com/',
-      },
-      {
-        label: 'JSON-RPC Console',
-        description: 'Interactive runner for onxc_*, eth_*, Rosetta, and quantum telemetry calls.',
-        tab: 'rpc-console',
-      },
-      {
-        label: 'Client SDK Packages',
-        description: 'Standalone npm, Go, and Python packages (use JSON-RPC 2.0 / Rosetta today).',
-        tab: 'developers',
-        badge: 'Coming soon',
-      },
-    ],
-  },
-  {
-    id: 'network',
-    label: 'Network',
-    items: [
-      {
-        label: 'Network & Benchmarks',
-        description: 'Live mainnet node posture and reproducible local cluster benchmarks.',
-        tab: 'network',
-      },
-      {
-        label: 'Security & Audits',
-        description: 'NIST PQC primitives, fail-closed ZK posture, and pre-mainnet milestones.',
-        tab: 'security',
       },
       {
         label: 'GitHub • oenexa-node',

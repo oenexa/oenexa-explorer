@@ -1,12 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { NAV_GROUPS, type NavItem } from '../data/siteContent'
+import { NAV_GROUPS, PRIMARY_NAV_ITEMS, type NavItem } from '../data/siteContent'
 import type { TabKey } from './Tabs'
 
 export interface MegaMenuProps {
+  activeTab?: TabKey
   onSelectTab?: (tab: TabKey) => void
 }
 
-export const MegaMenu: React.FC<MegaMenuProps> = ({ onSelectTab }) => {
+function isPrimaryEntryActive(activeTab: TabKey | undefined, entryId: string, entryTab: TabKey): boolean {
+  if (!activeTab) return false
+  if (entryId === 'build') {
+    return activeTab === 'developers' || activeTab === 'rpc-console' || activeTab === 'network'
+  }
+  if (entryId === 'security') {
+    return activeTab === 'security' || activeTab === 'shielded' || activeTab === 'reserves'
+  }
+  return activeTab === entryTab
+}
+
+export const MegaMenu: React.FC<MegaMenuProps> = ({ activeTab, onSelectTab }) => {
   const [openId, setOpenId] = useState<string | null>(null)
   const navRef = useRef<HTMLElement>(null)
 
@@ -61,11 +73,31 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ onSelectTab }) => {
 
   return (
     <nav className="megamenu-nav" ref={navRef} aria-label="Primary site navigation">
-      {NAV_GROUPS.map((group) => {
+      {PRIMARY_NAV_ITEMS.map((entry) => {
+        const group = entry.groupId ? NAV_GROUPS.find((g) => g.id === entry.groupId) : undefined
+        const isActive = isPrimaryEntryActive(activeTab, entry.id, entry.tab)
+
+        if (!group) {
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              className={`primary-nav-btn ${isActive ? 'active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => {
+                setOpenId(null)
+                onSelectTab?.(entry.tab)
+              }}
+            >
+              {entry.label}
+            </button>
+          )
+        }
+
         const isOpen = openId === group.id
         return (
           <div
-            key={group.id}
+            key={entry.id}
             className="megamenu-item"
             onMouseLeave={() => setOpenId((curr) => (curr === group.id ? null : curr))}
             onBlur={(ev) => {
@@ -77,14 +109,15 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ onSelectTab }) => {
           >
             <button
               type="button"
-              className="megamenu-trigger"
+              className={`primary-nav-btn megamenu-trigger ${isActive ? 'active' : ''}`}
               aria-expanded={isOpen}
               aria-haspopup="menu"
               aria-controls={`megamenu-panel-${group.id}`}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => setOpenId(isOpen ? null : group.id)}
               onMouseEnter={() => setOpenId(group.id)}
             >
-              <span>{group.label}</span>
+              <span>{entry.label}</span>
               <span aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
             </button>
 

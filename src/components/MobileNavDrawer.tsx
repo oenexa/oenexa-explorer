@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { NAV_GROUPS } from '../data/siteContent'
+import { NAV_GROUPS, PRIMARY_NAV_ITEMS } from '../data/siteContent'
 import type { TabKey } from './Tabs'
 
 export interface MobileNavDrawerProps {
@@ -9,7 +9,7 @@ export interface MobileNavDrawerProps {
 }
 
 export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ open, onClose, onSelectTab }) => {
-  const [expandedId, setExpandedId] = useState<string>('use')
+  const [expandedId, setExpandedId] = useState<string>('build')
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
@@ -33,6 +33,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ open, onClose,
 
   if (!open) return null
 
+  const directItems = PRIMARY_NAV_ITEMS.filter((item) => !item.groupId)
+
   return (
     <div className="mobile-drawer-overlay" role="dialog" aria-modal="true" aria-label="Mobile Navigation Drawer">
       <div className="mobile-drawer-top">
@@ -46,6 +48,24 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({ open, onClose,
         >
           Close
         </button>
+      </div>
+
+      <div className="mobile-direct-links mt-3">
+        {directItems.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            className="megamenu-link"
+            onClick={() => {
+              onSelectTab?.(entry.tab)
+              onClose()
+            }}
+          >
+            <div className="megamenu-link-head">
+              <span>{entry.label}</span>
+            </div>
+          </button>
+        ))}
       </div>
 
       <div className="mt-3">

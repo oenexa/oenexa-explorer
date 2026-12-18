@@ -1,6 +1,6 @@
 import React, { Suspense, useState, useEffect, useCallback, useMemo } from 'react'
 import { Header } from './components/Header'
-import { Tabs, TabKey } from './components/Tabs'
+import type { TabKey } from './components/Tabs'
 import { Footer } from './components/ui/Footer'
 import { Breadcrumbs } from './components/ui/Breadcrumbs'
 import { SkeletonCard } from './components/ui/Skeleton'
@@ -243,6 +243,13 @@ export const App: React.FC = () => {
   const [streamTransport, setStreamTransport] = useState<StreamTransport>('polling')
   const [streamPaused, setStreamPaused] = useState(false)
   const [streamBlocks, setStreamBlocks] = useState<BlockInfo[]>([])
+  const [lastUpdateMs, setLastUpdateMs] = useState<number>(() => Date.now())
+  const [nowMs, setNowMs] = useState<number>(() => Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 5_000)
+    return () => clearInterval(timer)
+  }, [])
 
   const checkLiveness = useCallback(async () => {
     try {
@@ -262,6 +269,7 @@ export const App: React.FC = () => {
         return info
       })
       setConnected(true)
+      setLastUpdateMs(Date.now())
       setHeight((prev) => (prev > polledHeight ? prev : polledHeight))
     } catch {
       setConnected(false)
@@ -281,6 +289,7 @@ export const App: React.FC = () => {
         onBlock: (blk) => {
           const tipHeight = blk.height + 1
           setConnected(true)
+          setLastUpdateMs(Date.now())
           setHeight((prev) => Math.max(prev, tipHeight))
           setChainInfo((prev) => ({
             ...(prev ?? { height: tipHeight }),
@@ -337,6 +346,7 @@ export const App: React.FC = () => {
   }, [activeTab, explorerQuery, explorerQueryKind])
 
   const liveChainId = chainInfo?.chainId ?? chainInfo?.chain_id
+  const isStale = connected && !streamPaused && nowMs - lastUpdateMs > 30_000
 
   return (
     <div className="app-root theme-dark">
@@ -348,6 +358,8 @@ export const App: React.FC = () => {
         connected={connected}
         height={height}
         chainId={liveChainId}
+        activeTab={activeTab}
+        stale={isStale}
         streamTransport={streamTransport}
         onToggleStream={() => setStreamPaused((prev) => !prev)}
         onEndpointChange={handleEndpointChange}
@@ -356,8 +368,6 @@ export const App: React.FC = () => {
       />
 
       <div className="main-layout">
-        <Tabs activeTab={activeTab} onSelectTab={handleSelectTab} />
-
         <main id="main-content" className="content-container" tabIndex={-1}>
           <Breadcrumbs
             activeTab={activeTab}
@@ -366,11 +376,7 @@ export const App: React.FC = () => {
             onSelectTab={handleSelectTab}
             onResetExplorer={handleResetExplorer}
           />
-          <div
-            id={activeTab !== 'not-found' ? `tabpanel-${activeTab}` : undefined}
-            role={activeTab !== 'not-found' ? 'tabpanel' : undefined}
-            aria-labelledby={activeTab !== 'not-found' ? `tab-${activeTab}` : undefined}
-          >
+          <div id={activeTab !== 'not-found' ? `tabpanel-${activeTab}` : undefined}>
             <ExplorerErrorBoundary>
             <Suspense fallback={<SkeletonCard title="Loading module..." />}>
             {activeTab === 'dashboard' && (

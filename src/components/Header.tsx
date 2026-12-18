@@ -3,7 +3,6 @@ import { SpinningCoin } from './SpinningCoin'
 import { MegaMenu } from './MegaMenu'
 import { QuickSearchModal } from './QuickSearchModal'
 import { MobileNavDrawer } from './MobileNavDrawer'
-import { sanitizeRpcEndpoint } from '../utils/format'
 import type { StreamTransport } from '../services/blockStream'
 import type { TabKey } from './Tabs'
 
@@ -12,6 +11,8 @@ export interface HeaderProps {
   connected: boolean
   height: number
   chainId?: string | number
+  activeTab?: TabKey
+  stale?: boolean
   streamTransport?: StreamTransport
   onToggleStream?: () => void
   onEndpointChange: (url: string) => void
@@ -19,19 +20,30 @@ export interface HeaderProps {
   onSelectTab?: (tab: TabKey) => void
 }
 
-function formatStreamLabel(transport: StreamTransport): string {
-  switch (transport) {
-    case 'ws':
-      return 'WS LIVE'
-    case 'sse':
-      return 'SSE LIVE'
-    case 'connecting':
-      return 'STREAM SYNC'
-    case 'paused':
-      return 'STREAM PAUSED'
-    default:
-      return 'POLLING 5s'
+function resolveLiveStatus(
+  connected: boolean,
+  stale: boolean,
+  transport?: StreamTransport,
+): { label: string; stateClass: string } {
+  if (!connected) {
+    return { label: 'Offline', stateClass: 'state-offline' }
   }
+  if (transport === 'paused') {
+    return { label: 'Paused', stateClass: 'state-paused' }
+  }
+  if (stale) {
+    return { label: 'Stale', stateClass: 'state-stale' }
+  }
+  if (transport === 'ws') {
+    return { label: 'WS Live', stateClass: 'state-live' }
+  }
+  if (transport === 'sse') {
+    return { label: 'SSE Live', stateClass: 'state-live' }
+  }
+  if (transport === 'connecting') {
+    return { label: 'Syncing', stateClass: 'state-syncing' }
+  }
+  return { label: 'Live', stateClass: 'state-live' }
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -39,16 +51,14 @@ export const Header: React.FC<HeaderProps> = ({
   connected,
   height,
   chainId,
+  activeTab,
+  stale = false,
   streamTransport,
   onToggleStream,
   onEndpointChange,
   onQuickSearch,
   onSelectTab,
 }) => {
-  const [editingUrl, setEditingUrl] = useState(false)
-  const [tempUrl, setTempUrl] = useState(endpoint)
-  const [urlError, setUrlError] = useState<string | null>(null)
-  const [quickQuery, setQuickQuery] = useState('')
   const [cmdkOpen, setCmdkOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -63,29 +73,8 @@ export const Header: React.FC<HeaderProps> = ({
     return () => window.removeEventListener('keydown', handleCmdK)
   }, [])
 
-  const handleSaveEndpoint = () => {
-    try {
-      const cleaned = sanitizeRpcEndpoint(tempUrl)
-      setUrlError(null)
-      onEndpointChange(cleaned)
-      setEditingUrl(false)
-    } catch (err: any) {
-      setUrlError(err?.message || 'Invalid RPC endpoint')
-    }
-  }
-
-  const handleCancel = () => {
-    setUrlError(null)
-    setEditingUrl(false)
-  }
-
-  const handleQuickSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const clean = quickQuery.trim()
-    if (!clean || !onQuickSearch) return
-    onQuickSearch(clean)
-    setQuickQuery('')
-  }
+  const statusMeta = resolveLiveStatus(connected, stale, streamTransport)
+  const pillText = `${statusMeta.label} • Block #${height.toLocaleString('en-US')}`
 
   return (
     <>
@@ -95,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="brand-link-btn"
             onClick={() => onSelectTab?.('dashboard')}
-            title="Go to OENEXA Home"
+            title="Go to OENEXA Overview"
           >
             <div className="header-coin-wrap">
               <SpinningCoin />
@@ -108,29 +97,8 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </button>
 
-          <MegaMenu onSelectTab={onSelectTab} />
+          <MegaMenu activeTab={activeTab} onSelectTab={onSelectTab} />
         </div>
-
-        {onQuickSearch && (
-          <form onSubmit={handleQuickSubmit} className="header-search-form">
-            <input
-              type="text"
-              value={quickQuery}
-              onChange={(e) => setQuickQuery(e.target.value)}
-              placeholder="Quick jump: block # / tx hash / address..."
-              className="header-search-input font-mono"
-              aria-label="Global chain search"
-            />
-            <button
-              type="submit"
-              className="btn-sm primary"
-              disabled={!quickQuery.trim()}
-              aria-label="Go — Quick Jump"
-            >
-              Go
-            </button>
-          </form>
-        )}
 
         <div className="status-section">
           <button
@@ -138,84 +106,27 @@ export const Header: React.FC<HeaderProps> = ({
             className="cmdk-trigger-btn"
             onClick={() => setCmdkOpen(true)}
             aria-label="Search ⌘K — Open command search (Ctrl/Cmd + K)"
-            title="Search routes & ONX Chain (Ctrl/Cmd + K)"
+            title="Search blocks, tx hashes, addresses, or routes (Ctrl/Cmd + K)"
           >
             <span>Search</span>
             <kbd className="cmdk-kbd">⌘K</kbd>
           </button>
 
-          <div className="metric-pill">
-            <span className="pill-dot"></span>
-            <span>Block #{height.toLocaleString('en-US')}</span>
-          </div>
-
-          <div className={`status-pill ${connected ? 'online' : 'offline'}`}>
-            <span className="status-indicator"></span>
-            <span>{connected ? 'Online' : 'Offline'}</span>
-          </div>
-
-          {streamTransport && (
-            <button
-              type="button"
-              className={`stream-pill stream-${streamTransport}`}
-              onClick={onToggleStream}
-              disabled={!onToggleStream}
-              aria-label={`${formatStreamLabel(streamTransport)} — Toggle live block stream`}
-              title={
-                streamTransport === 'paused'
-                  ? 'Resume real-time WS/SSE block subscription'
-                  : 'Real-time transport active — click to pause/resume stream'
-              }
-            >
-              <span className="status-indicator"></span>
-              <span>{formatStreamLabel(streamTransport)}</span>
-            </button>
-          )}
-
-          {editingUrl ? (
-            <div className="endpoint-edit-wrap">
-              <div className="endpoint-edit">
-                <input
-                  type="text"
-                  value={tempUrl}
-                  onChange={(e) => {
-                    setTempUrl(e.target.value)
-                    if (urlError) setUrlError(null)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSaveEndpoint()
-                    if (e.key === 'Escape') handleCancel()
-                  }}
-                  className="endpoint-input"
-                  aria-label="RPC Endpoint"
-                />
-                <button type="button" onClick={handleSaveEndpoint} className="btn-sm primary">
-                  Save
-                </button>
-                <button type="button" onClick={handleCancel} className="btn-sm secondary">
-                  Cancel
-                </button>
-              </div>
-              {urlError && (
-                <span className="endpoint-error" role="alert">
-                  {urlError}
-                </span>
-              )}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setTempUrl(endpoint)
-                setUrlError(null)
-                setEditingUrl(true)
-              }}
-              className="endpoint-badge"
-              title="Click to edit ONX Chain RPC Endpoint"
-            >
-              {endpoint}
-            </button>
-          )}
+          <button
+            type="button"
+            className={`live-status-pill ${statusMeta.stateClass}`}
+            onClick={onToggleStream}
+            disabled={!onToggleStream}
+            aria-label={`${pillText} — Toggle live block stream`}
+            title={
+              streamTransport === 'paused'
+                ? 'Resume real-time WS/SSE block subscription'
+                : 'Live chain head & stream status — click to pause/resume stream'
+            }
+          >
+            <span className="status-indicator" aria-hidden="true"></span>
+            <span>{pillText}</span>
+          </button>
 
           <button
             type="button"
@@ -234,6 +145,8 @@ export const Header: React.FC<HeaderProps> = ({
         onClose={() => setCmdkOpen(false)}
         onSelectTab={onSelectTab}
         onQuickSearch={onQuickSearch}
+        endpoint={endpoint}
+        onEndpointChange={onEndpointChange}
       />
 
       <MobileNavDrawer
