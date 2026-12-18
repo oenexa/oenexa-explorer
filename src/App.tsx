@@ -393,9 +393,11 @@ export const App: React.FC = () => {
                 client={client}
                 endpoint={endpoint}
                 connected={connected}
+                stale={isStale}
                 liveInfo={chainInfo}
                 streamBlocks={streamBlocks}
                 streamTransport={streamTransport}
+                onToggleStream={() => setStreamPaused((prev) => !prev)}
                 onInspectQuery={navigateToExplorer}
                 onSelectTab={handleSelectTab}
               />

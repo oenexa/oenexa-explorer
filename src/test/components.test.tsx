@@ -506,4 +506,54 @@ describe('React Component Suite (TDD)', () => {
       expect(screen.getByText('100 blocks (~3m)')).toBeInTheDocument()
     })
   })
+
+  it('DashboardTab renders disconnected, stale, empty, error-retry, and feed toggle states cleanly', async () => {
+    const failingClient = createMockClient({
+      getRecentBlocks: vi.fn().mockResolvedValue([]),
+      getChainInfo: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('RPC timeout'))
+        .mockResolvedValue({
+          height: 105,
+          chainId: 1,
+          tip_hash: '0x' + 'aa'.repeat(32),
+          validators: 4,
+        }),
+    })
+    const onToggle = vi.fn()
+
+    const { rerender } = render(
+      <DashboardTab
+        client={failingClient}
+        connected={false}
+        stale={false}
+        streamTransport="polling"
+        onToggleStream={onToggle}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText(/RPC timeout/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/Node Disconnected/i)).toBeInTheDocument()
+
+    // Retry succeeds cleanly and verifies stale + empty states
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => {
+      expect(screen.getByText(/No recent blocks available/i)).toBeInTheDocument()
+    })
+
+    rerender(
+      <DashboardTab
+        client={failingClient}
+        connected={true}
+        stale={true}
+        streamTransport="ws"
+        onToggleStream={onToggle}
+      />,
+    )
+    expect(screen.getByText(/Stale Chain Telemetry/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause Feed' }))
+    expect(onToggle).toHaveBeenCalledTimes(1)
+  })
 })

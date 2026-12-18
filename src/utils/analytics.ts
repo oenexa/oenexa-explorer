@@ -19,6 +19,77 @@ export interface BlockWindowMetrics {
   points: BlockMetricPoint[]
 }
 
+export interface BlockIntervalPoint {
+  height: number
+  prevHeight: number
+  intervalSec: number
+  txCount: number
+  timestampMs: number
+}
+
+export interface BlockIntervalSeries {
+  points: BlockIntervalPoint[]
+  latestSec: number | null
+  minSec: number | null
+  avgSec: number | null
+  maxSec: number | null
+}
+
+/**
+ * Derives real consecutive block production intervals (in seconds) strictly from
+ * live `onxc_recentBlocks` timestamps without synthesizing missing samples.
+ */
+export function computeBlockIntervals(blocks: BlockInfo[]): BlockIntervalSeries {
+  if (!Array.isArray(blocks) || blocks.length < 2) {
+    return { points: [], latestSec: null, minSec: null, avgSec: null, maxSec: null }
+  }
+
+  const ordered = [...blocks]
+    .filter((b) => typeof b.height === 'number')
+    .sort((a, b) => a.height - b.height)
+
+  const points: BlockIntervalPoint[] = []
+  for (let i = 1; i < ordered.length; i++) {
+    const prev = ordered[i - 1]
+    const curr = ordered[i]
+    const heightDelta = curr.height - prev.height
+    const prevMs = timestampToMs(prev.timestamp)
+    const curMs = timestampToMs(curr.timestamp)
+    if (heightDelta <= 0 || prevMs === null || curMs === null || curMs < prevMs) continue
+
+    const intervalSec = (curMs - prevMs) / 1000 / heightDelta
+    const txCount = curr.tx_count ?? curr.txCount ?? (curr.transactions ? curr.transactions.length : 0)
+    points.push({
+      height: curr.height,
+      prevHeight: prev.height,
+      intervalSec,
+      txCount,
+      timestampMs: curMs,
+    })
+  }
+
+  if (points.length === 0) {
+    return { points: [], latestSec: null, minSec: null, avgSec: null, maxSec: null }
+  }
+
+  let sum = 0
+  let min = Number.POSITIVE_INFINITY
+  let max = 0
+  for (const pt of points) {
+    sum += pt.intervalSec
+    if (pt.intervalSec < min) min = pt.intervalSec
+    if (pt.intervalSec > max) max = pt.intervalSec
+  }
+
+  return {
+    points,
+    latestSec: points[points.length - 1].intervalSec,
+    minSec: min,
+    avgSec: sum / points.length,
+    maxSec: max,
+  }
+}
+
 export function computeBlockWindowMetrics(blocks: BlockInfo[]): BlockWindowMetrics {
   if (!Array.isArray(blocks) || blocks.length === 0) {
     return {

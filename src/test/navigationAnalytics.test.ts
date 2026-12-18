@@ -6,7 +6,7 @@ import {
   parseAppRoute,
   parseExplorerUrl,
 } from '../utils/navigation'
-import { computeBlockWindowMetrics } from '../utils/analytics'
+import { computeBlockIntervals, computeBlockWindowMetrics } from '../utils/analytics'
 import type { BlockInfo } from '../types/rpc'
 
 describe('URL routing & block window analytics', () => {
@@ -74,5 +74,24 @@ describe('URL routing & block window analytics', () => {
     expect(metrics.avgGasUtilPct).toBeCloseTo(30.0, 2)
     expect(metrics.totalBurnedNanoOnxc).toBe(1000n)
     expect(metrics.points.map((p) => p.height)).toEqual([100, 102])
+
+    // Real block interval series calculation
+    expect(computeBlockIntervals([])).toEqual({
+      points: [],
+      latestSec: null,
+      minSec: null,
+      avgSec: null,
+      maxSec: null,
+    })
+    const intervals = computeBlockIntervals([
+      { height: 10, hash: '01'.repeat(32), timestamp: 1700000000, tx_count: 1 },
+      { height: 11, hash: '02'.repeat(32), timestamp: 1700000002, tx_count: 2 },
+      { height: 12, hash: '03'.repeat(32), timestamp: 1700000005, tx_count: 0 },
+    ])
+    expect(intervals.points).toHaveLength(2)
+    expect(intervals.minSec).toBeCloseTo(2.0, 2)
+    expect(intervals.maxSec).toBeCloseTo(3.0, 2)
+    expect(intervals.avgSec).toBeCloseTo(2.5, 2)
+    expect(intervals.latestSec).toBeCloseTo(3.0, 2)
   })
 })

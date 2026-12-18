@@ -12,19 +12,24 @@ import type {
 } from '../types/rpc'
 import type { TabKey } from './Tabs'
 import { formatNanoOnxc } from '../utils/format'
-import { RecentActivityCard } from './RecentActivityCard'
 import { LiveTerminal } from './LiveTerminal'
 import { StatTile } from './ui/StatTile'
 import { SkeletonCard } from './ui/Skeleton'
 import { ConsensusStatusCard } from './dashboard/ConsensusStatusCard'
+import { LatestBlockHero } from './dashboard/LatestBlockHero'
+import { BlockIntervalChart } from './dashboard/BlockIntervalChart'
+import { LatestBlocksTable } from './dashboard/LatestBlocksTable'
+import { LatestTransactionsCard } from './dashboard/LatestTransactionsCard'
 
 export interface DashboardTabProps {
   client: ONXCClient
   endpoint?: string
   connected?: boolean
+  stale?: boolean
   liveInfo?: ChainInfo | null
   streamBlocks?: BlockInfo[]
   streamTransport?: StreamTransport
+  onToggleStream?: () => void
   onInspectQuery?: (query: string) => void
   onSelectTab?: (tab: TabKey) => void
 }
@@ -43,9 +48,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   client,
   endpoint,
   connected,
+  stale = false,
   liveInfo,
   streamBlocks,
   streamTransport,
+  onToggleStream,
   onInspectQuery,
   onSelectTab,
 }) => {
@@ -173,14 +180,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       .slice(0, 12)
   }, [recentBlocks, streamBlocks])
 
-  const handlePrimaryExplore = () => {
-    const tipHash = chainInfo?.tipHash ?? chainInfo?.tip_hash
-    if (tipHash && tipHash !== 'Genesis' && onInspectQuery) {
-      onInspectQuery(tipHash)
-      return
-    }
-    onSelectTab?.('explorer')
-  }
+  const latestMergedBlock = mergedRecentBlocks[0]
 
   return (
     <section className="tab-pane">
@@ -192,20 +192,32 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             {restStatus ? ` (${restStatus.network} • ${restStatus.version})` : ''}.
           </p>
         </div>
-        <div className="btn-group">
-          <button type="button" className="btn primary" onClick={handlePrimaryExplore}>
-            Explore ONX Chain
-          </button>
-          <button
-            type="button"
-            onClick={() => void fetchStatus()}
-            className="btn secondary"
-            disabled={loading}
-          >
-            {loading ? 'Refreshing...' : 'Refresh'}
+      </div>
+
+      {connected === false && !loading && (
+        <div className="alert-box error mb-3" role="alert">
+          <span>
+            Node Disconnected — Unable to reach live telemetry at{' '}
+            <code>{endpoint ?? client.getEndpoint()}</code>.
+          </span>
+          <button type="button" onClick={() => void fetchStatus()} className="btn-sm secondary">
+            Reconnect
           </button>
         </div>
-      </div>
+      )}
+
+      {stale && connected && streamTransport !== 'paused' && (
+        <div className="alert-box warning mb-3" role="status">
+          <div className="card-header-flex">
+            <span>
+              Stale Chain Telemetry — No new block updates received recently; figures below show the last confirmed snapshot.
+            </span>
+            <button type="button" onClick={() => void fetchStatus()} className="btn-sm secondary">
+              Sync Now
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="alert-box error mb-3" role="alert">
@@ -219,7 +231,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       {loading && !chainInfo && <SkeletonCard title="Loading node status..." />}
 
       {chainInfo && (() => {
-        const chainId = chainInfo.chainId ?? chainInfo.chain_id ?? '--'
         const height = typeof chainInfo.height === 'number' ? chainInfo.height : undefined
         const validators = typeof chainInfo.validators === 'number' ? chainInfo.validators : undefined
         const round = typeof chainInfo.round === 'number' ? chainInfo.round : undefined
@@ -229,27 +240,33 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             : undefined
         const baseFee = chainInfo.baseFee ?? chainInfo.base_fee ?? feeEstimate?.baseFee ?? undefined
         const gasLimit = chainInfo.gasLimit ?? chainInfo.gas_limit ?? undefined
-        const gasTargetRatio = chainInfo.gasTargetRatio ?? chainInfo.gas_target_ratio ?? undefined
         const tipHash = chainInfo.tipHash ?? chainInfo.tip_hash ?? ''
-        const peers = chainInfo.peerCount ?? chainInfo.peer_count ?? 0
 
         return (
           <>
-            <div className="metrics-grid metrics-grid-4">
-              <StatTile
-                label="Chain ID"
-                value={chainId}
-                tone="highlight"
-                foot={`NIST ML-DSA-65 • ${peers} Peers`}
+            <div className="overview-top-grid">
+              <LatestBlockHero
+                chainInfo={chainInfo}
+                latestBlock={latestMergedBlock}
+                restStatus={restStatus}
+                connected={connected ?? !error}
+                loading={loading}
+                streamTransport={streamTransport}
+                onToggleStream={onToggleStream}
+                onRefresh={() => void fetchStatus()}
+                onInspectBlock={(q) => onInspectQuery?.(q)}
               />
-              <StatTile
-                label="Block Height"
-                value={height !== undefined ? height.toLocaleString('en-US') : '--'}
-                foot={`2s BFT Slot • ${peers} Peers`}
+              <BlockIntervalChart
+                blocks={mergedRecentBlocks}
+                onInspectBlock={(h) => onInspectQuery?.(String(h))}
               />
+            </div>
+
+            <div className="metrics-grid metrics-grid-4 mt-4">
               <StatTile
                 label="Base Fee (EIP-1559)"
                 value={baseFee !== undefined ? `${baseFee.toLocaleString('en-US')} nano-ONXC` : '--'}
+                tone="highlight"
                 foot={
                   feeEstimate?.transferStandardNano !== undefined
                     ? `Std Transfer: ${feeEstimate.transferStandardNano} nano-ONXC`
@@ -257,60 +274,61 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 }
               />
               <StatTile
-                label="Active Validators"
-                value={validators !== undefined ? validators.toLocaleString('en-US') : '--'}
+                label="Circulating Supply"
+                value={
+                  typeof tokenomics?.circulating_supply_onxc === 'number'
+                    ? `${tokenomics.circulating_supply_onxc.toLocaleString('en-US', {
+                        maximumFractionDigits: 2,
+                      })} ONXC`
+                    : '--'
+                }
+                foot={
+                  typeof tokenomics?.max_supply_onxc === 'number'
+                    ? `Cap: ${tokenomics.max_supply_onxc.toLocaleString('en-US')} ONXC`
+                    : '100,000,000 ONXC Hard Cap'
+                }
+              />
+              <StatTile
+                label="Block Reward"
+                value={
+                  typeof tokenomics?.current_block_reward_onxc === 'number'
+                    ? `${tokenomics.current_block_reward_onxc.toFixed(4)} ONXC`
+                    : '--'
+                }
+                tone="green"
+                foot={
+                  typeof tokenomics?.halving_era === 'number'
+                    ? `Era #${tokenomics.halving_era} • ${(tokenomics.halving_countdown_blocks ?? 0).toLocaleString('en-US')} left`
+                    : 'Deterministic Emission Schedule'
+                }
+              />
+              <StatTile
+                label="Mempool Size"
+                value={mempoolSize !== undefined ? `${mempoolSize} txs` : '--'}
                 foot={
                   <>
-                    Round {round ?? '--'} Proposer
+                    Priority Fee Heap • Round {round ?? '--'}
                     {totalDelegated
                       ? ` • ${formatNanoOnxc(totalDelegated.total_delegated, 2)} ONXC staked`
                       : ''}
                   </>
                 }
               />
-              <StatTile
-                label="Mempool Size"
-                value={mempoolSize !== undefined ? `${mempoolSize} txs` : '--'}
-                foot="Priority Fee Heap"
+            </div>
+
+            <div className="overview-tables-grid mt-4">
+              <LatestBlocksTable
+                blocks={mergedRecentBlocks}
+                loading={loading}
+                onInspectBlock={(h) => onInspectQuery?.(String(h))}
+                onViewAllBlocks={() => onSelectTab?.('explorer')}
               />
-              <StatTile
-                label="Gas Target Ratio"
-                value={gasTargetRatio !== undefined ? `${(gasTargetRatio * 100).toFixed(1)}%` : '--'}
-                foot="Target: 50% / Block"
+              <LatestTransactionsCard
+                blocks={mergedRecentBlocks}
+                loading={loading}
+                onInspectTx={(hash) => onInspectQuery?.(hash)}
+                onInspectBlock={(h) => onInspectQuery?.(String(h))}
               />
-              {tokenomics && (
-                <>
-                  <StatTile
-                    label="Circulating Supply"
-                    value={
-                      typeof tokenomics.circulating_supply_onxc === 'number'
-                        ? `${tokenomics.circulating_supply_onxc.toLocaleString('en-US', {
-                            maximumFractionDigits: 2,
-                          })} ONXC`
-                        : '--'
-                    }
-                    foot={
-                      typeof tokenomics.max_supply_onxc === 'number'
-                        ? `Cap: ${tokenomics.max_supply_onxc.toLocaleString('en-US')} ONXC`
-                        : 'Hard Supply Cap Enforced'
-                    }
-                  />
-                  <StatTile
-                    label="Block Reward"
-                    value={
-                      typeof tokenomics.current_block_reward_onxc === 'number'
-                        ? `${tokenomics.current_block_reward_onxc.toFixed(4)} ONXC`
-                        : '--'
-                    }
-                    tone="green"
-                    foot={
-                      typeof tokenomics.halving_era === 'number'
-                        ? `Era #${tokenomics.halving_era} • ${(tokenomics.halving_countdown_blocks ?? 0).toLocaleString('en-US')} left`
-                        : 'Deterministic Emission Schedule'
-                    }
-                  />
-                </>
-              )}
             </div>
 
             <div className="dashboard-lower-split">
@@ -336,11 +354,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 />
               </div>
             </div>
-
-            <RecentActivityCard
-              blocks={mergedRecentBlocks}
-              onInspectBlock={(h) => onInspectQuery?.(String(h))}
-            />
           </>
         )
       })()}

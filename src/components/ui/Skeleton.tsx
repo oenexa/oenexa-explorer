@@ -40,3 +40,15 @@ export const SkeletonCard: React.FC<{ title?: string }> = ({ title = 'Loading ON
     <p className="text-muted mt-3">{title}</p>
   </div>
 )
+
+export const SkeletonRows: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
+  <div className="detail-table" role="status" aria-live="polite" aria-label="Loading table rows">
+    {Array.from({ length: rows }, (_, idx) => (
+      <div key={idx} className="detail-row">
+        <Skeleton width="28%" height="1rem" />
+        <Skeleton width="42%" height="1rem" />
+        <Skeleton width="18%" height="1rem" />
+      </div>
+    ))}
+  </div>
+)

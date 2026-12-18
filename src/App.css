@@ -1521,11 +1521,130 @@ select.form-input option {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 0.3rem;
-  padding: 0;
+  padding: 0 0.25rem;
 }
 
 .sort-btn:hover {
   color: var(--accent-mint);
+}
+
+/* ==========================================================================
+   Overview Hero, Block Interval SVG Chart & Live Feed Grids
+   ========================================================================== */
+.overview-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.overview-hero-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  background: linear-gradient(160deg, #101524 0%, var(--bg-card) 60%);
+}
+
+.hero-height-value {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  line-height: 1.05;
+}
+
+.hero-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.hero-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.interval-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.interval-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-card-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.interval-stat-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.interval-stat-val {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.interval-chart-wrap {
+  width: 100%;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card-sm);
+  padding: 0.65rem;
+}
+
+.interval-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-bar-interactive {
+  cursor: pointer;
+}
+
+.overview-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.empty-state-box {
+  padding: 1.1rem;
+  border-radius: var(--radius-card-sm);
+  border: 1px dashed var(--border-control);
+  background: var(--bg-canvas);
+  text-align: center;
+}
+
+@media (max-width: 1120px) {
+  .overview-top-grid,
+  .overview-tables-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-meta-grid,
+  .interval-stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 

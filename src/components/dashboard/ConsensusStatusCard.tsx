@@ -1,6 +1,7 @@
 import React from 'react'
 import type { NodeRestStatus, NormalizedFeeEstimate, QuantumSecurityReport } from '../../types/rpc'
 import { CopyButton } from '../common/CopyButton'
+import { HashDisplay } from '../common/HashDisplay'
 
 export interface ConsensusStatusCardProps {
   tipHash: string
@@ -24,23 +25,17 @@ export const ConsensusStatusCard: React.FC<ConsensusStatusCardProps> = ({
       <h2 className="card-title">Node Identity &amp; Consensus</h2>
       <div className="info-row">
         <span className="info-key">Tip Block Hash:</span>
-        <div className="copy-inline-group">
-          {tipHash && tipHash !== 'Genesis' && onInspectQuery ? (
-            <button
-              type="button"
-              className="link-code-btn break-all text-cyan"
-              onClick={() => onInspectQuery(tipHash)}
-              title="Inspect tip block in Explorer"
-            >
-              {tipHash}
-            </button>
-          ) : (
-            <code className="info-val break-all">{tipHash || '--'}</code>
-          )}
-          {tipHash && tipHash !== 'Genesis' && (
-            <CopyButton value={tipHash} label="Copy" ariaLabel="Copy tip block hash" />
-          )}
-        </div>
+        {tipHash && tipHash !== 'Genesis' ? (
+          <HashDisplay
+            value={tipHash}
+            mode="truncate"
+            label="consensus tip block hash"
+            copyAriaLabel="Copy consensus tip hash"
+            onInspect={onInspectQuery ? () => onInspectQuery(tipHash) : undefined}
+          />
+        ) : (
+          <span className="info-val">{tipHash || '--'}</span>
+        )}
       </div>
       <div className="info-row">
         <span className="info-key">Block Gas Limit:</span>
