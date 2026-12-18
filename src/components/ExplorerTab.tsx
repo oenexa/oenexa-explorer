@@ -5,6 +5,8 @@ import { formatNanoOnxc, isHexAddress, isHexHash64 } from '../utils/format'
 import { BlockDetailCard } from './explorer/BlockDetailCard'
 import { TxReceiptCard } from './explorer/TxReceiptCard'
 import { AccountOverviewCard } from './explorer/AccountOverviewCard'
+import { RecentBlocksCard } from './explorer/RecentBlocksCard'
+import { SkeletonCard } from './ui/Skeleton'
 import type { ExplorerQueryKind } from '../utils/navigation'
 
 export interface ExplorerTabProps {
@@ -52,7 +54,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   const fetchRecent = useCallback(async () => {
     setLoadingRecent(true)
     try {
-      const blocks = await client.getRecentBlocks(8)
+      const blocks = await client.getRecentBlocks(20)
       if (Array.isArray(blocks) && blocks.length > 0) {
         setRecentBlocks(blocks)
       }
@@ -294,19 +296,16 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   }, [initialQuery, initialQueryKind, handleSearch])
 
   const displayedRecentBlocks = useMemo(() => {
-    if (autoRefreshPaused || !Array.isArray(streamBlocks) || streamBlocks.length === 0) {
-      return recentBlocks
-    }
     const byHeight = new Map<number, BlockInfo>()
     for (const b of recentBlocks) {
       if (b && typeof b.height === 'number') byHeight.set(b.height, b)
     }
-    for (const b of streamBlocks) {
-      if (b && typeof b.height === 'number') byHeight.set(b.height, b)
+    if (!autoRefreshPaused && Array.isArray(streamBlocks)) {
+      for (const b of streamBlocks) {
+        if (b && typeof b.height === 'number') byHeight.set(b.height, b)
+      }
     }
     return Array.from(byHeight.values())
-      .sort((a, b) => b.height - a.height)
-      .slice(0, 8)
   }, [recentBlocks, streamBlocks, autoRefreshPaused])
 
   return (
@@ -346,12 +345,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         </div>
       )}
 
-      {loading && (
-        <div className="loading-container">
-          <div className="spinner"></div>
-          <p>Querying ONX Chain state...</p>
-        </div>
-      )}
+      {loading && <SkeletonCard title="Querying ONX Chain state..." />}
 
       {block && (
         <BlockDetailCard
@@ -373,93 +367,25 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
 
       {accountView && <AccountOverviewCard {...accountView} />}
 
-      <div className="card mt-4">
-        <div className="card-header-flex">
-          <h3 className="card-title">Live Recent Blocks</h3>
-          <div className="btn-group">
-            <button
-              type="button"
-              onClick={() => setAutoRefreshPaused((prev) => !prev)}
-              className="btn-sm secondary"
-              aria-label={autoRefreshPaused ? 'Resume Feed' : 'Pause Feed'}
-            >
-              {autoRefreshPaused ? 'Resume Feed' : 'Pause Feed'}
-            </button>
-            <button
-              onClick={() => void fetchRecent()}
-              className="btn-sm secondary"
-              disabled={loadingRecent}
-              aria-label="Refresh recent blocks"
-            >
-              {loadingRecent ? 'Refreshing...' : 'Refresh Feed'}
-            </button>
-          </div>
-        </div>
-
-        {recentError && displayedRecentBlocks.length === 0 && (
-          <div className="alert-box error mb-3" role="alert">
-            <span>{recentError}</span>
-          </div>
-        )}
-
-        {displayedRecentBlocks.length > 0 ? (
-          <div className="table-responsive">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Height</th>
-                  <th>Hash</th>
-                  <th>Proposer</th>
-                  <th>Tx Count</th>
-                  <th>Gas Used</th>
-                  <th>Base Fee</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayedRecentBlocks.map((b) => (
-                  <tr key={b.height}>
-                    <td><strong className="text-cyan">#{b.height}</strong></td>
-                    <td><code className="tx-hash-badge">{b.hash ? `${b.hash.slice(0, 14)}...` : '-'}</code></td>
-                    <td>
-                      <code className="addr-badge">
-                        {b.validator_addr
-                          ? `${b.validator_addr.slice(0, 12)}...`
-                          : b.proposer
-                            ? `${b.proposer.slice(0, 12)}...`
-                            : 'Validator'}
-                      </code>
-                    </td>
-                    <td><span className="badge secondary">{b.tx_count ?? b.txCount ?? 0} txs</span></td>
-                    <td>{(b.gas_used ?? b.gasUsed ?? 0).toLocaleString('en-US')}</td>
-                    <td>{b.base_fee ?? b.baseFee ?? 7} nano-ONXC</td>
-                    <td>
-                      <button
-                        onClick={() => {
-                          resetResults()
-                          setBlock(b)
-                          const hStr = String(b.height)
-                          lastAutoQueryRef.current = hStr
-                          setQuery(hStr)
-                          onQueryChange?.(hStr, 'block')
-                          if (typeof window.scrollTo === 'function') {
-                            window.scrollTo({ top: 0, behavior: 'smooth' })
-                          }
-                        }}
-                        className="btn-sm primary"
-                      >
-                        Inspect
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty-text">Loading live blocks from ONX Protocol consensus engine...</p>
-        )}
-      </div>
+      <RecentBlocksCard
+        blocks={displayedRecentBlocks}
+        loadingRecent={loadingRecent}
+        recentError={recentError}
+        autoRefreshPaused={autoRefreshPaused}
+        onTogglePause={() => setAutoRefreshPaused((prev) => !prev)}
+        onRefresh={() => void fetchRecent()}
+        onInspectBlock={(b) => {
+          resetResults()
+          setBlock(b)
+          const hStr = String(b.height)
+          lastAutoQueryRef.current = hStr
+          setQuery(hStr)
+          onQueryChange?.(hStr, 'block')
+          if (typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }
+        }}
+      />
     </section>
   )
 }

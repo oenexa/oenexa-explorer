@@ -439,4 +439,66 @@ describe('React Component Suite (TDD)', () => {
       fetchSpy.mockRestore()
     }
   })
+
+  it('ExplorerTab supports sorting and pagination across recent blocks cleanly', async () => {
+    const blocks = Array.from({ length: 7 }, (_, i) => ({
+      height: 200 + i,
+      hash: `0x${(200 + i).toString(16).padStart(64, '0')}`,
+      timestamp: 1700000000 + i,
+      tx_count: 6 - i,
+      gas_used: 21000 * (i + 1),
+      base_fee: 10 + i,
+      validator_addr: '0x' + 'aa'.repeat(32),
+    }))
+    const client = createMockClient({
+      getRecentBlocks: vi.fn().mockResolvedValue(blocks),
+    })
+
+    render(<ExplorerTab client={client} />)
+    await waitFor(() => {
+      expect(screen.getByText('#206')).toBeInTheDocument()
+    })
+    expect(screen.getByText(/Showing page 1 of 2 \(7 blocks\)/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next Page' }))
+    expect(screen.getByText('#201')).toBeInTheDocument()
+
+    // Toggle sort by Height ascending -> lowest height (#200) moves to page 1
+    fireEvent.click(screen.getByRole('button', { name: /Height/i }))
+    expect(screen.getByText('#200')).toBeInTheDocument()
+  })
+
+  it('ValidatorsTab formats consensus unbonding_period_blocks dynamically without stale 24h fallback', async () => {
+    const client = createMockClient({
+      getQuantumSecurityReport: vi.fn().mockResolvedValue({
+        network: 'oenexa-mainnet-1',
+        chain_id: 1,
+        height: 100,
+        quantum_security_level: 'ML-DSA-65',
+        supported_algorithms: ['ML-DSA-65'],
+        validator_consensus_state: 'HEALTHY_BFT_POS',
+        active_validators: 1,
+        validator_address: '0x' + '11'.repeat(32),
+        mempool_size: 0,
+        mempool_capacity: 1000,
+        anti_mev_protection: true,
+        dynamic_fee_eviction: true,
+        shielded_pool_active: false,
+        shielded_proof_system: 'disabled-fail-closed',
+      }),
+      getStakingInfo: vi.fn().mockResolvedValue({
+        height: 100,
+        target_bonded_ratio: 0.67,
+        estimated_apy_at_50pct: 12,
+        estimated_apy_at_67pct: 9,
+        estimated_apy_at_80pct: 7,
+        active_validators: 1,
+        unbonding_period_blocks: 100,
+      }),
+    })
+
+    render(<ValidatorsTab client={client} />)
+    await waitFor(() => {
+      expect(screen.getByText('100 blocks (~3m)')).toBeInTheDocument()
+    })
+  })
 })

@@ -57,14 +57,17 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
           : null
       : null
   const effectiveGas = selectedOp.id === 'deploy' ? selectedOp.gas + clampedBytes * 68 : selectedOp.gas
-  const baseFee = feeEstimate?.baseFee ?? 10
+  const baseFee = feeEstimate?.baseFee ?? null
   const tip =
-    tier === 'slow'
-      ? (feeEstimate?.slowTip ?? 1)
-      : tier === 'fast'
-        ? (feeEstimate?.fastTip ?? 5)
-        : (feeEstimate?.standardTip ?? 2)
-  const totalNano = BigInt(effectiveGas) * BigInt(baseFee + tip)
+    feeEstimate === null
+      ? null
+      : tier === 'slow'
+        ? feeEstimate.slowTip
+        : tier === 'fast'
+          ? feeEstimate.fastTip
+          : feeEstimate.standardTip
+  const totalNano =
+    baseFee !== null && tip !== null ? BigInt(effectiveGas) * BigInt(baseFee + tip) : null
 
   return (
     <section className="tab-pane">
@@ -204,9 +207,15 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
                 value={tier}
                 onChange={(e) => setTier(e.target.value as 'slow' | 'standard' | 'fast')}
               >
-                <option value="slow">Slow (+{feeEstimate?.slowTip ?? 1} nano-ONXC/gas)</option>
-                <option value="standard">Standard (+{feeEstimate?.standardTip ?? 2} nano-ONXC/gas)</option>
-                <option value="fast">Fast (+{feeEstimate?.fastTip ?? 5} nano-ONXC/gas)</option>
+                <option value="slow">
+                  Slow ({feeEstimate ? `+${feeEstimate.slowTip} nano-ONXC/gas` : 'awaiting RPC'})
+                </option>
+                <option value="standard">
+                  Standard ({feeEstimate ? `+${feeEstimate.standardTip} nano-ONXC/gas` : 'awaiting RPC'})
+                </option>
+                <option value="fast">
+                  Fast ({feeEstimate ? `+${feeEstimate.fastTip} nano-ONXC/gas` : 'awaiting RPC'})
+                </option>
               </select>
             </div>
 
@@ -239,13 +248,17 @@ export const DeveloperHubTab: React.FC<DeveloperHubTabProps> = ({ client, onSele
             <div className="detail-row">
               <span className="detail-key">Effective Gas Price (BaseFee Burn + Tip):</span>
               <span className="detail-val">
-                {baseFee} + {tip} = {baseFee + tip} nano-ONXC/gas
+                {baseFee !== null && tip !== null
+                  ? `${baseFee} + ${tip} = ${baseFee + tip} nano-ONXC/gas`
+                  : '-- (RPC fee guide offline)'}
               </span>
             </div>
             <div className="detail-row">
               <span className="detail-key">Estimated Total Fee (Exact BigInt):</span>
               <span className="detail-val text-green">
-                {formatNanoOnxc(totalNano, 9)} ONXC ({totalNano.toLocaleString('en-US')} nano-ONXC)
+                {totalNano !== null
+                  ? `${formatNanoOnxc(totalNano, 9)} ONXC (${totalNano.toLocaleString('en-US')} nano-ONXC)`
+                  : '-- (awaiting live onxc_feeEstimate)'}
               </span>
             </div>
             <div className="detail-row">

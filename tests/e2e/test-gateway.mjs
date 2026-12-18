@@ -272,7 +272,7 @@ function handleRpcMethod(method, params = []) {
         estimated_apy_at_67pct: 11.2,
         estimated_apy_at_80pct: 9.4,
         active_validators: 4,
-        unbonding_period_blocks: 43200,
+        unbonding_period_blocks: 100,
       }
     case 'onxc_feeEstimate':
       return {

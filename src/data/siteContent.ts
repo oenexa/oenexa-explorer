@@ -36,7 +36,8 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         label: 'Quantum Wallet',
-        description: 'ML-DSA-65 key preview, BigInt unit converter, offline broadcast, and WASM calls.',
+        description:
+          'Non-custodial Argon2id + AES-256-GCM browser vault, local WASM ML-DSA-65 signing, and BigInt unit tools.',
         tab: 'wallet',
       },
       {

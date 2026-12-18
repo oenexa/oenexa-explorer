@@ -219,7 +219,20 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
                 </div>
                 <div className="detail-row">
                   <span className="detail-key">Unbonding Delay</span>
-                  <span className="detail-val">{(staking.unbonding_period_blocks ?? 43200).toLocaleString('en-US')} blocks (~24h)</span>
+                  <span className="detail-val">
+                    {typeof staking.unbonding_period_blocks === 'number'
+                      ? (() => {
+                          const totalSec = staking.unbonding_period_blocks * 2
+                          const unit =
+                            totalSec < 120
+                              ? `~${totalSec}s`
+                              : totalSec < 7200
+                                ? `~${Math.round(totalSec / 60)}m`
+                                : `~${Number((totalSec / 3600).toFixed(1))}h`
+                          return `${staking.unbonding_period_blocks.toLocaleString('en-US')} blocks (${unit})`
+                        })()
+                      : '--'}
+                  </span>
                 </div>
               </div>
             </div>

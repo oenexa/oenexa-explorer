@@ -164,4 +164,26 @@ describe('OENEXA Portal v3.0 Upgrade Suite', () => {
     rerender(<Footer onSelectTab={onSelectTab} />)
     expect(screen.getByText('OENEXA • ONX Chain Explorer v3.0.0')).toBeInTheDocument()
   })
+
+  it('NetworkTab and DeveloperHubTab fail closed cleanly without offline fabricated metrics', async () => {
+    const offlineClient = {
+      getEndpoint: vi.fn().mockReturnValue('/rpc'),
+      getChainInfo: vi.fn().mockRejectedValue(new Error('offline')),
+      getRestStatus: vi.fn().mockRejectedValue(new Error('offline')),
+      getQuantumSecurityReport: vi.fn().mockRejectedValue(new Error('offline')),
+      getNormalizedFeeEstimate: vi.fn().mockRejectedValue(new Error('offline')),
+    } as unknown as ONXCClient
+
+    render(<NetworkTab client={offlineClient} />)
+    await waitFor(() => {
+      expect(screen.getAllByText('Unavailable').length).toBeGreaterThanOrEqual(2)
+    })
+    expect(screen.queryByText('mainnet')).not.toBeInTheDocument()
+
+    render(<DeveloperHubTab client={offlineClient} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Fee Calculator' }))
+    await waitFor(() => {
+      expect(screen.getByText(/awaiting live onxc_feeEstimate/i)).toBeInTheDocument()
+    })
+  })
 })

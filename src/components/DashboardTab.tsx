@@ -12,9 +12,11 @@ import type {
 } from '../types/rpc'
 import type { TabKey } from './Tabs'
 import { formatNanoOnxc } from '../utils/format'
-import { CopyButton } from './common/CopyButton'
 import { RecentActivityCard } from './RecentActivityCard'
 import { LiveTerminal } from './LiveTerminal'
+import { StatTile } from './ui/StatTile'
+import { SkeletonCard } from './ui/Skeleton'
+import { ConsensusStatusCard } from './dashboard/ConsensusStatusCard'
 
 export interface DashboardTabProps {
   client: ONXCClient
@@ -215,173 +217,112 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
       )}
 
-      {loading && !chainInfo && (
-        <div className="card">
-          <div className="loading-container">
-            <div className="spinner"></div>
-            <p>Loading node status...</p>
-          </div>
-        </div>
-      )}
+      {loading && !chainInfo && <SkeletonCard title="Loading node status..." />}
 
       {chainInfo && (() => {
-        const chainId = chainInfo.chainId ?? chainInfo.chain_id ?? '1'
-        const height = chainInfo.height ?? 0
-        const validators = chainInfo.validators ?? 1
-        const round = chainInfo.round ?? 0
-        const mempoolSize = chainInfo.mempoolSize ?? chainInfo.mempool_len ?? 0
-        const baseFee = chainInfo.baseFee ?? chainInfo.base_fee ?? feeEstimate?.baseFee ?? 7
-        const gasLimit = chainInfo.gasLimit ?? chainInfo.gas_limit ?? 500_000_000
-        const gasTargetRatio = chainInfo.gasTargetRatio ?? chainInfo.gas_target_ratio ?? 0.5
-        const tipHash = chainInfo.tipHash ?? chainInfo.tip_hash ?? 'Genesis'
+        const chainId = chainInfo.chainId ?? chainInfo.chain_id ?? '--'
+        const height = typeof chainInfo.height === 'number' ? chainInfo.height : undefined
+        const validators = typeof chainInfo.validators === 'number' ? chainInfo.validators : undefined
+        const round = typeof chainInfo.round === 'number' ? chainInfo.round : undefined
+        const mempoolSize =
+          typeof (chainInfo.mempoolSize ?? chainInfo.mempool_len) === 'number'
+            ? (chainInfo.mempoolSize ?? chainInfo.mempool_len)
+            : undefined
+        const baseFee = chainInfo.baseFee ?? chainInfo.base_fee ?? feeEstimate?.baseFee ?? undefined
+        const gasLimit = chainInfo.gasLimit ?? chainInfo.gas_limit ?? undefined
+        const gasTargetRatio = chainInfo.gasTargetRatio ?? chainInfo.gas_target_ratio ?? undefined
+        const tipHash = chainInfo.tipHash ?? chainInfo.tip_hash ?? ''
         const peers = chainInfo.peerCount ?? chainInfo.peer_count ?? 0
 
         return (
           <>
             <div className="metrics-grid metrics-grid-4">
-              <div className="metric-card">
-                <span className="metric-label">Chain ID</span>
-                <span className="metric-value highlight">{chainId}</span>
-                <span className="metric-foot">NIST ML-DSA-65 • {peers} Peers</span>
-              </div>
-
-              <div className="metric-card">
-                <span className="metric-label">Block Height</span>
-                <span className="metric-value">{height.toLocaleString('en-US')}</span>
-                <span className="metric-foot">2s BFT Slot • {peers} Peers</span>
-              </div>
-
-              <div className="metric-card">
-                <span className="metric-label">Base Fee (EIP-1559)</span>
-                <span className="metric-value">{baseFee} nano-ONXC</span>
-                <span className="metric-foot">
-                  {feeEstimate?.transferStandardNano !== undefined
+              <StatTile
+                label="Chain ID"
+                value={chainId}
+                tone="highlight"
+                foot={`NIST ML-DSA-65 • ${peers} Peers`}
+              />
+              <StatTile
+                label="Block Height"
+                value={height !== undefined ? height.toLocaleString('en-US') : '--'}
+                foot={`2s BFT Slot • ${peers} Peers`}
+              />
+              <StatTile
+                label="Base Fee (EIP-1559)"
+                value={baseFee !== undefined ? `${baseFee.toLocaleString('en-US')} nano-ONXC` : '--'}
+                foot={
+                  feeEstimate?.transferStandardNano !== undefined
                     ? `Std Transfer: ${feeEstimate.transferStandardNano} nano-ONXC`
-                    : 'Dynamic Gas Elasticity'}
-                </span>
-              </div>
-
-              <div className="metric-card">
-                <span className="metric-label">Active Validators</span>
-                <span className="metric-value">{validators}</span>
-                <span className="metric-foot">
-                  Round {round} Proposer
-                  {totalDelegated
-                    ? ` • ${formatNanoOnxc(totalDelegated.total_delegated, 2)} ONXC staked`
-                    : ''}
-                </span>
-              </div>
-
-              <div className="metric-card">
-                <span className="metric-label">Mempool Size</span>
-                <span className="metric-value">{mempoolSize} txs</span>
-                <span className="metric-foot">Priority Fee Heap</span>
-              </div>
-
-              <div className="metric-card">
-                <span className="metric-label">Gas Target Ratio</span>
-                <span className="metric-value">{(gasTargetRatio * 100).toFixed(1)}%</span>
-                <span className="metric-foot">Target: 50% / Block</span>
-              </div>
-
+                    : 'Dynamic Gas Elasticity'
+                }
+              />
+              <StatTile
+                label="Active Validators"
+                value={validators !== undefined ? validators.toLocaleString('en-US') : '--'}
+                foot={
+                  <>
+                    Round {round ?? '--'} Proposer
+                    {totalDelegated
+                      ? ` • ${formatNanoOnxc(totalDelegated.total_delegated, 2)} ONXC staked`
+                      : ''}
+                  </>
+                }
+              />
+              <StatTile
+                label="Mempool Size"
+                value={mempoolSize !== undefined ? `${mempoolSize} txs` : '--'}
+                foot="Priority Fee Heap"
+              />
+              <StatTile
+                label="Gas Target Ratio"
+                value={gasTargetRatio !== undefined ? `${(gasTargetRatio * 100).toFixed(1)}%` : '--'}
+                foot="Target: 50% / Block"
+              />
               {tokenomics && (
                 <>
-                  <div className="metric-card">
-                    <span className="metric-label">Circulating Supply</span>
-                    <span className="metric-value">
-                      {(tokenomics.circulating_supply_onxc ?? 0).toLocaleString('en-US', {
-                        maximumFractionDigits: 2,
-                      })}{' '}
-                      ONXC
-                    </span>
-                    <span className="metric-foot">
-                      Cap: {(tokenomics.max_supply_onxc ?? 100_000_000).toLocaleString('en-US')} ONXC
-                    </span>
-                  </div>
-
-                  <div className="metric-card">
-                    <span className="metric-label">Block Reward</span>
-                    <span className="metric-value text-green">
-                      {(tokenomics.current_block_reward_onxc ?? 0).toFixed(4)} ONXC
-                    </span>
-                    <span className="metric-foot">
-                      Era #{tokenomics.halving_era ?? 0} • {(tokenomics.halving_countdown_blocks ?? 0).toLocaleString('en-US')} left
-                    </span>
-                  </div>
+                  <StatTile
+                    label="Circulating Supply"
+                    value={
+                      typeof tokenomics.circulating_supply_onxc === 'number'
+                        ? `${tokenomics.circulating_supply_onxc.toLocaleString('en-US', {
+                            maximumFractionDigits: 2,
+                          })} ONXC`
+                        : '--'
+                    }
+                    foot={
+                      typeof tokenomics.max_supply_onxc === 'number'
+                        ? `Cap: ${tokenomics.max_supply_onxc.toLocaleString('en-US')} ONXC`
+                        : 'Hard Supply Cap Enforced'
+                    }
+                  />
+                  <StatTile
+                    label="Block Reward"
+                    value={
+                      typeof tokenomics.current_block_reward_onxc === 'number'
+                        ? `${tokenomics.current_block_reward_onxc.toFixed(4)} ONXC`
+                        : '--'
+                    }
+                    tone="green"
+                    foot={
+                      typeof tokenomics.halving_era === 'number'
+                        ? `Era #${tokenomics.halving_era} • ${(tokenomics.halving_countdown_blocks ?? 0).toLocaleString('en-US')} left`
+                        : 'Deterministic Emission Schedule'
+                    }
+                  />
                 </>
               )}
             </div>
 
             <div className="dashboard-lower-split">
-              <div className="card consensus-panel">
-                <h2 className="card-title">Node Identity &amp; Consensus</h2>
-                <div className="info-row">
-                  <span className="info-key">Tip Block Hash:</span>
-                  <div className="copy-inline-group">
-                    {tipHash && tipHash !== 'Genesis' && onInspectQuery ? (
-                      <button
-                        type="button"
-                        className="link-code-btn break-all text-cyan"
-                        onClick={() => onInspectQuery(tipHash)}
-                        title="Inspect tip block in Explorer"
-                      >
-                        {tipHash}
-                      </button>
-                    ) : (
-                      <code className="info-val break-all">{tipHash}</code>
-                    )}
-                    {tipHash && tipHash !== 'Genesis' && (
-                      <CopyButton value={tipHash} label="Copy" ariaLabel="Copy tip block hash" />
-                    )}
-                  </div>
-                </div>
-                <div className="info-row">
-                  <span className="info-key">Block Gas Limit:</span>
-                  <span className="info-val">{gasLimit.toLocaleString('en-US')} gas</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-key">Signatures / KEM:</span>
-                  <span className="info-val text-green">ML-DSA-65 (FIPS 204) • ML-KEM-768</span>
-                </div>
-                {securityReport && (
-                  <div className="info-row">
-                    <span className="info-key">Shielded Pool Posture:</span>
-                    <span className="info-val">
-                      {securityReport.shielded_pool_active
-                        ? (securityReport.shielded_proof_system || 'groth16-bn254').toUpperCase()
-                        : 'FAIL-CLOSED'}{' '}
-                      ({securityReport.validator_consensus_state})
-                    </span>
-                  </div>
-                )}
-                {feeEstimate && (
-                  <div className="info-row">
-                    <span className="info-key">Priority Tips (Low / Std / Fast):</span>
-                    <span className="info-val">
-                      {feeEstimate.slowTip} / {feeEstimate.standardTip} / {feeEstimate.fastTip} nano-ONXC
-                    </span>
-                  </div>
-                )}
-                {restStatus && (
-                  <>
-                    <div className="info-row">
-                      <span className="info-key">Node Release / Profile:</span>
-                      <span className="info-val">
-                        {restStatus.version} ({restStatus.network})
-                      </span>
-                    </div>
-                    {restStatus.state_root && (
-                      <div className="info-row">
-                        <span className="info-key">Head State Root:</span>
-                        <div className="copy-inline-group">
-                          <code className="info-val break-all">{restStatus.state_root}</code>
-                          <CopyButton value={restStatus.state_root} label="Copy" ariaLabel="Copy state root" />
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+              <ConsensusStatusCard
+                tipHash={tipHash}
+                gasLimit={gasLimit}
+                securityReport={securityReport}
+                feeEstimate={feeEstimate}
+                restStatus={restStatus}
+                onInspectQuery={onInspectQuery}
+              />
 
               <div className="terminal-panel">
                 <LiveTerminal

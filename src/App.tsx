@@ -1,19 +1,41 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { Suspense, useState, useEffect, useCallback, useMemo } from 'react'
 import { Header } from './components/Header'
 import { Tabs, TabKey } from './components/Tabs'
-import { DashboardTab } from './components/DashboardTab'
-import { ExplorerTab } from './components/ExplorerTab'
-import { ValidatorsTab } from './components/ValidatorsTab'
-import { WalletTab } from './components/WalletTab'
-import { ShieldedTab } from './components/ShieldedTab'
-import { RpcConsoleTab } from './components/RpcConsoleTab'
-import { ProofOfReservesTab } from './components/ProofOfReservesTab'
-import { DeveloperHubTab } from './components/DeveloperHubTab'
-import { NetworkTab } from './components/NetworkTab'
-import { SecurityTab } from './components/SecurityTab'
 import { Footer } from './components/ui/Footer'
 import { Breadcrumbs } from './components/ui/Breadcrumbs'
+import { SkeletonCard } from './components/ui/Skeleton'
 import { NotFoundView } from './components/ui/NotFoundView'
+
+const DashboardTab = React.lazy(() =>
+  import('./components/DashboardTab').then((m) => ({ default: m.DashboardTab })),
+)
+const ExplorerTab = React.lazy(() =>
+  import('./components/ExplorerTab').then((m) => ({ default: m.ExplorerTab })),
+)
+const ValidatorsTab = React.lazy(() =>
+  import('./components/ValidatorsTab').then((m) => ({ default: m.ValidatorsTab })),
+)
+const WalletTab = React.lazy(() =>
+  import('./components/WalletTab').then((m) => ({ default: m.WalletTab })),
+)
+const ShieldedTab = React.lazy(() =>
+  import('./components/ShieldedTab').then((m) => ({ default: m.ShieldedTab })),
+)
+const RpcConsoleTab = React.lazy(() =>
+  import('./components/RpcConsoleTab').then((m) => ({ default: m.RpcConsoleTab })),
+)
+const ProofOfReservesTab = React.lazy(() =>
+  import('./components/ProofOfReservesTab').then((m) => ({ default: m.ProofOfReservesTab })),
+)
+const DeveloperHubTab = React.lazy(() =>
+  import('./components/DeveloperHubTab').then((m) => ({ default: m.DeveloperHubTab })),
+)
+const NetworkTab = React.lazy(() =>
+  import('./components/NetworkTab').then((m) => ({ default: m.NetworkTab })),
+)
+const SecurityTab = React.lazy(() =>
+  import('./components/SecurityTab').then((m) => ({ default: m.SecurityTab })),
+)
 import { ONXCClient } from './services/rpcClient'
 import { ONXBlockStream, type StreamTransport } from './services/blockStream'
 import type { BlockInfo, ChainInfo } from './types/rpc'
@@ -352,6 +374,7 @@ export const App: React.FC = () => {
             aria-labelledby={activeTab !== 'not-found' ? `tab-${activeTab}` : undefined}
           >
             <ExplorerErrorBoundary>
+            <Suspense fallback={<SkeletonCard title="Loading module..." />}>
             {activeTab === 'dashboard' && (
               <DashboardTab
                 client={client}
@@ -393,6 +416,7 @@ export const App: React.FC = () => {
             {activeTab === 'network' && <NetworkTab client={client} />}
             {activeTab === 'security' && <SecurityTab client={client} />}
             {activeTab === 'not-found' && <NotFoundView onSelectTab={handleSelectTab} />}
+            </Suspense>
             </ExplorerErrorBoundary>
           </div>
         </main>

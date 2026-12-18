@@ -213,26 +213,3 @@ export interface NodeRestStatus {
   timestamp: string
   online: boolean
 }
-
-export interface Proposal {
-  id: number
-  title: string
-  description: string
-  proposer: string
-  votesFor: number
-  votesAgainst: number
-  quorum: number
-  status: 'Active' | 'Passed' | 'Rejected' | 'Executed'
-  deadline: number
-}
-
-export interface CarbonCredit {
-  id: string
-  vintage: number
-  project: string
-  standard: string
-  issuer: string
-  owner: string
-  amountTons: number
-  isRetired: boolean
-}

@@ -3,6 +3,8 @@ import type { ONXCClient } from '../services/rpcClient'
 import type { ChainInfo, NodeRestStatus, QuantumSecurityReport } from '../types/rpc'
 import { LAB_BENCHMARKS, ROADMAP_STATUS_ITEMS } from '../data/siteContent'
 import { SectionHeading } from './ui/SectionHeading'
+import { StatTile } from './ui/StatTile'
+import { SkeletonCard } from './ui/Skeleton'
 
 export interface NetworkTabProps {
   client: ONXCClient
@@ -12,18 +14,27 @@ export const NetworkTab: React.FC<NetworkTabProps> = ({ client }) => {
   const [chainInfo, setChainInfo] = useState<ChainInfo | null>(null)
   const [status, setStatus] = useState<NodeRestStatus | null>(null)
   const [report, setReport] = useState<QuantumSecurityReport | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
+    setLoading(true)
     void Promise.allSettled([
-      client.getChainInfo().then(setChainInfo),
-      client.getRestStatus().then(setStatus),
-      client.getQuantumSecurityReport().then(setReport),
-    ])
+      client.getChainInfo().then((v) => active && setChainInfo(v)),
+      client.getRestStatus().then((v) => active && setStatus(v)),
+      client.getQuantumSecurityReport().then((v) => active && setReport(v)),
+    ]).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => {
+      active = false
+    }
   }, [client])
 
-  const height = chainInfo?.height ?? status?.chain_height ?? 0
-  const validators = chainInfo?.validators ?? report?.active_validators ?? 1
-  const peers = chainInfo?.peerCount ?? chainInfo?.peer_count ?? status?.peer_count ?? 0
+  const height = chainInfo?.height ?? status?.chain_height ?? null
+  const validators = chainInfo?.validators ?? report?.active_validators ?? null
+  const peers = chainInfo?.peerCount ?? chainInfo?.peer_count ?? status?.peer_count ?? null
+  const chainId = chainInfo?.chainId ?? chainInfo?.chain_id ?? report?.chain_id ?? null
 
   return (
     <section className="tab-pane">
@@ -34,33 +45,39 @@ export const NetworkTab: React.FC<NetworkTabProps> = ({ client }) => {
         subtitle="Live mainnet-profile single-validator production telemetry paired with reproducible local cluster benchmark figures from oenexa-node/docs/BENCHMARKS.md."
       />
 
-      <div className="metrics-grid">
-        <div className="metric-card">
-          <span className="metric-label">Network Profile</span>
-          <span className="metric-value highlight">{status?.network ?? 'mainnet'}</span>
-          <span className="metric-foot">Chain ID #{chainInfo?.chainId ?? report?.chain_id ?? 1}</span>
+      {loading && !chainInfo && !status && !report ? (
+        <SkeletonCard title="Loading live network posture..." />
+      ) : (
+        <div className="metrics-grid">
+          <StatTile
+            label="Network Profile"
+            value={status?.network ?? (chainId !== null ? 'Connected Node' : 'Unavailable')}
+            tone="highlight"
+            foot={chainId !== null ? `Chain ID #${chainId}` : 'Awaiting node RPC connection'}
+          />
+          <StatTile
+            label="Live Block Height"
+            value={height !== null ? height.toLocaleString('en-US') : '--'}
+            foot={`Updated: ${status?.timestamp ?? (loading ? 'Loading...' : 'Unavailable')}`}
+          />
+          <StatTile
+            label="Active Validators / Peers"
+            value={
+              validators !== null && peers !== null
+                ? `${validators} / ${peers}`
+                : validators !== null
+                  ? `${validators} / --`
+                  : '--'
+            }
+            foot="Single-validator bootstrap (open decentralization planned)"
+          />
+          <StatTile
+            label="Shielded ZK Pool"
+            value={report?.shielded_proof_system ?? 'Unavailable'}
+            foot="Default fail-closed pending circuit audit"
+          />
         </div>
-
-        <div className="metric-card">
-          <span className="metric-label">Live Block Height</span>
-          <span className="metric-value">{height.toLocaleString('en-US')}</span>
-          <span className="metric-foot">Updated: {status?.timestamp ?? 'Live polling'}</span>
-        </div>
-
-        <div className="metric-card">
-          <span className="metric-label">Active Validators / Peers</span>
-          <span className="metric-value">
-            {validators} / {peers}
-          </span>
-          <span className="metric-foot">Single-validator bootstrap (open decentralization planned)</span>
-        </div>
-
-        <div className="metric-card">
-          <span className="metric-label">Shielded ZK Pool</span>
-          <span className="metric-value">{report?.shielded_proof_system ?? 'disabled-fail-closed'}</span>
-          <span className="metric-foot">Default fail-closed pending circuit audit</span>
-        </div>
-      </div>
+      )}
 
       <div className="card mt-4">
         <div className="card-header-flex">
