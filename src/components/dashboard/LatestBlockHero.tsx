@@ -2,10 +2,11 @@ import React from 'react'
 import type { BlockInfo, ChainInfo, NodeRestStatus } from '../../types/rpc'
 import type { StreamTransport } from '../../services/blockStream'
 import { formatHexOrByteArray, formatNanoOnxc, formatRelativeAge } from '../../utils/format'
+import { useCountUp } from '../../hooks/useCountUp'
 import { HashDisplay } from '../common/HashDisplay'
 
 export interface LatestBlockHeroProps {
-  chainInfo: ChainInfo
+  chainInfo: ChainInfo | null
   latestBlock?: BlockInfo
   restStatus: NodeRestStatus | null
   connected?: boolean
@@ -29,14 +30,15 @@ export const LatestBlockHero: React.FC<LatestBlockHeroProps> = ({
 }) => {
   const height =
     latestBlock?.height ??
-    (typeof chainInfo.height === 'number' ? chainInfo.height : undefined)
+    (typeof chainInfo?.height === 'number' ? chainInfo.height : undefined)
+  const animatedHeight = useCountUp(height)
   const tipHash = formatHexOrByteArray(
-    latestBlock?.hash ?? chainInfo.tipHash ?? chainInfo.tip_hash,
+    latestBlock?.hash ?? chainInfo?.tipHash ?? chainInfo?.tip_hash,
   )
   const proposer = formatHexOrByteArray(
     latestBlock?.validator_addr ??
       latestBlock?.proposer ??
-      chainInfo.validator_addr,
+      chainInfo?.validator_addr,
   )
   const txCount =
     latestBlock?.tx_count ??
@@ -46,12 +48,12 @@ export const LatestBlockHero: React.FC<LatestBlockHeroProps> = ({
   const gasLimit =
     latestBlock?.gas_limit ??
     latestBlock?.gasLimit ??
-    chainInfo.gasLimit ??
-    chainInfo.gas_limit
+    chainInfo?.gasLimit ??
+    chainInfo?.gas_limit
   const burnedFees = latestBlock?.burned_fees
-  const chainId = chainInfo.chainId ?? chainInfo.chain_id ?? '--'
-  const validators = chainInfo.validators
-  const peers = chainInfo.peerCount ?? chainInfo.peer_count ?? restStatus?.peer_count ?? 0
+  const chainId = chainInfo?.chainId ?? chainInfo?.chain_id ?? '--'
+  const validators = chainInfo?.validators
+  const peers = chainInfo?.peerCount ?? chainInfo?.peer_count ?? restStatus?.peer_count ?? 0
   const isPaused = streamTransport === 'paused'
 
   const handleInspectTip = () => {
@@ -65,25 +67,24 @@ export const LatestBlockHero: React.FC<LatestBlockHeroProps> = ({
   }
 
   return (
-    <section className="card overview-hero-card" aria-labelledby="latest-block-hero-heading">
-      <div className="card-header-flex">
-        <div>
-          <span className="onx-eyebrow-label">Latest Block</span>
-          <h2 id="latest-block-hero-heading" className="hero-height-value">
-            {height !== undefined ? height.toLocaleString('en-US') : '--'}
-          </h2>
-          <p className="tab-subtitle">
-            {latestBlock?.timestamp
-              ? `Finalized ${formatRelativeAge(latestBlock.timestamp)} • BFT Quorum Committed`
-              : `${connected ? 'Live head synced' : 'Awaiting connection'} • 2s BFT target`}
-          </p>
-        </div>
+    <section className="overview-hero-split" aria-labelledby="overview-hero-headline">
+      <div className="overview-hero-copy">
+        <span className="onx-eyebrow-label">
+          Post-Quantum Layer-1{restStatus ? ` • ${restStatus.network}` : ''}
+        </span>
+        <h1 id="overview-hero-headline" className="overview-hero-headline onx-gradient-text">
+          ONX Chain Explorer
+        </h1>
+        <p className="overview-hero-subtitle">
+          The sovereign ledger for post-quantum assets — 2s BFT finality, EIP-1559 fees, and ML-DSA-65 settlement
+          {restStatus ? ` (${restStatus.version})` : ''}.
+        </p>
 
-        <div className="btn-group">
+        <div className="overview-hero-actions">
           {onInspectBlock && (
             <button
               type="button"
-              className="btn primary"
+              className="btn primary btn-pill"
               onClick={handleInspectTip}
               disabled={height === undefined && !tipHash}
             >
@@ -91,79 +92,107 @@ export const LatestBlockHero: React.FC<LatestBlockHeroProps> = ({
             </button>
           )}
           {onToggleStream && (
-            <button type="button" className="btn secondary" onClick={onToggleStream}>
+            <button
+              type="button"
+              className="btn secondary btn-pill"
+              onClick={onToggleStream}
+            >
               {isPaused ? 'Resume Feed' : 'Pause Feed'}
             </button>
           )}
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="btn secondary"
-            disabled={loading}
-          >
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
         </div>
       </div>
 
-      <div className="hero-meta-grid">
-        <div className="hero-meta-cell">
-          <span className="metric-label">Tip Block Hash</span>
-          {tipHash && tipHash !== 'Genesis' ? (
-            <HashDisplay
-              value={tipHash}
-              mode="truncate"
-              label="tip block hash"
-              copyAriaLabel="Copy tip block hash"
-              onInspect={onInspectBlock ? () => onInspectBlock(tipHash) : undefined}
-            />
-          ) : (
-            <span className="text-muted">Genesis</span>
-          )}
+      <article className="overview-hero-card" aria-labelledby="latest-block-hero-heading">
+        <div>
+          <div className="hero-card-top">
+            <span className="onx-eyebrow-label">Latest Block</span>
+            <div className="btn-group">
+              <span className="hero-finalized-badge">
+                <span className="hero-finalized-dot" aria-hidden="true" />
+                Finalized
+              </span>
+              <button
+                type="button"
+                onClick={onRefresh}
+                className="btn-sm secondary btn-pill"
+                disabled={loading}
+              >
+                {loading ? 'Refreshing...' : 'Refresh'}
+              </button>
+            </div>
+          </div>
+
+          <h2 id="latest-block-hero-heading" className="hero-height-value onx-gradient-text">
+            {animatedHeight !== undefined ? animatedHeight.toLocaleString('en-US') : '--'}
+          </h2>
+
+          <p className="tab-subtitle">
+            {latestBlock?.timestamp
+              ? `Finalized ${formatRelativeAge(latestBlock.timestamp)} • BFT Quorum Committed`
+              : `${connected ? 'Live head synced' : 'Awaiting connection'} • 2s BFT target`}
+          </p>
         </div>
 
-        <div className="hero-meta-cell">
-          <span className="metric-label">Proposer</span>
-          {proposer ? (
-            <HashDisplay
-              value={proposer}
-              mode="truncate"
-              label="proposer address"
-              copyAriaLabel="Copy proposer address"
-              onInspect={onInspectBlock ? () => onInspectBlock(proposer) : undefined}
-            />
-          ) : (
-            <span className="text-muted">--</span>
-          )}
-        </div>
+        <div className="hero-meta-grid">
+          <div className="hero-meta-cell">
+            <span className="metric-label">Tip Block Hash</span>
+            {tipHash && tipHash !== 'Genesis' ? (
+              <HashDisplay
+                value={tipHash}
+                mode="truncate"
+                label="tip block hash"
+                copyAriaLabel="Copy tip block hash"
+                onInspect={onInspectBlock ? () => onInspectBlock(tipHash) : undefined}
+              />
+            ) : (
+              <span className="text-muted">Genesis</span>
+            )}
+          </div>
 
-        <div className="hero-meta-cell">
-          <span className="metric-label">Transactions &amp; Gas</span>
-          <span className="font-mono">
-            {txCount !== undefined ? `${txCount} tx` : '-- tx'}
-            {gasUsed !== undefined && gasLimit !== undefined
-              ? ` • ${gasUsed.toLocaleString('en-US')} / ${gasLimit.toLocaleString('en-US')}`
-              : ''}
-          </span>
-          {burnedFees !== undefined && burnedFees > 0 && (
-            <span className="text-muted font-mono">
-              Burned: {formatNanoOnxc(burnedFees, 9)} ONXC
+          <div className="hero-meta-cell">
+            <span className="metric-label">Proposer</span>
+            {proposer ? (
+              <HashDisplay
+                value={proposer}
+                mode="truncate"
+                label="proposer address"
+                copyAriaLabel="Copy proposer address"
+                onInspect={onInspectBlock ? () => onInspectBlock(proposer) : undefined}
+              />
+            ) : (
+              <span className="text-muted">--</span>
+            )}
+          </div>
+
+          <div className="hero-meta-cell">
+            <span className="metric-label">Transactions &amp; Gas</span>
+            <span className="font-mono">
+              {txCount !== undefined ? `${txCount} tx` : '-- tx'}
+              {gasUsed !== undefined && gasLimit !== undefined
+                ? ` • ${gasUsed.toLocaleString('en-US')} / ${gasLimit.toLocaleString('en-US')}`
+                : ''}
             </span>
-          )}
-        </div>
+            {burnedFees !== undefined && burnedFees > 0 && (
+              <span className="text-muted font-mono">
+                Burned: {formatNanoOnxc(burnedFees, 9)} ONXC
+              </span>
+            )}
+          </div>
 
-        <div className="hero-meta-cell">
-          <span className="metric-label">Chain ID &amp; Validators</span>
-          <span className="font-mono">{String(chainId)}</span>
-          <span className="text-muted">
-            Validators:{' '}
-            <strong className="text-cyan">
-              {validators !== undefined ? validators.toLocaleString('en-US') : '--'}
-            </strong>{' '}
-            • {peers} peers
-          </span>
+          <div className="hero-meta-cell">
+            <span className="metric-label">Chain ID &amp; Validators</span>
+            <span className="font-mono">{String(chainId)}</span>
+            <span className="text-muted">
+              Validators:{' '}
+              <strong className="text-cyan">
+                {validators !== undefined ? validators.toLocaleString('en-US') : '--'}
+              </strong>{' '}
+              • {peers} peers
+            </span>
+          </div>
         </div>
-      </div>
+      </article>
     </section>
   )
 }
