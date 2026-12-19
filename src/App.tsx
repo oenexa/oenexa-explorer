@@ -1,4 +1,13 @@
 import React, { Suspense, useState, useEffect, useCallback, useMemo } from 'react'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom'
 import { Header } from './components/Header'
 import type { TabKey } from './components/Tabs'
 import { Footer } from './components/ui/Footer'
@@ -38,7 +47,12 @@ import { ONXCClient } from './services/rpcClient'
 import { ONXBlockStream, type StreamTransport } from './services/blockStream'
 import type { BlockInfo, ChainInfo } from './types/rpc'
 import { sanitizeRpcEndpoint } from './utils/format'
-import { buildAppUrl, parseAppRoute, type ExplorerQueryKind } from './utils/navigation'
+import {
+  buildAppUrl,
+  detectBasePrefix,
+  parseAppRoute,
+  type ExplorerQueryKind,
+} from './utils/navigation'
 import { readStorage, removeStorage, writeStorage } from './utils/storage'
 import './App.css'
 
@@ -141,86 +155,48 @@ export function resolveInitialRpcEndpoint(): string {
   return rpcEnv.VITE_RPC_URL?.trim() || 'http://localhost:8545'
 }
 
-export const App: React.FC = () => {
-  const initialRoute = useMemo(
-    () =>
-      typeof window !== 'undefined'
-        ? parseAppRoute(window.location.search, window.location.pathname)
-        : { tab: 'dashboard' as TabKey, query: '' },
-    [],
-  )
-  const [activeTab, setActiveTab] = useState<TabKey>(initialRoute.tab)
-  const [explorerQuery, setExplorerQuery] = useState<string>(initialRoute.query)
-  const [explorerQueryKind, setExplorerQueryKind] = useState<ExplorerQueryKind | undefined>(
-    initialRoute.queryKind,
-  )
+const LegacyBlockRedirect: React.FC = () => {
+  const { height = '' } = useParams()
+  return <Navigate to={`/block/${encodeURIComponent(height)}`} replace />
+}
 
-  const syncBrowserUrl = useCallback(
-    (nextTab: TabKey, nextQuery?: string, nextKind?: ExplorerQueryKind, replace = false) => {
-      if (typeof window === 'undefined' || !window.history) return
-      try {
-        const targetUrl = buildAppUrl(nextTab, nextQuery, nextKind, window.location.pathname)
-        const currentUrl = `${window.location.pathname || '/'}${window.location.search || ''}`
-        if (currentUrl === targetUrl) return
-        if (replace) {
-          window.history.replaceState(null, '', targetUrl)
-        } else {
-          window.history.pushState(null, '', targetUrl)
-        }
-      } catch {
-        // Ignore history errors in restricted test sandboxes
-      }
-    },
-    [],
-  )
+export const AppShell: React.FC = () => {
+  const location = useLocation()
+  const navigate = useNavigate()
 
-  // Canonicalize legacy ?tab=&q= query URLs and alias paths seamlessly to clean History paths.
+  const routeState = useMemo(
+    () => parseAppRoute(location.search, location.pathname),
+    [location.search, location.pathname],
+  )
+  const activeTab = routeState.tab
+  const explorerQuery = routeState.query
+  const explorerQueryKind = routeState.queryKind
+
+  // Canonicalize legacy ?tab=&q= query URLs to clean React Router paths.
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (initialRoute.tab !== 'not-found') {
-      const targetUrl = buildAppUrl(
-        initialRoute.tab,
-        initialRoute.query,
-        initialRoute.queryKind,
-        window.location.pathname,
-      )
-      const currentFull = `${window.location.pathname || '/'}${window.location.search || ''}`
-      if (/[?&](tab|q)=/i.test(window.location.search) || currentFull !== targetUrl) {
-        syncBrowserUrl(initialRoute.tab, initialRoute.query, initialRoute.queryKind, true)
-      }
+    if (activeTab !== 'not-found' && /[?&](tab|q)=/i.test(location.search)) {
+      const targetPath = buildAppUrl(activeTab, explorerQuery, explorerQueryKind, '/')
+      navigate(targetPath, { replace: true })
     }
-  }, [initialRoute, syncBrowserUrl])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const handlePopState = () => {
-      const route = parseAppRoute(window.location.search, window.location.pathname)
-      setActiveTab(route.tab)
-      setExplorerQuery(route.query)
-      setExplorerQueryKind(route.queryKind)
-    }
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
+  }, [activeTab, explorerQuery, explorerQueryKind, location.search, navigate])
 
   const handleSelectTab = useCallback(
     (tab: TabKey) => {
-      setActiveTab(tab)
-      syncBrowserUrl(
+      const targetPath = buildAppUrl(
         tab,
         tab === 'explorer' ? explorerQuery : '',
         tab === 'explorer' ? explorerQueryKind : undefined,
+        '/',
       )
+      if (location.pathname === targetPath && !location.search) return
+      navigate(targetPath)
     },
-    [explorerQuery, explorerQueryKind, syncBrowserUrl],
+    [explorerQuery, explorerQueryKind, location.pathname, location.search, navigate],
   )
 
   const handleResetExplorer = useCallback(() => {
-    setExplorerQuery('')
-    setExplorerQueryKind(undefined)
-    setActiveTab('explorer')
-    syncBrowserUrl('explorer', '', undefined)
-  }, [syncBrowserUrl])
+    navigate('/blocks')
+  }, [navigate])
 
   const initialEndpoint = useMemo(() => resolveInitialRpcEndpoint(), [])
 
@@ -238,12 +214,11 @@ export const App: React.FC = () => {
 
   const navigateToExplorer = useCallback(
     (query: string, kind?: ExplorerQueryKind) => {
-      setExplorerQuery(query)
-      setExplorerQueryKind(kind)
-      setActiveTab('explorer')
-      syncBrowserUrl('explorer', query, kind)
+      const targetPath = buildAppUrl('explorer', query, kind, '/')
+      if (location.pathname === targetPath && !location.search) return
+      navigate(targetPath)
     },
-    [syncBrowserUrl],
+    [location.pathname, location.search, navigate],
   )
 
   const [connected, setConnected] = useState(false)
@@ -392,51 +367,114 @@ export const App: React.FC = () => {
           />
           <div id={activeTab !== 'not-found' ? `tabpanel-${activeTab}` : undefined}>
             <ExplorerErrorBoundary>
-            <Suspense fallback={<SkeletonCard title="Loading module..." />}>
-            {activeTab === 'dashboard' && (
-              <DashboardTab
-                client={client}
-                endpoint={endpoint}
-                connected={connected}
-                stale={isStale}
-                liveInfo={chainInfo}
-                streamBlocks={streamBlocks}
-                streamTransport={streamTransport}
-                onToggleStream={() => setStreamPaused((prev) => !prev)}
-                onInspectQuery={navigateToExplorer}
-                onSelectTab={handleSelectTab}
-              />
-            )}
-            {activeTab === 'explorer' && (
-              <ExplorerTab
-                client={client}
-                initialQuery={explorerQuery}
-                initialQueryKind={explorerQueryKind}
-                streamBlocks={streamBlocks}
-                onQueryChange={(q, kind) => {
-                  setExplorerQuery(q)
-                  setExplorerQueryKind(kind)
-                  syncBrowserUrl('explorer', q, kind)
-                }}
-              />
-            )}
-            {activeTab === 'validators' && (
-              <ValidatorsTab
-                client={client}
-                onInspectAddress={(addr) => navigateToExplorer(addr, 'address')}
-              />
-            )}
-            {activeTab === 'wallet' && <WalletTab client={client} />}
-            {activeTab === 'shielded' && <ShieldedTab client={client} />}
-            {activeTab === 'rpc-console' && <RpcConsoleTab client={client} />}
-            {activeTab === 'reserves' && <ProofOfReservesTab client={client} />}
-            {activeTab === 'developers' && (
-              <DeveloperHubTab client={client} onSelectTab={handleSelectTab} />
-            )}
-            {activeTab === 'network' && <NetworkTab client={client} />}
-            {activeTab === 'security' && <SecurityTab client={client} />}
-            {activeTab === 'not-found' && <NotFoundView onSelectTab={handleSelectTab} />}
-            </Suspense>
+              <Suspense fallback={<SkeletonCard title="Loading module..." />}>
+                <Routes>
+                  <Route
+                    path="/"
+                    element={
+                      activeTab === 'not-found' ? (
+                        <NotFoundView onSelectTab={handleSelectTab} />
+                      ) : (
+                        <DashboardTab
+                          client={client}
+                          endpoint={endpoint}
+                          connected={connected}
+                          stale={isStale}
+                          liveInfo={chainInfo}
+                          streamBlocks={streamBlocks}
+                          streamTransport={streamTransport}
+                          onToggleStream={() => setStreamPaused((prev) => !prev)}
+                          onInspectQuery={navigateToExplorer}
+                          onSelectTab={handleSelectTab}
+                        />
+                      )
+                    }
+                  />
+                  <Route
+                    path="/blocks"
+                    element={
+                      <ExplorerTab
+                        client={client}
+                        initialQuery={explorerQuery}
+                        initialQueryKind={explorerQueryKind}
+                        streamBlocks={streamBlocks}
+                        onQueryChange={navigateToExplorer}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/block/:height"
+                    element={
+                      <ExplorerTab
+                        client={client}
+                        initialQuery={explorerQuery}
+                        initialQueryKind={explorerQueryKind}
+                        streamBlocks={streamBlocks}
+                        onQueryChange={navigateToExplorer}
+                      />
+                    }
+                  />
+                  <Route path="/blocks/:height" element={<LegacyBlockRedirect />} />
+                  <Route
+                    path="/tx/:hash"
+                    element={
+                      <ExplorerTab
+                        client={client}
+                        initialQuery={explorerQuery}
+                        initialQueryKind={explorerQueryKind}
+                        streamBlocks={streamBlocks}
+                        onQueryChange={navigateToExplorer}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/address/:addr"
+                    element={
+                      <ExplorerTab
+                        client={client}
+                        initialQuery={explorerQuery}
+                        initialQueryKind={explorerQueryKind}
+                        streamBlocks={streamBlocks}
+                        onQueryChange={navigateToExplorer}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/search/:query"
+                    element={
+                      <ExplorerTab
+                        client={client}
+                        initialQuery={explorerQuery}
+                        initialQueryKind={explorerQueryKind}
+                        streamBlocks={streamBlocks}
+                        onQueryChange={navigateToExplorer}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/validators"
+                    element={
+                      <ValidatorsTab
+                        client={client}
+                        onInspectAddress={(addr) => navigateToExplorer(addr, 'address')}
+                      />
+                    }
+                  />
+                  <Route path="/wallet" element={<WalletTab client={client} />} />
+                  <Route path="/shielded" element={<ShieldedTab client={client} />} />
+                  <Route path="/rpc-console" element={<RpcConsoleTab client={client} />} />
+                  <Route path="/console" element={<Navigate to="/rpc-console" replace />} />
+                  <Route path="/reserves" element={<ProofOfReservesTab client={client} />} />
+                  <Route
+                    path="/build"
+                    element={<DeveloperHubTab client={client} onSelectTab={handleSelectTab} />}
+                  />
+                  <Route path="/developers" element={<Navigate to="/build" replace />} />
+                  <Route path="/network" element={<NetworkTab client={client} />} />
+                  <Route path="/security" element={<SecurityTab client={client} />} />
+                  <Route path="*" element={<NotFoundView onSelectTab={handleSelectTab} />} />
+                </Routes>
+              </Suspense>
             </ExplorerErrorBoundary>
           </div>
         </main>
@@ -444,6 +482,16 @@ export const App: React.FC = () => {
 
       <Footer onSelectTab={handleSelectTab} />
     </div>
+  )
+}
+
+export const App: React.FC = () => {
+  const basename =
+    typeof window !== 'undefined' ? detectBasePrefix(window.location.pathname) || '/' : '/'
+  return (
+    <BrowserRouter basename={basename}>
+      <AppShell />
+    </BrowserRouter>
   )
 }
 

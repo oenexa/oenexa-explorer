@@ -280,6 +280,9 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   useEffect(() => {
     const trimmedInitial = initialQuery?.trim() ?? ''
     const prevInitial = prevInitialQueryRef.current
+    if (trimmedInitial === prevInitial && lastAutoQueryRef.current !== '') {
+      return
+    }
     prevInitialQueryRef.current = trimmedInitial
     if (!trimmedInitial) {
       lastAutoQueryRef.current = ''

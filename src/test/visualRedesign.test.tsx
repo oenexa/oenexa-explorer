@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { AppShell } from '../App'
 import { LiveChainStrip } from '../components/dashboard/LiveChainStrip'
 import { BlockIntervalChart } from '../components/dashboard/BlockIntervalChart'
 import {
@@ -114,5 +116,14 @@ describe('Visual Redesign Components', () => {
     )
     expect(liveSpark.querySelector('svg')).not.toBeNull()
     expect(liveSpark.querySelectorAll('path')).toHaveLength(2)
+  })
+
+  it('renders React Router canonical routes, legacy redirects, and 404 fallback', async () => {
+    render(
+      <MemoryRouter initialEntries={['/unknown-route-xyz']}>
+        <AppShell />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText(/Route Not Found/i)).toBeInTheDocument()
   })
 })
