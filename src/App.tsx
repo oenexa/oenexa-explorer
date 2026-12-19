@@ -359,6 +359,11 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-root theme-dark">
+      <div className="onx-ambient-backdrop" aria-hidden="true">
+        <div className="onx-ambient-glow onx-ambient-glow-violet" />
+        <div className="onx-ambient-glow onx-ambient-glow-mint" />
+        <div className="onx-ambient-grid" />
+      </div>
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
