@@ -36,9 +36,9 @@ jobs:
       - name: Run Type Check & Production Build
         run: npm run typecheck && npm run build
 
-      - name: Install Playwright Chromium & Run Browser E2E Suite
+      - name: Install Playwright Browsers & Run Browser E2E Suite
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
           npm run test:e2e
 
       - name: Upload Playwright Failure Report
