@@ -3,6 +3,7 @@ import type { BlockInfo } from '../../types/rpc'
 import { formatHexOrByteArray, formatRelativeAge } from '../../utils/format'
 import { HashDisplay } from '../common/HashDisplay'
 import { SkeletonRows } from '../ui/Skeleton'
+import { EmptyStateIllustration } from '../ui/EmptyStateIllustration'
 
 export interface LatestBlocksTableProps {
   blocks: BlockInfo[]
@@ -35,7 +36,7 @@ export const LatestBlocksTable: React.FC<LatestBlocksTableProps> = ({
       {loading && rows.length === 0 ? (
         <SkeletonRows rows={4} />
       ) : rows.length === 0 ? (
-        <p className="empty-text">No recent blocks available from active RPC node yet.</p>
+        <EmptyStateIllustration description="No recent blocks available from active RPC node yet." />
       ) : (
         <div className="table-responsive">
           <table className="data-table">

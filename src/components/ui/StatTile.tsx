@@ -6,6 +6,7 @@ export interface StatTileProps {
   label: string
   value: React.ReactNode
   foot?: React.ReactNode
+  visual?: React.ReactNode
   tone?: StatTone
   className?: string
 }
@@ -14,6 +15,7 @@ export const StatTile: React.FC<StatTileProps> = ({
   label,
   value,
   foot,
+  visual,
   tone = 'default',
   className = '',
 }) => {
@@ -28,6 +30,7 @@ export const StatTile: React.FC<StatTileProps> = ({
     <div className={`metric-card ${className}`.trim()}>
       <span className="metric-label">{label}</span>
       <span className={valueClass}>{value}</span>
+      {visual !== undefined && visual}
       {foot !== undefined && <span className="metric-foot">{foot}</span>}
     </div>
   )

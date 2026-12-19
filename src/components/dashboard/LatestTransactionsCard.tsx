@@ -3,6 +3,7 @@ import type { BlockInfo, TransactionInfo } from '../../types/rpc'
 import { formatHexOrByteArray, formatNanoOnxc, formatTxType } from '../../utils/format'
 import { HashDisplay } from '../common/HashDisplay'
 import { SkeletonRows } from '../ui/Skeleton'
+import { EmptyStateIllustration } from '../ui/EmptyStateIllustration'
 
 export interface LatestTransactionsCardProps {
   blocks: BlockInfo[]
@@ -47,9 +48,7 @@ export const LatestTransactionsCard: React.FC<LatestTransactionsCardProps> = ({
       {loading && blocks.length === 0 ? (
         <SkeletonRows rows={4} />
       ) : txRows.length === 0 ? (
-        <p className="empty-text">
-          No user transactions found inside the latest fetched block summaries. Inspect a block height to verify slot details.
-        </p>
+        <EmptyStateIllustration description="No user transactions found inside the latest fetched block summaries. Inspect a block height to verify slot details." />
       ) : (
         <div className="table-responsive">
           <table className="data-table">

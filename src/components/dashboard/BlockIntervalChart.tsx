@@ -1,6 +1,7 @@
-import React from 'react'
+import React, { useId } from 'react'
 import type { BlockInfo } from '../../types/rpc'
 import { computeBlockIntervals, computeBlockWindowMetrics } from '../../utils/analytics'
+import { EmptyStateIllustration } from '../ui/EmptyStateIllustration'
 
 export interface BlockIntervalChartProps {
   blocks: BlockInfo[]
@@ -11,17 +12,38 @@ export const BlockIntervalChart: React.FC<BlockIntervalChartProps> = ({
   blocks,
   onInspectBlock,
 }) => {
+  const gradientId = useId().replace(/:/g, '')
   const intervals = computeBlockIntervals(blocks)
   const windowMetrics = computeBlockWindowMetrics(blocks)
 
   const points = intervals.points.slice(-12)
-  const chartWidth = 520
-  const chartHeight = 148
-  const padX = 24
-  const padY = 16
+  const chartWidth = 560
+  const chartHeight = 168
+  const padX = 28
+  const padTop = 18
+  const padBottom = 26
   const plotWidth = chartWidth - padX * 2
-  const plotHeight = chartHeight - padY * 2
-  const maxVal = Math.max(2, ...(points.map((p) => p.intervalSec)))
+  const plotHeight = chartHeight - padTop - padBottom
+  const maxVal = Math.max(2.5, ...points.map((p) => p.intervalSec * 1.15))
+
+  const coords = points.map((pt, idx) => {
+    const x =
+      points.length === 1
+        ? padX + plotWidth / 2
+        : padX + (idx / (points.length - 1)) * plotWidth
+    const y = padTop + plotHeight - Math.max(4, (pt.intervalSec / maxVal) * plotHeight)
+    return { pt, x, y }
+  })
+
+  const linePath = coords
+    .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+    .join(' ')
+
+  const baselineY = padTop + plotHeight
+  const areaPath =
+    coords.length >= 2
+      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${baselineY} L ${coords[0].x.toFixed(1)} ${baselineY} Z`
+      : ''
 
   return (
     <section className="card" aria-labelledby="interval-chart-heading">
@@ -69,69 +91,85 @@ export const BlockIntervalChart: React.FC<BlockIntervalChartProps> = ({
       </div>
 
       {points.length === 0 ? (
-        <div className="empty-state-box mt-3">
-          <p className="empty-text">
-            Waiting for at least 2 timestamped blocks from onxc_recentBlocks to plot real block intervals.
-          </p>
+        <div className="mt-3">
+          <EmptyStateIllustration description="Waiting for at least 2 timestamped blocks from onxc_recentBlocks to plot real block intervals." />
         </div>
       ) : (
-        <div className="interval-chart-wrap mt-3">
+        <div className="interval-chart-wrap">
           <svg
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
             className="interval-chart-svg"
             role="img"
-            aria-label={`Block interval chart across ${points.length} block transitions, average ${intervals.avgSec?.toFixed(2) ?? '0'} seconds`}
+            aria-label={`Block interval area chart across ${points.length} block transitions, average ${intervals.avgSec?.toFixed(2) ?? '0'} seconds`}
           >
+            <defs>
+              <linearGradient id={`area-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#14F195" stopOpacity="0.34" />
+                <stop offset="65%" stopColor="#9945FF" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#14F195" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+
             <line
               x1={padX}
-              y1={padY + plotHeight}
+              y1={baselineY}
               x2={chartWidth - padX}
-              y2={padY + plotHeight}
-              stroke="#1b2133"
+              y2={baselineY}
+              stroke="rgba(255,255,255,0.1)"
               strokeWidth="1"
             />
             <line
               x1={padX}
-              y1={padY + plotHeight / 2}
+              y1={padTop + plotHeight / 2}
               x2={chartWidth - padX}
-              y2={padY + plotHeight / 2}
-              stroke="#1b2133"
+              y2={padTop + plotHeight / 2}
+              stroke="rgba(255,255,255,0.08)"
               strokeDasharray="4 4"
               strokeWidth="1"
             />
-            {points.map((pt, idx) => {
-              const slotWidth = plotWidth / points.length
-              const barWidth = Math.max(10, Math.min(28, slotWidth * 0.62))
-              const barHeight = Math.max(6, (pt.intervalSec / maxVal) * (plotHeight - 8))
-              const x = padX + idx * slotWidth + (slotWidth - barWidth) / 2
-              const y = padY + plotHeight - barHeight
+
+            {areaPath && <path d={areaPath} fill={`url(#area-${gradientId})`} />}
+            {coords.length >= 2 && (
+              <path
+                d={linePath}
+                fill="none"
+                stroke="#14F195"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+
+            {coords.map(({ pt, x, y }, idx) => {
+              const isLatest = idx === coords.length - 1
               return (
                 <g key={pt.height}>
-                  <rect
-                    x={x}
-                    y={y}
-                    width={barWidth}
-                    height={barHeight}
-                    rx="4"
-                    fill="#14f195"
-                    fillOpacity={idx === points.length - 1 ? '0.95' : '0.68'}
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={isLatest ? 5.5 : 4}
+                    fill={isLatest ? '#14F195' : '#05060B'}
+                    stroke="#14F195"
+                    strokeWidth="2"
                     className={onInspectBlock ? 'chart-bar-interactive' : undefined}
                     onClick={() => onInspectBlock?.(pt.height)}
                   >
                     <title>
                       {`Block #${pt.height}: ${pt.intervalSec.toFixed(2)}s (${pt.txCount} tx)`}
                     </title>
-                  </rect>
-                  <text
-                    x={x + barWidth / 2}
-                    y={chartHeight - 2}
-                    textAnchor="middle"
-                    fill="#a3adc2"
-                    fontSize="10"
-                    fontFamily="var(--font-mono)"
-                  >
-                    #{pt.height}
-                  </text>
+                  </circle>
+                  {(coords.length <= 7 || idx === 0 || idx === coords.length - 1 || idx % 2 === 0) && (
+                    <text
+                      x={x}
+                      y={chartHeight - 6}
+                      textAnchor="middle"
+                      fill="#A9B3C8"
+                      fontSize="10"
+                      fontFamily="var(--font-mono)"
+                    >
+                      #{pt.height}
+                    </text>
+                  )}
                 </g>
               )
             })}

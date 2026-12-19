@@ -15,9 +15,13 @@ import { formatNanoOnxc } from '../utils/format'
 import { LiveTerminal } from './LiveTerminal'
 import { StatTile } from './ui/StatTile'
 import { SkeletonCard } from './ui/Skeleton'
+import { Sparkline } from './ui/Sparkline'
+import { SupplyBar } from './ui/SupplyBar'
 import { ConsensusStatusCard } from './dashboard/ConsensusStatusCard'
 import { LatestBlockHero } from './dashboard/LatestBlockHero'
+import { LiveChainStrip } from './dashboard/LiveChainStrip'
 import { BlockIntervalChart } from './dashboard/BlockIntervalChart'
+import { ValidatorPowerDonut } from './dashboard/ValidatorPowerDonut'
 import { LatestBlocksTable } from './dashboard/LatestBlocksTable'
 import { LatestTransactionsCard } from './dashboard/LatestTransactionsCard'
 
@@ -182,18 +186,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   const latestMergedBlock = mergedRecentBlocks[0]
 
+  const sparklineSeries = useMemo(() => {
+    const asc = [...mergedRecentBlocks].sort((a, b) => a.height - b.height)
+    const baseFees = asc
+      .map((b) => b.base_fee ?? b.baseFee)
+      .filter((v): v is number => typeof v === 'number')
+    const txCounts = asc.map(
+      (b) => b.tx_count ?? b.txCount ?? (b.transactions ? b.transactions.length : 0),
+    )
+    const gasUsed = asc.map((b) => b.gas_used ?? b.gasUsed ?? 0)
+    return { baseFees, txCounts, gasUsed }
+  }, [mergedRecentBlocks])
+
   return (
     <section className="tab-pane">
-      <div className="tab-header">
-        <div>
-          <h1 className="tab-title">ONX Chain Explorer</h1>
-          <p className="tab-subtitle">
-            The sovereign ledger for post-quantum assets — 2s BFT finality, EIP-1559 fees, and ML-DSA-65 settlement
-            {restStatus ? ` (${restStatus.network} • ${restStatus.version})` : ''}.
-          </p>
-        </div>
-      </div>
-
       {connected === false && !loading && (
         <div className="alert-box error mb-3" role="alert">
           <span>
@@ -228,6 +234,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
       )}
 
+      <LatestBlockHero
+        chainInfo={chainInfo}
+        latestBlock={latestMergedBlock}
+        restStatus={restStatus}
+        connected={connected ?? !error}
+        loading={loading}
+        streamTransport={streamTransport}
+        onToggleStream={onToggleStream}
+        onRefresh={() => void fetchStatus()}
+        onInspectBlock={(q) => onInspectQuery?.(q)}
+      />
+
       {loading && !chainInfo && <SkeletonCard title="Loading node status..." />}
 
       {chainInfo && (() => {
@@ -244,29 +262,23 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
         return (
           <>
-            <div className="overview-top-grid">
-              <LatestBlockHero
-                chainInfo={chainInfo}
-                latestBlock={latestMergedBlock}
-                restStatus={restStatus}
-                connected={connected ?? !error}
-                loading={loading}
-                streamTransport={streamTransport}
-                onToggleStream={onToggleStream}
-                onRefresh={() => void fetchStatus()}
-                onInspectBlock={(q) => onInspectQuery?.(q)}
-              />
-              <BlockIntervalChart
-                blocks={mergedRecentBlocks}
-                onInspectBlock={(h) => onInspectQuery?.(String(h))}
-              />
-            </div>
+            <LiveChainStrip
+              blocks={mergedRecentBlocks}
+              onInspectBlock={(h) => onInspectQuery?.(String(h))}
+            />
 
             <div className="metrics-grid metrics-grid-4 mt-4">
               <StatTile
                 label="Base Fee (EIP-1559)"
                 value={baseFee !== undefined ? `${baseFee.toLocaleString('en-US')} nano-ONXC` : '--'}
                 tone="highlight"
+                visual={
+                  <Sparkline
+                    values={sparklineSeries.baseFees}
+                    color="#14F195"
+                    ariaLabel="Recent base fee trend"
+                  />
+                }
                 foot={
                   feeEstimate?.transferStandardNano !== undefined
                     ? `Std Transfer: ${feeEstimate.transferStandardNano} nano-ONXC`
@@ -282,6 +294,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                       })} ONXC`
                     : '--'
                 }
+                visual={
+                  <SupplyBar
+                    circulating={tokenomics?.circulating_supply_onxc}
+                    maxSupply={tokenomics?.max_supply_onxc ?? 100_000_000}
+                  />
+                }
                 foot={
                   typeof tokenomics?.max_supply_onxc === 'number'
                     ? `Cap: ${tokenomics.max_supply_onxc.toLocaleString('en-US')} ONXC`
@@ -296,6 +314,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     : '--'
                 }
                 tone="green"
+                visual={
+                  <Sparkline
+                    values={sparklineSeries.txCounts}
+                    color="#7FB2FF"
+                    ariaLabel="Recent transactions per block trend"
+                  />
+                }
                 foot={
                   typeof tokenomics?.halving_era === 'number'
                     ? `Era #${tokenomics.halving_era} • ${(tokenomics.halving_countdown_blocks ?? 0).toLocaleString('en-US')} left`
@@ -305,6 +330,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <StatTile
                 label="Mempool Size"
                 value={mempoolSize !== undefined ? `${mempoolSize} txs` : '--'}
+                visual={
+                  <Sparkline
+                    values={sparklineSeries.gasUsed}
+                    color="#F5B84B"
+                    ariaLabel="Recent block gas utilization trend"
+                  />
+                }
                 foot={
                   <>
                     Priority Fee Heap • Round {round ?? '--'}
@@ -313,6 +345,19 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                       : ''}
                   </>
                 }
+              />
+            </div>
+
+            <div className="overview-charts-grid mt-4">
+              <BlockIntervalChart
+                blocks={mergedRecentBlocks}
+                onInspectBlock={(h) => onInspectQuery?.(String(h))}
+              />
+              <ValidatorPowerDonut
+                blocks={mergedRecentBlocks}
+                securityReport={securityReport}
+                totalDelegated={totalDelegated}
+                activeValidators={validators}
               />
             </div>
 
@@ -358,7 +403,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         )
       })()}
 
-      {onSelectTab && (
+      {onSelectTab && (!loading || chainInfo) && (
         <div className="card mt-4">
           <div className="card-header-flex">
             <h2 className="card-title">Build &amp; verify on ONX Chain.</h2>

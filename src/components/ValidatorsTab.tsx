@@ -9,6 +9,8 @@ import type {
 } from '../types/rpc'
 import { formatHexOrByteArray, formatNanoOnxc, isHexAddress } from '../utils/format'
 import { HashDisplay } from './common/HashDisplay'
+import { ValidatorPowerDonut } from './dashboard/ValidatorPowerDonut'
+import { SupplyBar } from './ui/SupplyBar'
 
 export interface ValidatorsTabProps {
   client: ONXCClient
@@ -166,6 +168,15 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
             </div>
           </div>
 
+          <div className="mt-4">
+            <ValidatorPowerDonut
+              blocks={[]}
+              securityReport={report}
+              totalDelegated={totalDelegated}
+              activeValidators={report.active_validators}
+            />
+          </div>
+
           <div className="card mt-4">
             <h3 className="card-title">Cryptographic &amp; Node Security Report</h3>
             <div className="detail-table">
@@ -242,6 +253,12 @@ export const ValidatorsTab: React.FC<ValidatorsTabProps> = ({ client, onInspectA
           {tokenomics && (
             <div className="card">
               <h3 className="card-title">ONXC Issuance &amp; Genesis Reserves (<code>onxc_getTokenomics</code>)</h3>
+              <div className="mb-3">
+                <SupplyBar
+                  circulating={tokenomics.circulating_supply_onxc}
+                  maxSupply={tokenomics.max_supply_onxc ?? 100_000_000}
+                />
+              </div>
               <div className="detail-table">
                 <div className="detail-row">
                   <span className="detail-key">Treasury Allocation</span>
