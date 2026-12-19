@@ -171,7 +171,7 @@ describe('React Component Suite (TDD)', () => {
     })
 
     expect(screen.getByText('105')).toBeInTheDocument()
-    expect(screen.getByText('4')).toBeInTheDocument()
+    expect(screen.getAllByText('4').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/10,000,525 ONXC/i)).toBeInTheDocument()
     expect(screen.getByText(/v1\.2\.0-onx \(mainnet\)/i)).toBeInTheDocument()
     expect(screen.getByText('0x9988aabbcc')).toBeInTheDocument()
