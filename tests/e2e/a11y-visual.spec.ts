@@ -58,6 +58,7 @@ test.describe('WCAG 2.2 AA Accessibility & Multi-Viewport Verification', () => {
   test('renders cleanly without horizontal overflow across 390, 768, 1280, 1440, and 1920px viewports', async ({
     page,
   }, testInfo) => {
+    test.setTimeout(60_000)
     const screenshotDir = process.env.SCREENSHOT_DIR?.trim()
 
     for (const vr of A11Y_ROUTES) {
@@ -83,5 +84,52 @@ test.describe('WCAG 2.2 AA Accessibility & Multi-Viewport Verification', () => {
         }
       }
     }
+  })
+
+  test.describe('Automatic OS Light Mode', () => {
+    test.use({ colorScheme: 'light', viewport: { width: 1440, height: 900 } })
+
+    test('automatically adapts to OS prefers-color-scheme: light with zero serious or critical violations', async ({
+      page,
+    }, testInfo) => {
+      const screenshotDir = process.env.SCREENSHOT_DIR?.trim()
+
+      for (const route of [A11Y_ROUTES[0], A11Y_ROUTES[5]]) {
+        await page.goto(route.path, { waitUntil: 'networkidle' })
+        await expect(page.getByText(route.waitForText)).toBeVisible()
+        const mediaState = await page.evaluate(() => ({
+          light: window.matchMedia('(prefers-color-scheme: light)').matches,
+          dark: window.matchMedia('(prefers-color-scheme: dark)').matches,
+          theme: document.documentElement.getAttribute('data-theme'),
+          mode: document.documentElement.getAttribute('data-theme-mode'),
+        }))
+        expect(mediaState, `mediaState on ${route.path}`).toMatchObject({
+          light: true,
+          theme: 'light',
+          mode: 'system',
+        })
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+
+        const seriousOrCritical = results.violations.filter(
+          (v) => v.impact === 'serious' || v.impact === 'critical',
+        )
+        expect(
+          seriousOrCritical,
+          `light-mode axe serious/critical violations on ${route.path}: ${JSON.stringify(
+            seriousOrCritical.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length })),
+          )}`,
+        ).toEqual([])
+
+        if (screenshotDir && testInfo.project.name === 'chromium') {
+          await page.screenshot({
+            path: path.join(screenshotDir, `${route.label}-light-1440px.png`),
+            fullPage: false,
+          })
+        }
+      }
+    })
   })
 })

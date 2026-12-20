@@ -12,7 +12,6 @@ import type {
 } from '../types/rpc'
 import type { TabKey } from './Tabs'
 import { formatNanoOnxc } from '../utils/format'
-import { LiveTerminal } from './LiveTerminal'
 import { StatTile } from './ui/StatTile'
 import { SkeletonCard } from './ui/Skeleton'
 import { Sparkline } from './ui/Sparkline'
@@ -249,7 +248,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       {loading && !chainInfo && <SkeletonCard title="Loading node status..." />}
 
       {chainInfo && (() => {
-        const height = typeof chainInfo.height === 'number' ? chainInfo.height : undefined
         const validators = typeof chainInfo.validators === 'number' ? chainInfo.validators : undefined
         const round = typeof chainInfo.round === 'number' ? chainInfo.round : undefined
         const mempoolSize =
@@ -376,7 +374,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               />
             </div>
 
-            <div className="dashboard-lower-split">
+            <div className="mt-4">
               <ConsensusStatusCard
                 tipHash={tipHash}
                 gasLimit={gasLimit}
@@ -385,19 +383,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 restStatus={restStatus}
                 onInspectQuery={onInspectQuery}
               />
-
-              <div className="terminal-panel">
-                <LiveTerminal
-                  endpoint={endpoint ?? client.getEndpoint()}
-                  connected={connected ?? !error}
-                  height={height}
-                  baseFee={baseFee}
-                  tipHash={tipHash}
-                  validators={validators}
-                  mempoolSize={mempoolSize}
-                  streamTransport={streamTransport}
-                />
-              </div>
             </div>
           </>
         )

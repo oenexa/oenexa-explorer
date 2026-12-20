@@ -196,9 +196,9 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     const { tipHeight: nextTip } = (await pushRes.json()) as { tipHeight: number }
 
     await expect(streamBtn).toContainText(`Block #${nextTip}`, { timeout: 10000 })
-    await expect(page.locator('.terminal-body')).toContainText(`[WS] Block #${nextTip} synced`, { timeout: 10000 })
+    await expect(page.locator('.chain-block-card.is-newest')).toContainText(`#${nextTip - 1}`, { timeout: 10000 })
 
-    // LiveTerminal auto-scroll stays scoped (must not hijack viewport scroll)
+    // Live stream updates must not hijack viewport scroll
     const scrollY = await page.evaluate(() => window.scrollY)
     expect(scrollY).toBe(0)
 
@@ -218,7 +218,6 @@ test.describe('OENEXA ONX Chain Portal — Comprehensive Step-by-Step E2E Suite'
     await expect(ssePage.getByRole('button', { name: /Toggle live block stream/i })).toContainText('SSE Live', {
       timeout: 10000,
     })
-    await expect(ssePage.locator('.terminal-body')).toContainText('Server-Sent Events', { timeout: 10000 })
     await ssePage.close()
 
     expect(errors.consoleErrors).toEqual([])

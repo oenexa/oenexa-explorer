@@ -288,9 +288,9 @@ describe('Cross-tab ONX Explorer Integration Flow', () => {
       })
 
       await waitFor(() => {
-        expect(screen.getAllByText(/Block #110/i).length).toBeGreaterThanOrEqual(2)
+        expect(screen.getByText(/WS Live • Block #110/i)).toBeInTheDocument()
       })
-      expect(screen.getByText(/\[WS\] Block #110 synced/i)).toBeInTheDocument()
+      expect(screen.getAllByText('#109').length).toBeGreaterThanOrEqual(1)
 
       fireEvent.click(screen.getByRole('button', { name: /Toggle live block stream/i }))
       expect(screen.getByText(/Paused • Block #110/i)).toBeInTheDocument()

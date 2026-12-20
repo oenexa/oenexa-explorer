@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Badge, DataTable, Dialog, TabsPrimitive, Tooltip } from '../components/ui'
 import { QuickSearchModal } from '../components/QuickSearchModal'
+import { applyTheme } from '../hooks/useTheme'
 
 describe('Enterprise UI Primitive Kit', () => {
   it('Dialog opens, closes on Escape and backdrop click, and exposes aria-modal', () => {
@@ -115,12 +116,25 @@ describe('Enterprise UI Primitive Kit', () => {
       />,
     )
 
-    const input = screen.getByRole('combobox', { name: /command palette search input/i })
+    const input = screen.getByLabelText(/command palette search input/i)
     fireEvent.change(input, { target: { value: '12345' } })
     expect(screen.getByText('Block Height')).toBeInTheDocument()
 
     fireEvent.submit(input.closest('form')!)
     expect(onQuickSearch).toHaveBeenCalledWith('12345')
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('applyTheme resolves light, dark, and automatic system modes cleanly', () => {
+    expect(applyTheme('light')).toBe('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(document.documentElement.getAttribute('data-theme-mode')).toBe('light')
+
+    expect(applyTheme('dark')).toBe('dark')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(document.documentElement.getAttribute('data-theme-mode')).toBe('dark')
+
+    applyTheme('system')
+    expect(document.documentElement.getAttribute('data-theme-mode')).toBe('system')
   })
 })

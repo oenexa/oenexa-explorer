@@ -1,11 +1,10 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
-import { readStorage } from './utils/storage'
+import { applyTheme, getStoredThemeMode } from './hooks/useTheme'
 
 if (typeof window !== 'undefined') {
-  const savedTheme = readStorage('onxc_theme') || readStorage('oen_theme')
-  document.documentElement.setAttribute('data-theme', savedTheme === 'light' ? 'light' : 'dark')
+  applyTheme(getStoredThemeMode())
 }
 
 const rootEl = document.getElementById('root')

@@ -169,9 +169,6 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
     }
   }
 
-  const activeDescendantId =
-    filtered.length > 0 ? `cmdk-option-${activeIndex}` : undefined
-
   return (
     <Dialog
       open={open}
@@ -206,11 +203,6 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
             placeholder="Jump to block #, tx hash, address, Buy ONXC, Validators, or Wallet..."
             className="search-input cmdk-search-input"
             aria-label="Command palette search input"
-            aria-activedescendant={activeDescendantId}
-            aria-controls="cmdk-results-list"
-            role="combobox"
-            aria-expanded={open}
-            aria-autocomplete="list"
           />
           {queryKind && (
             <Badge variant="accent" className="cmdk-query-badge">
@@ -300,7 +292,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
         </div>
       )}
 
-      <div id="cmdk-results-list" role="listbox" aria-label="Navigation results" className="cmdk-results">
+      <div id="cmdk-results-list" aria-label="Navigation results" className="cmdk-results">
         {filtered.length === 0 ? (
           <p className="empty-text">No matching navigation pages. Press Enter to query ONX Chain Explorer.</p>
         ) : (
@@ -314,8 +306,6 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                role="option"
-                aria-selected={isSelected}
                 className={`megamenu-link cmdk-option${isSelected ? ' is-selected' : ''}`}
                 onMouseEnter={() => setActiveIndex(idx)}
                 onClick={onClose}
@@ -335,8 +325,6 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                 id={`cmdk-option-${idx}`}
                 key={`${item.group}-${item.label}`}
                 type="button"
-                role="option"
-                aria-selected={isSelected}
                 className={`megamenu-link cmdk-option${isSelected ? ' is-selected' : ''}`}
                 onMouseEnter={() => setActiveIndex(idx)}
                 onClick={() => {

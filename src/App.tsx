@@ -311,11 +311,6 @@ export const AppShell: React.FC = () => {
   }, [checkLiveness, streamTransport])
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
-    writeStorage('onxc_theme', 'dark')
-  }, [])
-
-  useEffect(() => {
     if (typeof document === 'undefined') return
     const cleanQ = explorerQuery.trim()
     const nextTitle =
@@ -338,7 +333,7 @@ export const AppShell: React.FC = () => {
   const isStale = connected && !streamPaused && nowMs - lastUpdateMs > 30_000
 
   return (
-    <div className="app-root theme-dark">
+    <div className="app-root">
       <div className="onx-ambient-backdrop" aria-hidden="true">
         <div className="onx-ambient-glow onx-ambient-glow-violet" />
         <div className="onx-ambient-glow onx-ambient-glow-mint" />

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { Menu, Search } from 'lucide-react'
+import { Menu, Monitor, Moon, Search, Sun } from 'lucide-react'
 import { SpinningCoin } from './SpinningCoin'
 import { MegaMenu } from './MegaMenu'
 import { QuickSearchModal } from './QuickSearchModal'
 import { MobileNavDrawer } from './MobileNavDrawer'
+import { useTheme } from '../hooks/useTheme'
 import type { StreamTransport } from '../services/blockStream'
 import type { TabKey } from './Tabs'
 
@@ -62,6 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [cmdkOpen, setCmdkOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const { mode: themeMode, resolvedTheme, cycleTheme } = useTheme()
 
   useEffect(() => {
     const handleCmdK = (ev: KeyboardEvent) => {
@@ -112,6 +114,22 @@ export const Header: React.FC<HeaderProps> = ({
             <Search size={14} aria-hidden="true" />
             <span>Search</span>
             <kbd className="cmdk-kbd">⌘K</kbd>
+          </button>
+
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={cycleTheme}
+            aria-label={`Theme: ${themeMode === 'system' ? `Auto (${resolvedTheme})` : themeMode} — Switch color theme`}
+            title={`Theme: ${themeMode === 'system' ? `Auto (${resolvedTheme})` : themeMode} (click to cycle Auto / Light / Dark)`}
+          >
+            {themeMode === 'system' ? (
+              <Monitor size={15} aria-hidden="true" />
+            ) : themeMode === 'light' ? (
+              <Sun size={15} aria-hidden="true" />
+            ) : (
+              <Moon size={15} aria-hidden="true" />
+            )}
           </button>
 
           <button
