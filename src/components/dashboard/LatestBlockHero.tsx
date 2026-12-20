@@ -1,9 +1,11 @@
 import React from 'react'
+import { ArrowRight, Pause, Play, RefreshCw } from 'lucide-react'
 import type { BlockInfo, ChainInfo, NodeRestStatus } from '../../types/rpc'
 import type { StreamTransport } from '../../services/blockStream'
 import { formatHexOrByteArray, formatNanoOnxc, formatRelativeAge } from '../../utils/format'
 import { useCountUp } from '../../hooks/useCountUp'
 import { HashDisplay } from '../common/HashDisplay'
+import { Tooltip } from '../ui/Tooltip'
 
 export interface LatestBlockHeroProps {
   chainInfo: ChainInfo | null
@@ -84,20 +86,26 @@ export const LatestBlockHero: React.FC<LatestBlockHeroProps> = ({
           {onInspectBlock && (
             <button
               type="button"
-              className="btn primary btn-pill"
+              className="btn primary btn-pill ui-btn-with-icon"
               onClick={handleInspectTip}
               disabled={height === undefined && !tipHash}
             >
-              Explore ONX Chain
+              <span>Explore ONX Chain</span>
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           )}
           {onToggleStream && (
             <button
               type="button"
-              className="btn secondary btn-pill"
+              className="btn secondary btn-pill ui-btn-with-icon"
               onClick={onToggleStream}
             >
-              {isPaused ? 'Resume Feed' : 'Pause Feed'}
+              {isPaused ? (
+                <Play size={15} aria-hidden="true" />
+              ) : (
+                <Pause size={15} aria-hidden="true" />
+              )}
+              <span>{isPaused ? 'Resume Feed' : 'Pause Feed'}</span>
             </button>
           )}
         </div>
@@ -108,17 +116,20 @@ export const LatestBlockHero: React.FC<LatestBlockHeroProps> = ({
           <div className="hero-card-top">
             <span className="onx-eyebrow-label">Latest Block</span>
             <div className="btn-group">
-              <span className="hero-finalized-badge">
-                <span className="hero-finalized-dot" aria-hidden="true" />
-                Finalized
-              </span>
+              <Tooltip content="Committed by 2/3+ BFT validator quorum with instant deterministic finality">
+                <span className="hero-finalized-badge" tabIndex={0}>
+                  <span className="hero-finalized-dot" aria-hidden="true" />
+                  Finalized
+                </span>
+              </Tooltip>
               <button
                 type="button"
                 onClick={onRefresh}
-                className="btn-sm secondary btn-pill"
+                className="btn-sm secondary btn-pill ui-btn-with-icon"
                 disabled={loading}
               >
-                {loading ? 'Refreshing...' : 'Refresh'}
+                <RefreshCw size={13} className={loading ? 'ui-spin' : undefined} aria-hidden="true" />
+                <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
               </button>
             </div>
           </div>

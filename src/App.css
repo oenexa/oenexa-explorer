@@ -2259,3 +2259,440 @@ select.form-input option {
   }
 }
 
+
+/* ============================================================================
+   Enterprise UI Primitive Kit (Dialog, Tooltip, DataTable, Tabs, Badges, CmdK)
+   ============================================================================ */
+
+/* Icon alignment & micro-motion helpers */
+.ui-heading-with-icon,
+.ui-btn-with-icon,
+.ui-label-with-icon,
+.ui-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ui-accent-icon {
+  color: var(--accent-mint);
+  flex-shrink: 0;
+}
+
+.ui-copy-btn.is-copied {
+  border-color: rgba(20, 241, 149, 0.5);
+  color: var(--accent-mint);
+}
+
+.ui-spin {
+  animation: uiSpin 0.9s linear infinite;
+}
+
+@keyframes uiSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Enhanced Badge variants */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.badge-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.badge.accent {
+  background: rgba(20, 241, 149, 0.14);
+  color: var(--accent-mint);
+  border: 1px solid rgba(20, 241, 149, 0.32);
+}
+
+.badge.violet {
+  background: rgba(153, 69, 255, 0.16);
+  color: #d2b3ff;
+  border: 1px solid rgba(153, 69, 255, 0.35);
+}
+
+.badge.info {
+  background: rgba(127, 178, 255, 0.15);
+  color: #a8cbff;
+  border: 1px solid rgba(127, 178, 255, 0.32);
+}
+
+/* Accessible Dialog Primitive */
+.ui-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(1rem, 6vh, 4.5rem) 1rem 1.5rem;
+  background: rgba(5, 6, 11, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.ui-dialog-panel {
+  width: 100%;
+  max-height: calc(100vh - 3rem);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0b0e17;
+  box-shadow: 0 28px 64px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(153, 69, 255, 0.14);
+  overflow: hidden;
+  animation: uiDialogIn 180ms var(--motion-ease) both;
+}
+
+.ui-dialog-sm {
+  max-width: 480px;
+}
+
+.ui-dialog-md {
+  max-width: 680px;
+}
+
+.ui-dialog-lg {
+  max-width: 880px;
+}
+
+@keyframes uiDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ui-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ui-dialog-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.ui-dialog-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(20, 241, 149, 0.12);
+  color: var(--accent-mint);
+  flex-shrink: 0;
+}
+
+.ui-dialog-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ui-dialog-desc {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.ui-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease);
+}
+
+.ui-dialog-close:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text-primary);
+}
+
+.ui-dialog-body {
+  padding: 1.1rem 1.25rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ui-dialog-footer {
+  padding: 0.7rem 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Command Palette Enhancements */
+.cmdk-search-form {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cmdk-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.cmdk-input-icon {
+  position: absolute;
+  left: 0.9rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.cmdk-search-input {
+  width: 100%;
+  padding-left: 2.5rem;
+  padding-right: 6.5rem;
+}
+
+.cmdk-query-badge {
+  position: absolute;
+  right: 0.6rem;
+  pointer-events: none;
+}
+
+.cmdk-inspect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.cmdk-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.cmdk-option {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+}
+
+.cmdk-option.is-selected {
+  background: rgba(20, 241, 149, 0.08);
+  border-color: rgba(20, 241, 149, 0.38);
+}
+
+.cmdk-option-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cmdk-footer-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.1rem;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+/* Accessible Tooltip Primitive */
+.ui-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-tooltip-bubble {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: max-content;
+  max-width: 240px;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0d111d;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+.ui-tooltip-top {
+  bottom: calc(100% + 8px);
+}
+
+.ui-tooltip-bottom {
+  top: calc(100% + 8px);
+}
+
+.ui-tooltip-bubble.is-visible {
+  opacity: 1;
+}
+
+/* Enterprise DataTable Primitive */
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ui-datatable-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ui-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.4rem;
+  margin: -0.25rem -0.4rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+
+.ui-sort-btn:hover,
+.ui-sort-btn.is-sorted {
+  color: var(--accent-mint);
+  background: rgba(20, 241, 149, 0.08);
+}
+
+.ui-col-right {
+  text-align: right;
+}
+
+.ui-col-center {
+  text-align: center;
+}
+
+.ui-row-clickable {
+  cursor: pointer;
+}
+
+/* Enterprise TabsPrimitive */
+.ui-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ui-tabs-pill {
+  padding: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ui-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+}
+
+.ui-tab-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ui-tab-btn.is-active {
+  background: var(--accent-mint);
+  color: #05060b;
+  border-color: var(--accent-mint);
+}
+
+.ui-tab-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-tab-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ui-tab-btn.is-active .ui-tab-badge {
+  background: rgba(5, 6, 11, 0.16);
+  color: #05060b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-dialog-panel,
+  .ui-spin {
+    animation: none;
+  }
+  .ui-tooltip-bubble {
+    transition: none;
+  }
+}

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 
 export interface CopyButtonProps {
   value: string
@@ -52,11 +53,16 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
     <button
       type="button"
       onClick={handleCopy}
-      className={className}
+      className={`${className} ui-copy-btn${copied ? ' is-copied' : ''}`.trim()}
       aria-label={accessibleName}
       title={ariaLabel}
     >
-      {visibleText}
+      {copied ? (
+        <Check size={13} aria-hidden="true" />
+      ) : (
+        <Copy size={13} aria-hidden="true" />
+      )}
+      <span>{visibleText}</span>
     </button>
   )
 }

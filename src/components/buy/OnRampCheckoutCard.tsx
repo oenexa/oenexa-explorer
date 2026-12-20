@@ -1,6 +1,9 @@
 import React from 'react'
+import { CreditCard, Landmark } from 'lucide-react'
 import type { OnRampOrderData, OnRampQuoteData, PayRail } from '../../services/payClient'
 import { CopyButton } from '../common/CopyButton'
+import { Badge } from '../ui/Badge'
+import { TabsPrimitive } from '../ui/TabsPrimitive'
 
 const QUICK_AMOUNTS = ['50.00', '100.00', '250.00', '500.00']
 const ORDER_STEPS = ['Quote & KYC', 'Fiat Payment', 'Double-Entry Ledger', 'ONXC Delivered']
@@ -65,25 +68,27 @@ export const OnRampCheckoutCard: React.FC<OnRampCheckoutCardProps> = ({
             Exact minor-unit &amp; nano-ONXC pricing locked for 5 minutes with fail-closed KYC &amp; double-entry settlement
           </p>
         </div>
-        {quote && <span className="badge success">{quote.onxcDisplayAmount} ONXC</span>}
+        {quote && <Badge variant="success" dot>{quote.onxcDisplayAmount} ONXC</Badge>}
       </div>
 
-      <div className="buy-rail-selector" role="group" aria-label="Select on-ramp rail">
-        <button
-          type="button"
-          className={`btn-sm btn-pill ${rail === 'CARD' ? 'primary' : 'secondary'}`}
-          onClick={() => onSelectRail('CARD')}
-        >
-          Card (Stripe 3DS2)
-        </button>
-        <button
-          type="button"
-          className={`btn-sm btn-pill ${rail === 'SEPA_INSTANT' ? 'primary' : 'secondary'}`}
-          onClick={() => onSelectRail('SEPA_INSTANT')}
-        >
-          SEPA Instant (EUR)
-        </button>
-      </div>
+      <TabsPrimitive<PayRail>
+        ariaLabel="Select on-ramp rail"
+        value={rail}
+        onChange={onSelectRail}
+        className="buy-rail-selector"
+        items={[
+          {
+            id: 'CARD',
+            label: 'Card (Stripe 3DS2)',
+            icon: <CreditCard size={15} aria-hidden="true" />,
+          },
+          {
+            id: 'SEPA_INSTANT',
+            label: 'SEPA Instant (EUR)',
+            icon: <Landmark size={15} aria-hidden="true" />,
+          },
+        ]}
+      />
 
       <div className="buy-amount-row">
         <div className="buy-field">

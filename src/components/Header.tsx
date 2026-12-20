@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Menu, Search } from 'lucide-react'
 import { SpinningCoin } from './SpinningCoin'
 import { MegaMenu } from './MegaMenu'
 import { QuickSearchModal } from './QuickSearchModal'
@@ -108,6 +109,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Search ⌘K — Open command search (Ctrl/Cmd + K)"
             title="Search blocks, tx hashes, addresses, or routes (Ctrl/Cmd + K)"
           >
+            <Search size={14} aria-hidden="true" />
             <span>Search</span>
             <kbd className="cmdk-kbd">⌘K</kbd>
           </button>
@@ -135,7 +137,8 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Toggle navigation menu"
             aria-expanded={drawerOpen}
           >
-            Menu
+            <Menu size={16} aria-hidden="true" />
+            <span>Menu</span>
           </button>
         </div>
       </header>
