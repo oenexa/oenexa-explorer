@@ -1,12 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   PayApiError,
+  createOnRampOrder,
   createPayIntent,
+  fetchOnRampQuote,
   fetchPayCurrencies,
   fetchPayOutbox,
   refundPayIntent,
   settlePayIntent,
   type FiatCurrencyItem,
+  type OnRampOrderData,
+  type OnRampQuoteData,
   type PayCloudEvent,
   type PayIntentRecord,
   type PayRail,
@@ -52,6 +56,13 @@ export const BuyOnxcTab: React.FC = () => {
   const [refundReason, setRefundReason] = useState('Customer requested refund')
   const [outbox, setOutbox] = useState<PayCloudEvent[]>([])
 
+  // Live On-Ramp Quote & Order state
+  const [buyerUserId, setBuyerUserId] = useState('usr_verified_1')
+  const [quote, setQuote] = useState<OnRampQuoteData | null>(null)
+  const [onRampOrder, setOnRampOrder] = useState<OnRampOrderData | null>(null)
+  const [onRampError, setOnRampError] = useState<string | null>(null)
+  const [onRampBusy, setOnRampBusy] = useState(false)
+
   const loadGatewayData = useCallback(async () => {
     setLoadingConfig(true)
     setConfigError(null)
@@ -87,6 +98,54 @@ export const BuyOnxcTab: React.FC = () => {
       setCurrency(availableCurrencies[0]?.code ?? 'EUR')
     }
   }, [availableCurrencies, currency])
+
+  useEffect(() => {
+    if (rail === 'ONXC_NATIVE') {
+      setQuote(null)
+      return
+    }
+    const cleanAmt = amount.trim()
+    if (!/^\d+(?:\.\d{1,8})?$/.test(cleanAmt) || Number(cleanAmt) <= 0) {
+      setQuote(null)
+      return
+    }
+    let cancelled = false
+    fetchOnRampQuote({ rail, fiatAmount: cleanAmt, fiatCurrency: currency })
+      .then((q) => {
+        if (!cancelled) setQuote(q)
+      })
+      .catch(() => {
+        if (!cancelled) setQuote(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [rail, amount, currency])
+
+  const handleCreateOnRampOrder = async () => {
+    if (rail === 'ONXC_NATIVE') return
+    setOnRampBusy(true)
+    setOnRampError(null)
+    try {
+      const created = await createOnRampOrder({
+        userId: buyerUserId.trim(),
+        rail,
+        fiatAmount: amount.trim(),
+        fiatCurrency: currency.trim().toUpperCase(),
+        destinationAddress: payoutAddress.trim(),
+        idempotencyKey: makeIdempotencyKey(),
+      })
+      setOnRampOrder(created)
+    } catch (err: any) {
+      if (err instanceof PayApiError) {
+        setOnRampError(`${err.code ? `[${err.code}] ` : ''}${err.message}`)
+      } else {
+        setOnRampError(err?.message || 'On-ramp order creation failed')
+      }
+    } finally {
+      setOnRampBusy(false)
+    }
+  }
 
   const handleCreateIntent = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -192,12 +251,137 @@ export const BuyOnxcTab: React.FC = () => {
 
       <div className="alert-box warning mb-3" role="status">
         <span>
-          <strong>Gateway Validation &amp; Sandbox Mode:</strong> Strict input, currency-rail, Mod-97 IBAN, 0x address,
-          and <code>409</code> idempotency enforcement are live on <code>/api/pay/*</code>. Live Stripe card capture
-          and automatic on-chain ONXC treasury payouts remain fail-closed (<code>TREASURY_AUTODELIVERY_ENABLED=false</code>)
-          until live provider keys and KYC verification are activated.
+          <strong>Gateway Validation &amp; On-Ramp Mode:</strong> Live quotes, strict input/IBAN/0x address validation,
+          KYC compliance gating, and PostgreSQL double-entry ledger (<code>db_oenexa_pay</code>) are active. Live
+          Stripe card capture and automatic ONXC treasury payouts stay fail-closed until live provider keys &amp; Vault
+          signer are enabled.
         </span>
       </div>
+
+      {quote && (
+        <section className="card mb-3" aria-labelledby="onramp-quote-heading">
+          <div className="card-header-flex">
+            <div>
+              <h2 id="onramp-quote-heading" className="card-title">
+                Live ONXC Purchase Quote ({quote.rail === 'CARD' ? 'Card • Stripe' : 'SEPA Instant'})
+              </h2>
+              <p className="tab-subtitle">
+                Exact minor-unit &amp; nano-ONXC quote locked for 5 minutes upon order creation
+              </p>
+            </div>
+            <span className="badge success">{quote.onxcDisplayAmount} ONXC</span>
+          </div>
+
+          <div className="metrics-grid metrics-grid-4">
+            <div className="metric-card">
+              <span className="metric-label">You Pay</span>
+              <span className="metric-value">
+                {(Number(quote.fiatAmountMinor) / 100).toFixed(2)} {quote.fiatCurrency}
+              </span>
+            </div>
+            <div className="metric-card">
+              <span className="metric-label">Processing Fee</span>
+              <span className="metric-value">
+                {(Number(quote.fiatFeeMinor) / 100).toFixed(2)} {quote.fiatCurrency} ({Number(quote.feeBps) / 100}%)
+              </span>
+            </div>
+            <div className="metric-card">
+              <span className="metric-label">You Receive</span>
+              <span className="metric-value highlight">{quote.onxcDisplayAmount} ONXC</span>
+            </div>
+            <div className="metric-card">
+              <span className="metric-label">Buyer KYC ID</span>
+              <input
+                aria-label="Buyer User ID for KYC check"
+                type="text"
+                className="form-input font-mono"
+                value={buyerUserId}
+                onChange={(e) => setBuyerUserId(e.target.value)}
+                placeholder="usr_verified_1"
+              />
+            </div>
+          </div>
+
+          {onRampError && (
+            <div className="alert-box error mt-3" role="alert">
+              <span>{onRampError}</span>
+            </div>
+          )}
+
+          {onRampOrder && (
+            <div className="detail-table mt-3">
+              <div className="detail-row">
+                <span className="detail-key">On-Ramp Order ID</span>
+                <span className="detail-val">
+                  <code>{onRampOrder.id}</code> <CopyButton value={onRampOrder.id} label="order ID" />
+                </span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Order Status</span>
+                <span className="badge success">{onRampOrder.status}</span>
+              </div>
+              {onRampOrder.checkoutUrl && (
+                <div className="detail-row">
+                  <span className="detail-key">Stripe Checkout</span>
+                  <a
+                    href={onRampOrder.checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-sm primary btn-pill"
+                  >
+                    Continue to Stripe Checkout ↗
+                  </a>
+                </div>
+              )}
+              {onRampOrder.sepaInstructions && (
+                <>
+                  <div className="detail-row">
+                    <span className="detail-key">SEPA Creditor IBAN</span>
+                    <span className="detail-val">
+                      <code>{onRampOrder.sepaInstructions.creditorIban}</code>{' '}
+                      <CopyButton value={onRampOrder.sepaInstructions.creditorIban} label="SEPA IBAN" />
+                    </span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-key">SEPA Payment Reference (Required)</span>
+                    <span className="detail-val text-cyan">
+                      <code>{onRampOrder.sepaInstructions.reference}</code>{' '}
+                      <CopyButton value={onRampOrder.sepaInstructions.reference} label="SEPA reference" />
+                    </span>
+                  </div>
+                </>
+              )}
+              {onRampOrder.delivery && (
+                <div className="detail-row">
+                  <span className="detail-key">On-Chain Delivery</span>
+                  <a href={onRampOrder.delivery.explorerUrl} className="link-code-btn">
+                    {onRampOrder.delivery.txHash}
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="btn-group mt-3">
+            <button
+              type="button"
+              className="btn primary btn-pill"
+              onClick={() => void handleCreateOnRampOrder()}
+              disabled={onRampBusy || !payoutAddress.trim()}
+              title={!payoutAddress.trim() ? 'Enter your 0x destination ONXC address below first' : undefined}
+            >
+              {onRampBusy
+                ? 'Running KYC & Creating Order...'
+                : rail === 'CARD'
+                  ? 'Buy ONXC with Card (Stripe)'
+                  : 'Get SEPA Instant Transfer Instructions'}
+            </button>
+            {!payoutAddress.trim() && (
+              <span className="text-muted">Enter your 0x ONXC destination address below to enable purchase.</span>
+            )}
+          </div>
+        </section>
+      )}
 
       {configError && (
         <div className="alert-box error mb-3" role="alert">

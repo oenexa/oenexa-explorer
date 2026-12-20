@@ -152,3 +152,79 @@ export async function fetchPayOutbox(): Promise<PayCloudEvent[]> {
   const res = await requestPayJson<{ success: boolean; data: PayCloudEvent[] }>('/api/pay/outbox')
   return Array.isArray(res.data) ? res.data : []
 }
+
+export interface OnRampQuoteData {
+  rail: 'CARD' | 'SEPA_INSTANT'
+  fiatCurrency: string
+  fiatAmountMinor: string
+  fiatFeeMinor: string
+  fiatNetMinor: string
+  feeBps: string
+  onxcAmountNano: string
+  onxcDisplayAmount: string
+  priceMinorPerOnxc: string
+  expiresAt: string
+}
+
+export interface OnRampOrderData {
+  id: string
+  idempotencyKey: string
+  userId: string
+  kycCheckId: string
+  rail: 'CARD' | 'SEPA_INSTANT'
+  status: string
+  fiatAmountMinor: string
+  fiatFeeMinor: string
+  fiatNetMinor: string
+  fiatCurrency: string
+  onxcAmountNano: string
+  destinationAddress: string
+  providerRef?: string
+  checkoutUrl?: string
+  sepaInstructions?: {
+    creditorName: string
+    creditorIban: string
+    creditorBic: string
+    reference: string
+    currency: 'EUR'
+    expectedAmountMinor: string
+  }
+  delivery?: {
+    txHash: string
+    explorerUrl: string
+    blockHeight: number
+  }
+  quoteExpiresAt: string
+  createdAt: string
+}
+
+export async function fetchOnRampQuote(params: {
+  rail: 'CARD' | 'SEPA_INSTANT'
+  fiatAmount: string
+  fiatCurrency: string
+}): Promise<OnRampQuoteData> {
+  const qs = new URLSearchParams(params).toString()
+  const res = await requestPayJson<{ success: boolean; data: OnRampQuoteData }>(
+    `/api/v1/onramp/quote?${qs}`,
+  )
+  return res.data
+}
+
+export async function createOnRampOrder(payload: {
+  userId: string
+  rail: 'CARD' | 'SEPA_INSTANT'
+  fiatAmount: string
+  fiatCurrency: string
+  destinationAddress: string
+  idempotencyKey: string
+}): Promise<OnRampOrderData> {
+  const res = await requestPayJson<{ success: boolean; data: OnRampOrderData }>(
+    '/api/v1/onramp/orders',
+    {
+      method: 'POST',
+      headers: { 'Idempotency-Key': payload.idempotencyKey },
+      body: JSON.stringify(payload),
+    },
+  )
+  return res.data
+}
