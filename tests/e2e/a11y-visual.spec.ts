@@ -8,6 +8,7 @@ const A11Y_ROUTES = [
   { path: '/block/105', label: 'block-105', waitForText: /Block #105 Details/i },
   { path: '/validators', label: 'validators', waitForText: /HEALTHY_BFT_POS/i },
   { path: '/wallet', label: 'wallet', waitForText: /Encrypted ONXC Wallet Vault/i },
+  { path: '/buy', label: 'buy', waitForText: /Buy ONXC & Payment Checkout/i },
   { path: '/build', label: 'build', waitForText: /Build on ONX Chain/i },
   { path: '/security', label: 'security', waitForText: /Phases 1–7\.10 Verified/i },
 ] as const

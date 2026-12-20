@@ -140,6 +140,49 @@ describe('Visual Redesign Components', () => {
           { status: 200 },
         )
       }
+      if (u.includes('/api/v1/onramp/quote')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              rail: 'CARD',
+              fiatCurrency: 'EUR',
+              fiatAmountMinor: '10000',
+              fiatFeeMinor: '250',
+              fiatNetMinor: '9750',
+              feeBps: '250',
+              onxcAmountNano: '97500000000',
+              onxcDisplayAmount: '97.5000',
+              priceMinorPerOnxc: '100',
+              expiresAt: new Date(Date.now() + 300_000).toISOString(),
+            },
+          }),
+          { status: 200 },
+        )
+      }
+      if (u.includes('/api/v1/onramp/reconciliation')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              database: 'postgres',
+              kycProvider: 'fail-closed-default',
+              vaultSignerConfigured: false,
+              stripeConfigured: false,
+              treasuryAutoDeliveryEnabled: false,
+              ledgerBalances: {
+                sepaClearingEurMinor: '0',
+                stripeReceivableEurMinor: '0',
+                feeRevenueEurMinor: '0',
+                hotTreasuryOnxcNetNano: '0',
+              },
+              onChainTreasury: { address: '0x0000000000000000000000000000000000000000', balanceNanoOnxc: '0' },
+              checkedAt: new Date().toISOString(),
+            },
+          }),
+          { status: 200 },
+        )
+      }
       if (u.includes('/api/pay/outbox')) {
         return new Response(JSON.stringify({ success: true, data: [] }), { status: 200 })
       }
@@ -159,7 +202,9 @@ describe('Visual Redesign Components', () => {
 
     render(<BuyOnxcTab />)
     expect(await screen.findByText(/Buy ONXC & Payment Checkout/i)).toBeInTheDocument()
+    expect(await screen.findAllByText(/97\.5000 ONXC/i)).not.toHaveLength(0)
 
+    fireEvent.click(screen.getByRole('tab', { name: /Gateway Validator/i }))
     fireEvent.change(screen.getByLabelText(/^Amount$/i), { target: { value: '-5' } })
     fireEvent.click(screen.getByRole('button', { name: /Create Payment Intent/i }))
 

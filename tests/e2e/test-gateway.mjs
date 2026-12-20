@@ -426,6 +426,74 @@ const server = http.createServer((req, res) => {
     return
   }
 
+  if (url.pathname === '/api/v1/pay/config/currencies' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(
+      JSON.stringify({
+        success: true,
+        total: 2,
+        data: [
+          { code: 'EUR', name: 'Euro', symbol: '€', decimals: 2, paymentRails: ['SEPA', 'CARDS'] },
+          { code: 'USD', name: 'US Dollar', symbol: '$', decimals: 2, paymentRails: ['CARDS'] },
+        ],
+      }),
+    )
+    return
+  }
+
+  if (url.pathname === '/api/pay/outbox' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ success: true, data: [] }))
+    return
+  }
+
+  if (url.pathname === '/api/v1/onramp/quote' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(
+      JSON.stringify({
+        success: true,
+        data: {
+          rail: url.searchParams.get('rail') || 'CARD',
+          fiatCurrency: url.searchParams.get('fiatCurrency') || 'EUR',
+          fiatAmountMinor: '10000',
+          fiatFeeMinor: '250',
+          fiatNetMinor: '9750',
+          feeBps: '250',
+          onxcAmountNano: '97500000000',
+          onxcDisplayAmount: '97.5000',
+          priceMinorPerOnxc: '100',
+          expiresAt: new Date(Date.now() + 300_000).toISOString(),
+        },
+      }),
+    )
+    return
+  }
+
+  if (url.pathname === '/api/v1/onramp/reconciliation' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(
+      JSON.stringify({
+        success: true,
+        data: {
+          database: 'postgres',
+          kycProvider: 'fail-closed-default',
+          vaultSignerConfigured: false,
+          stripeConfigured: false,
+          treasuryAutoDeliveryEnabled: false,
+          ledgerBalances: {
+            sepaClearingEurMinor: '0',
+            stripeReceivableEurMinor: '0',
+            feeRevenueEurMinor: '0',
+            hotTreasuryOnxcNetNano: '0',
+          },
+          onChainTreasury: { address: '0x0000000000000000000000000000000000000000', balanceNanoOnxc: '0' },
+          checkedAt: new Date().toISOString(),
+        },
+      }),
+    )
+    return
+  }
+
   if (url.pathname === '/rpc' && req.method === 'POST') {
     let body = ''
     req.on('data', (chunk) => {

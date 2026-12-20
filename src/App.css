@@ -2104,3 +2104,158 @@ select.form-input option {
   }
 }
 
+/* ==========================================================================
+   Buy ONXC & Tri-Rail Payment Checkout
+   ========================================================================== */
+.buy-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.buy-checkout-card {
+  background: linear-gradient(155deg, rgba(153, 69, 255, 0.06) 0%, var(--bg-card) 48%, rgba(20, 241, 149, 0.05) 100%);
+  box-shadow: var(--shadow-hero);
+}
+
+.buy-rail-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: var(--space-3);
+}
+
+.buy-amount-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.buy-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.buy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.buy-inline-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.buy-inline-field .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.buy-amount-input {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.buy-quote-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.buy-quote-onxc {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.buy-order-panel {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.buy-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.buy-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.buy-step.is-complete {
+  border-color: rgba(20, 241, 149, 0.35);
+  color: var(--text-primary);
+}
+
+.buy-step.is-current {
+  background: rgba(20, 241, 149, 0.1);
+  border-color: var(--accent-mint);
+  color: var(--accent-mint);
+}
+
+.buy-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.buy-step.is-complete .buy-step-num {
+  background: var(--accent-mint);
+  color: #05060b;
+}
+
+.buy-issues-list {
+  margin: 0.45rem 0 0 1.1rem;
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .buy-amount-row {
+    grid-template-columns: 1fr;
+  }
+  .buy-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .buy-stepper {
+    grid-template-columns: 1fr;
+  }
+}
+
