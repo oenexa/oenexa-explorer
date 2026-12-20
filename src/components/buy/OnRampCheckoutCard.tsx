@@ -1,6 +1,11 @@
 import React from 'react'
 import { CreditCard, Landmark } from 'lucide-react'
-import type { OnRampOrderData, OnRampQuoteData, PayRail } from '../../services/payClient'
+import type {
+  OnRampFeeScheduleData,
+  OnRampOrderData,
+  OnRampQuoteData,
+  PayRail,
+} from '../../services/payClient'
 import { CopyButton } from '../common/CopyButton'
 import { Badge } from '../ui/Badge'
 import { TabsPrimitive } from '../ui/TabsPrimitive'
@@ -29,6 +34,7 @@ export interface OnRampCheckoutCardProps {
   payoutAddress: string
   onChangePayoutAddress: (val: string) => void
   vaultAddress: string | null
+  feeSchedule?: OnRampFeeScheduleData | null
   quote: OnRampQuoteData | null
   order: OnRampOrderData | null
   error: string | null
@@ -49,6 +55,7 @@ export const OnRampCheckoutCard: React.FC<OnRampCheckoutCardProps> = ({
   payoutAddress,
   onChangePayoutAddress,
   vaultAddress,
+  feeSchedule,
   quote,
   order,
   error,
@@ -78,17 +85,34 @@ export const OnRampCheckoutCard: React.FC<OnRampCheckoutCardProps> = ({
         className="buy-rail-selector"
         items={[
           {
-            id: 'CARD',
-            label: 'Card (Stripe 3DS2)',
-            icon: <CreditCard size={15} aria-hidden="true" />,
-          },
-          {
             id: 'SEPA_INSTANT',
             label: 'SEPA Instant (EUR)',
+            badge: feeSchedule
+              ? `${(Number(feeSchedule.sepaFeeBps) / 100).toFixed(2)}%`
+              : '0.15%',
             icon: <Landmark size={15} aria-hidden="true" />,
+          },
+          {
+            id: 'CARD',
+            label: 'Card (Stripe 3DS2)',
+            badge: feeSchedule
+              ? `${(Number(feeSchedule.cardFeeBps) / 100).toFixed(2)}%`
+              : '2.50%',
+            icon: <CreditCard size={15} aria-hidden="true" />,
           },
         ]}
       />
+
+      {feeSchedule?.overrideActive && feeSchedule.override && (
+        <div className="alert-box info mt-3" role="status">
+          <span>
+            Active Fee Promotion: <strong>{feeSchedule.override.reason}</strong>
+            {feeSchedule.promoZeroFeeThresholdMinor
+              ? ` — 0% SEPA fee on orders >= €${(Number(feeSchedule.promoZeroFeeThresholdMinor) / 100).toFixed(2)}`
+              : ''}
+          </span>
+        </div>
+      )}
 
       <div className="buy-amount-row">
         <div className="buy-field">
@@ -140,7 +164,9 @@ export const OnRampCheckoutCard: React.FC<OnRampCheckoutCardProps> = ({
               <span className="metric-label">Estimated Receive</span>
               <strong className="buy-quote-onxc onx-gradient-text">{quote.onxcDisplayAmount} ONXC</strong>
               <span className="text-muted font-mono">
-                Fee: {(Number(quote.fiatFeeMinor) / 100).toFixed(2)} {quote.fiatCurrency} ({Number(quote.feeBps) / 100}%)
+                {quote.promoApplied
+                  ? `Fee: 0.00 ${quote.fiatCurrency} (0% Promo Applied)`
+                  : `Fee: ${(Number(quote.fiatFeeMinor) / 100).toFixed(2)} ${quote.fiatCurrency} (${(Number(quote.feeBps) / 100).toFixed(2)}%)`}
               </span>
             </div>
           )}
@@ -253,10 +279,34 @@ export const OnRampCheckoutCard: React.FC<OnRampCheckoutCardProps> = ({
             {order.sepaInstructions && (
               <>
                 <div className="detail-row">
+                  <span className="detail-key">Beneficiary / Creditor</span>
+                  <span className="detail-val">
+                    <code>{order.sepaInstructions.creditorName}</code>{' '}
+                    <CopyButton value={order.sepaInstructions.creditorName} label="creditor name" />
+                  </span>
+                </div>
+                <div className="detail-row">
                   <span className="detail-key">SEPA Creditor IBAN</span>
                   <span className="detail-val">
                     <code>{order.sepaInstructions.creditorIban}</code>{' '}
                     <CopyButton value={order.sepaInstructions.creditorIban} label="SEPA IBAN" />
+                  </span>
+                </div>
+                <div className="detail-row">
+                  <span className="detail-key">BIC / SWIFT</span>
+                  <span className="detail-val">
+                    <code>{order.sepaInstructions.creditorBic}</code>{' '}
+                    <CopyButton value={order.sepaInstructions.creditorBic} label="SEPA BIC" />
+                  </span>
+                </div>
+                <div className="detail-row">
+                  <span className="detail-key">Exact Transfer Amount</span>
+                  <span className="detail-val font-mono">
+                    <strong>
+                      EUR{' '}
+                      {order.sepaInstructions.expectedAmountFormatted ??
+                        (Number(order.sepaInstructions.expectedAmountMinor) / 100).toFixed(2)}
+                    </strong>
                   </span>
                 </div>
                 <div className="detail-row">
@@ -266,6 +316,18 @@ export const OnRampCheckoutCard: React.FC<OnRampCheckoutCardProps> = ({
                     <CopyButton value={order.sepaInstructions.reference} label="SEPA reference" />
                   </span>
                 </div>
+                {order.sepaInstructions.epcQrPayload && (
+                  <div className="detail-row">
+                    <span className="detail-key">EPC069-12 Banking QR Payload</span>
+                    <span className="detail-val">
+                      <CopyButton
+                        value={order.sepaInstructions.epcQrPayload}
+                        label="Copy EPC QR"
+                        ariaLabel="Copy EPC069-12 SEPA QR payload"
+                      />
+                    </span>
+                  </div>
+                )}
               </>
             )}
             {order.delivery && (

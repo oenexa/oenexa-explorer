@@ -160,6 +160,10 @@ export interface OnRampQuoteData {
   fiatFeeMinor: string
   fiatNetMinor: string
   feeBps: string
+  sepaFlatFeeMinor?: string
+  promoApplied?: boolean
+  overrideActive?: boolean
+  overrideReason?: string | null
   onxcAmountNano: string
   onxcDisplayAmount: string
   priceMinorPerOnxc: string
@@ -188,6 +192,8 @@ export interface OnRampOrderData {
     reference: string
     currency: 'EUR'
     expectedAmountMinor: string
+    expectedAmountFormatted?: string
+    epcQrPayload?: string
   }
   delivery?: {
     txHash: string
@@ -253,6 +259,28 @@ export interface OnRampReconciliationData {
     balanceNanoOnxc: string | null
   }
   checkedAt: string
+}
+
+export interface OnRampFeeScheduleData {
+  cardFeeBps: string
+  sepaFeeBps: string
+  sepaFlatFeeMinor: string
+  sepaMinFeeMinor: string
+  promoZeroFeeThresholdMinor: string | null
+  overrideActive: boolean
+  override: {
+    reason: string
+    updatedBy: string
+    updatedAt: string
+    expiresAt: string | null
+  } | null
+}
+
+export async function fetchOnRampFeeSchedule(): Promise<OnRampFeeScheduleData> {
+  const res = await requestPayJson<{ success: boolean; data: OnRampFeeScheduleData }>(
+    '/api/v1/onramp/fees',
+  )
+  return res.data
 }
 
 export async function fetchOnRampReconciliation(): Promise<OnRampReconciliationData> {

@@ -92,6 +92,7 @@ export const BuyOnxcTab: React.FC = () => {
           payoutAddress={state.payoutAddress}
           onChangePayoutAddress={state.setPayoutAddress}
           vaultAddress={state.vaultAddress}
+          feeSchedule={state.feeSchedule}
           quote={state.quote}
           order={state.onRampOrder}
           error={state.onRampError}

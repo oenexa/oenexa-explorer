@@ -3,6 +3,7 @@ import {
   PayApiError,
   createOnRampOrder,
   createPayIntent,
+  fetchOnRampFeeSchedule,
   fetchOnRampOrder,
   fetchOnRampQuote,
   fetchOnRampReconciliation,
@@ -11,6 +12,7 @@ import {
   refundPayIntent,
   settlePayIntent,
   type FiatCurrencyItem,
+  type OnRampFeeScheduleData,
   type OnRampOrderData,
   type OnRampQuoteData,
   type OnRampReconciliationData,
@@ -52,6 +54,7 @@ export function useBuyOnxc() {
   const [loadingConfig, setLoadingConfig] = useState(true)
   const [configError, setConfigError] = useState<string | null>(null)
   const [reconciliation, setReconciliation] = useState<OnRampReconciliationData | null>(null)
+  const [feeSchedule, setFeeSchedule] = useState<OnRampFeeScheduleData | null>(null)
   const [outbox, setOutbox] = useState<PayCloudEvent[]>([])
 
   // Shared checkout inputs
@@ -86,14 +89,16 @@ export function useBuyOnxc() {
     setLoadingConfig(true)
     setConfigError(null)
     try {
-      const [curList, events, recon] = await Promise.all([
+      const [curList, events, recon, fees] = await Promise.all([
         fetchPayCurrencies(),
         fetchPayOutbox(),
         fetchOnRampReconciliation().catch(() => null),
+        fetchOnRampFeeSchedule().catch(() => null),
       ])
       setCurrencies(curList)
       setOutbox(events.slice(-8).reverse())
       if (recon) setReconciliation(recon)
+      if (fees) setFeeSchedule(fees)
     } catch (err: any) {
       setConfigError(err?.message || 'Unable to reach oenexa-pay gateway at /api/v1/pay/config/currencies')
     } finally {
@@ -266,6 +271,7 @@ export function useBuyOnxc() {
     loadingConfig,
     configError,
     reconciliation,
+    feeSchedule,
     outbox,
     rail,
     setRail,

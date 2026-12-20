@@ -447,6 +447,25 @@ const server = http.createServer((req, res) => {
     return
   }
 
+  if (url.pathname === '/api/v1/onramp/fees' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(
+      JSON.stringify({
+        success: true,
+        data: {
+          cardFeeBps: '250',
+          sepaFeeBps: '15',
+          sepaFlatFeeMinor: '0',
+          sepaMinFeeMinor: '0',
+          promoZeroFeeThresholdMinor: null,
+          overrideActive: false,
+          override: null,
+        },
+      }),
+    )
+    return
+  }
+
   if (url.pathname === '/api/v1/onramp/quote' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end(
