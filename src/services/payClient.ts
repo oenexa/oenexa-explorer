@@ -228,3 +228,36 @@ export async function createOnRampOrder(payload: {
   )
   return res.data
 }
+
+export async function fetchOnRampOrder(orderId: string): Promise<OnRampOrderData> {
+  const res = await requestPayJson<{ success: boolean; data: OnRampOrderData }>(
+    `/api/v1/onramp/orders/${encodeURIComponent(orderId)}`,
+  )
+  return res.data
+}
+
+export interface OnRampReconciliationData {
+  database: string
+  kycProvider: string
+  vaultSignerConfigured: boolean
+  stripeConfigured: boolean
+  treasuryAutoDeliveryEnabled: boolean
+  ledgerBalances: {
+    sepaClearingEurMinor: string
+    stripeReceivableEurMinor: string
+    feeRevenueEurMinor: string
+    hotTreasuryOnxcNetNano: string
+  }
+  onChainTreasury: {
+    address: string
+    balanceNanoOnxc: string | null
+  }
+  checkedAt: string
+}
+
+export async function fetchOnRampReconciliation(): Promise<OnRampReconciliationData> {
+  const res = await requestPayJson<{ success: boolean; data: OnRampReconciliationData }>(
+    '/api/v1/onramp/reconciliation',
+  )
+  return res.data
+}

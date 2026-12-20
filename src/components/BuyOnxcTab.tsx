@@ -3,7 +3,9 @@ import {
   PayApiError,
   createOnRampOrder,
   createPayIntent,
+  fetchOnRampOrder,
   fetchOnRampQuote,
+  fetchOnRampReconciliation,
   fetchPayCurrencies,
   fetchPayOutbox,
   refundPayIntent,
@@ -11,6 +13,7 @@ import {
   type FiatCurrencyItem,
   type OnRampOrderData,
   type OnRampQuoteData,
+  type OnRampReconciliationData,
   type PayCloudEvent,
   type PayIntentRecord,
   type PayRail,
@@ -62,14 +65,21 @@ export const BuyOnxcTab: React.FC = () => {
   const [onRampOrder, setOnRampOrder] = useState<OnRampOrderData | null>(null)
   const [onRampError, setOnRampError] = useState<string | null>(null)
   const [onRampBusy, setOnRampBusy] = useState(false)
+  const [reconciliation, setReconciliation] = useState<OnRampReconciliationData | null>(null)
+  const [returnStatus, setReturnStatus] = useState<string | null>(null)
 
   const loadGatewayData = useCallback(async () => {
     setLoadingConfig(true)
     setConfigError(null)
     try {
-      const [curList, events] = await Promise.all([fetchPayCurrencies(), fetchPayOutbox()])
+      const [curList, events, recon] = await Promise.all([
+        fetchPayCurrencies(),
+        fetchPayOutbox(),
+        fetchOnRampReconciliation().catch(() => null),
+      ])
       setCurrencies(curList)
       setOutbox(events.slice(-8).reverse())
+      if (recon) setReconciliation(recon)
     } catch (err: any) {
       setConfigError(err?.message || 'Unable to reach oenexa-pay gateway at /api/v1/pay/config/currencies')
     } finally {
@@ -80,6 +90,19 @@ export const BuyOnxcTab: React.FC = () => {
   useEffect(() => {
     void loadGatewayData()
   }, [loadGatewayData])
+
+  // Auto-load order status when returning from Stripe Checkout (?order=<id>&status=success|cancelled)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const orderParam = params.get('order')?.trim()
+    const statusParam = params.get('status')?.trim()
+    if (statusParam) setReturnStatus(statusParam)
+    if (!orderParam) return
+    fetchOnRampOrder(orderParam)
+      .then((ord) => setOnRampOrder(ord))
+      .catch((err: any) => setOnRampError(err?.message || `Unable to load order ${orderParam}`))
+  }, [])
 
   const availableCurrencies = useMemo(() => {
     if (rail === 'ONXC_NATIVE') {
@@ -379,6 +402,57 @@ export const BuyOnxcTab: React.FC = () => {
             {!payoutAddress.trim() && (
               <span className="text-muted">Enter your 0x ONXC destination address below to enable purchase.</span>
             )}
+          </div>
+        </section>
+      )}
+
+      {returnStatus && (
+        <div className={`alert-box ${returnStatus === 'success' ? 'success' : 'warning'} mb-3`} role="status">
+          <span>
+            {returnStatus === 'success'
+              ? 'Returned from Stripe Checkout — awaiting verified webhook confirmation & ONXC delivery.'
+              : 'Stripe Checkout was cancelled. No funds were captured.'}
+          </span>
+        </div>
+      )}
+
+      {reconciliation && (
+        <section className="card mb-3" aria-labelledby="onramp-readiness-heading">
+          <div className="card-header-flex">
+            <h2 id="onramp-readiness-heading" className="card-title">
+              Live On-Ramp Readiness &amp; Ledger Status
+            </h2>
+            <span className="badge success">DB: {reconciliation.database}</span>
+          </div>
+          <div className="metrics-grid metrics-grid-4">
+            <div className="metric-card">
+              <span className="metric-label">Stripe Card Rail</span>
+              <span className="metric-value">
+                {reconciliation.stripeConfigured ? 'ACTIVE' : 'FAIL-CLOSED'}
+              </span>
+              <span className="metric-foot">Requires STRIPE_SECRET_KEY</span>
+            </div>
+            <div className="metric-card">
+              <span className="metric-label">KYC / AML Gate</span>
+              <span className="metric-value">{reconciliation.kycProvider}</span>
+              <span className="metric-foot">Fail-closed compliance check</span>
+            </div>
+            <div className="metric-card">
+              <span className="metric-label">Vault ML-DSA-65 Signer</span>
+              <span className="metric-value">
+                {reconciliation.vaultSignerConfigured ? 'CONFIGURED' : 'FAIL-CLOSED'}
+              </span>
+              <span className="metric-foot">
+                Auto-delivery: {reconciliation.treasuryAutoDeliveryEnabled ? 'ON' : 'PAUSED'}
+              </span>
+            </div>
+            <div className="metric-card">
+              <span className="metric-label">Double-Entry Ledger</span>
+              <span className="metric-value highlight">{reconciliation.database.toUpperCase()}</span>
+              <span className="metric-foot">
+                Fee Rev: {(Number(reconciliation.ledgerBalances.feeRevenueEurMinor) / -100).toFixed(2)} EUR
+              </span>
+            </div>
           </div>
         </section>
       )}
