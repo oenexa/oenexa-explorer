@@ -276,11 +276,96 @@ export interface OnRampFeeScheduleData {
   } | null
 }
 
+export interface OnRampFeeAuditEntry {
+  action: 'OVERRIDE_SET' | 'OVERRIDE_CLEARED'
+  reason: string
+  updatedBy: string
+  timestamp: string
+  expiresAt: string | null
+  schedule: {
+    cardFeeBps: string
+    sepaFeeBps: string
+    sepaFlatFeeMinor: string
+    sepaMinFeeMinor: string
+    promoZeroFeeThresholdMinor: string | null
+  }
+}
+
+export interface AdminFeeOverridePayload {
+  cardFeeBps?: number
+  sepaFeeBps?: number
+  sepaFlatFeeMinor?: number
+  sepaMinFeeMinor?: number
+  promoZeroFeeThresholdMinor?: number | null
+  reason: string
+  updatedBy?: string
+  expiresAt?: string | null
+}
+
 export async function fetchOnRampFeeSchedule(): Promise<OnRampFeeScheduleData> {
   const res = await requestPayJson<{ success: boolean; data: OnRampFeeScheduleData }>(
     '/api/v1/onramp/fees',
   )
   return res.data
+}
+
+export async function fetchAdminFeeAudit(adminToken: string): Promise<{
+  schedule: OnRampFeeScheduleData
+  auditLog: OnRampFeeAuditEntry[]
+}> {
+  const res = await requestPayJson<{
+    success: boolean
+    data: { schedule: OnRampFeeScheduleData; auditLog: OnRampFeeAuditEntry[] }
+  }>('/api/v1/onramp/admin/fees', {
+    headers: { 'X-Admin-Token': adminToken },
+  })
+  return res.data
+}
+
+export async function updateAdminFeeOverride(
+  adminToken: string,
+  payload: AdminFeeOverridePayload,
+): Promise<OnRampFeeScheduleData> {
+  const res = await requestPayJson<{ success: boolean; data: OnRampFeeScheduleData }>(
+    '/api/v1/onramp/admin/fees',
+    {
+      method: 'PUT',
+      headers: { 'X-Admin-Token': adminToken },
+      body: JSON.stringify(payload),
+    },
+  )
+  return res.data
+}
+
+export async function resetAdminFeeOverride(adminToken: string): Promise<OnRampFeeScheduleData> {
+  const res = await requestPayJson<{ success: boolean; data: OnRampFeeScheduleData }>(
+    '/api/v1/onramp/admin/fees',
+    {
+      method: 'DELETE',
+      headers: { 'X-Admin-Token': adminToken },
+    },
+  )
+  return res.data
+}
+
+export async function settleAdminSepaTransfer(
+  adminToken: string,
+  payload: {
+    reference: string
+    amountMinor: string
+    debtorName: string
+    debtorIban: string
+    debtorBic?: string
+  },
+): Promise<{ status: string; order?: OnRampOrderData }> {
+  return requestPayJson<{ success: boolean; status: string; order?: OnRampOrderData }>(
+    '/api/v1/onramp/admin/sepa/settle',
+    {
+      method: 'POST',
+      headers: { 'X-Admin-Token': adminToken },
+      body: JSON.stringify({ ...payload, currency: 'EUR' }),
+    },
+  )
 }
 
 export async function fetchOnRampReconciliation(): Promise<OnRampReconciliationData> {

@@ -1,13 +1,18 @@
 import React, { useState } from 'react'
+import { Coins, RefreshCw, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { useBuyOnxc } from '../hooks/useBuyOnxc'
 import { OnRampReadinessStrip } from './buy/OnRampReadinessStrip'
 import { OnRampCheckoutCard } from './buy/OnRampCheckoutCard'
 import { GatewayValidatorCard } from './buy/GatewayValidatorCard'
+import { AdminFeePanel } from './buy/AdminFeePanel'
 import { EmptyStateIllustration } from './ui/EmptyStateIllustration'
 import { SkeletonRows } from './ui/Skeleton'
+import { TabsPrimitive } from './ui/TabsPrimitive'
+
+type BuyWorkspaceMode = 'onramp' | 'gateway' | 'admin'
 
 export const BuyOnxcTab: React.FC = () => {
-  const [mode, setMode] = useState<'onramp' | 'gateway'>('onramp')
+  const [mode, setMode] = useState<BuyWorkspaceMode>('onramp')
   const state = useBuyOnxc()
 
   return (
@@ -25,34 +30,38 @@ export const BuyOnxcTab: React.FC = () => {
         </div>
 
         <div className="btn-group">
-          <div className="buy-mode-switch" role="tablist" aria-label="Buy ONXC view mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'onramp'}
-              className={`btn-sm btn-pill ${mode === 'onramp' ? 'primary' : 'secondary'}`}
-              onClick={() => setMode('onramp')}
-            >
-              Buy ONXC
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'gateway'}
-              className={`btn-sm btn-pill ${mode === 'gateway' ? 'primary' : 'secondary'}`}
-              onClick={() => setMode('gateway')}
-            >
-              Gateway Validator
-            </button>
-          </div>
+          <TabsPrimitive<BuyWorkspaceMode>
+            ariaLabel="Buy ONXC view mode"
+            value={mode}
+            onChange={setMode}
+            items={[
+              {
+                id: 'onramp',
+                label: 'Buy ONXC',
+                icon: <Coins size={15} aria-hidden="true" />,
+              },
+              {
+                id: 'gateway',
+                label: 'Gateway Validator',
+                icon: <ShieldCheck size={15} aria-hidden="true" />,
+              },
+              {
+                id: 'admin',
+                label: 'Admin Fee & SEPA Ops',
+                badge: state.feeSchedule?.overrideActive ? 'PROMO' : undefined,
+                icon: <SlidersHorizontal size={15} aria-hidden="true" />,
+              },
+            ]}
+          />
 
           <button
             type="button"
-            className="btn secondary btn-pill"
+            className="btn secondary btn-pill ui-btn-with-icon"
             onClick={() => void state.loadGatewayData()}
             disabled={state.loadingConfig}
           >
-            {state.loadingConfig ? 'Syncing...' : 'Refresh'}
+            <RefreshCw size={14} className={state.loadingConfig ? 'ui-spin' : undefined} aria-hidden="true" />
+            <span>{state.loadingConfig ? 'Syncing...' : 'Refresh'}</span>
           </button>
         </div>
       </div>
@@ -98,6 +107,14 @@ export const BuyOnxcTab: React.FC = () => {
           error={state.onRampError}
           busy={state.onRampBusy}
           onSubmitOrder={() => void state.submitOnRampOrder()}
+        />
+      ) : mode === 'admin' ? (
+        <AdminFeePanel
+          feeSchedule={state.feeSchedule}
+          onFeeScheduleUpdated={(next) => {
+            state.setFeeSchedule(next)
+            void state.loadGatewayData()
+          }}
         />
       ) : (
         <GatewayValidatorCard

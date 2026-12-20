@@ -272,6 +272,7 @@ export function useBuyOnxc() {
     configError,
     reconciliation,
     feeSchedule,
+    setFeeSchedule,
     outbox,
     rail,
     setRail,

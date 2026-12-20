@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Badge, DataTable, Dialog, TabsPrimitive, Tooltip } from '../components/ui'
 import { QuickSearchModal } from '../components/QuickSearchModal'
+import { AdminFeePanel } from '../components/buy/AdminFeePanel'
 import { applyTheme } from '../hooks/useTheme'
 
 describe('Enterprise UI Primitive Kit', () => {
@@ -136,5 +137,33 @@ describe('Enterprise UI Primitive Kit', () => {
 
     applyTheme('system')
     expect(document.documentElement.getAttribute('data-theme-mode')).toBe('system')
+  })
+
+  it('AdminFeePanel applies quick occasion presets and requires admin token before submission', () => {
+    const onUpdated = vi.fn()
+    render(
+      <AdminFeePanel
+        feeSchedule={{
+          cardFeeBps: '250',
+          sepaFeeBps: '15',
+          sepaFlatFeeMinor: '0',
+          sepaMinFeeMinor: '0',
+          promoZeroFeeThresholdMinor: null,
+          overrideActive: false,
+          override: null,
+        }}
+        onFeeScheduleUpdated={onUpdated}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /0% Launch Promo/i }))
+    expect(screen.getByLabelText(/SEPA Instant Fee \(bps\)/i)).toHaveValue(0)
+    expect(screen.getByLabelText(/Occasion \/ Audit Reason/i)).toHaveValue(
+      'Launch promotion — 0% SEPA Instant fee',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Apply Manual Fee Override/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/ONRAMP_ADMIN_TOKEN/i)
+    expect(onUpdated).not.toHaveBeenCalled()
   })
 })

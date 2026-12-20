@@ -3071,3 +3071,28 @@ select.form-input option {
   color: #ffffff;
   border-color: #047857;
 }
+
+/* Admin Fee & SEPA Operations Workspace */
+.admin-ops-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-auth-bar {
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius-card-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass-subtle);
+}
+
+.admin-presets-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+:root[data-theme='light'] .ui-tab-btn.is-active .ui-tab-badge {
+  background: rgba(5, 6, 11, 0.28);
+  color: #ffffff;
+}
