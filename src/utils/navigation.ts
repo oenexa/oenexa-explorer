@@ -13,6 +13,7 @@ const ALLOWED_TABS: readonly TabKey[] = [
   'explorer',
   'validators',
   'wallet',
+  'buy',
   'shielded',
   'rpc-console',
   'reserves',
@@ -27,6 +28,7 @@ const TAB_PATH_MAP: Record<TabKey, string> = {
   explorer: '/blocks',
   validators: '/validators',
   wallet: '/wallet',
+  buy: '/buy',
   shielded: '/shielded',
   reserves: '/reserves',
   developers: '/build',
@@ -136,6 +138,9 @@ export function parseAppRoute(search: string, pathname = '/'): ExplorerRouteStat
   }
   if (relPath === '/console') {
     return { tab: 'rpc-console', query: '' }
+  }
+  if (relPath === '/pay') {
+    return { tab: 'buy', query: '' }
   }
 
   return { tab: 'not-found', query: '' }

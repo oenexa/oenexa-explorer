@@ -1,0 +1,154 @@
+export type PayRail = 'CARD' | 'SEPA_INSTANT' | 'ONXC_NATIVE'
+
+export interface FiatCurrencyItem {
+  code: string
+  name: string
+  symbol: string
+  decimals: number
+  paymentRails: string[]
+}
+
+export interface PayValidationIssue {
+  field: string
+  code: string
+  message: string
+}
+
+export interface PayIntentRecord {
+  id: string
+  merchantId: string
+  amount: string
+  currency: string
+  rail: PayRail
+  status: 'PENDING' | 'AUTHORIZED' | 'SETTLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'FAILED'
+  idempotencyKey: string
+  payoutAddress?: string
+  sepaIban?: string
+  createdAt: string
+  settledAt?: string
+  refundedAmount?: string
+  refundedAt?: string
+}
+
+export interface PaySettlementRecord {
+  id: string
+  intentId: string
+  merchantId: string
+  rail: PayRail
+  grossAmount: string
+  feeAmount: string
+  netAmount: string
+  currency: string
+  txReference: string
+  settledAt: string
+}
+
+export interface PayRefundRecord {
+  id: string
+  intentId: string
+  merchantId: string
+  amount: string
+  currency: string
+  reason: string
+  rail: PayRail
+  txReference: string
+  refundedAt: string
+}
+
+export interface PayCloudEvent {
+  id: string
+  type: string
+  time: string
+  subject?: string
+  data: Record<string, unknown>
+}
+
+export class PayApiError extends Error {
+  status: number
+  code?: string
+  issues?: PayValidationIssue[]
+
+  constructor(message: string, status: number, code?: string, issues?: PayValidationIssue[]) {
+    super(message)
+    this.name = 'PayApiError'
+    this.status = status
+    this.code = code
+    this.issues = issues
+  }
+}
+
+async function requestPayJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  })
+
+  let json: any = null
+  try {
+    json = await res.json()
+  } catch {
+    throw new PayApiError(`Unexpected non-JSON response (HTTP ${res.status})`, res.status)
+  }
+
+  if (!res.ok || json?.success === false) {
+    throw new PayApiError(
+      json?.error || `Payment API request failed (HTTP ${res.status})`,
+      res.status,
+      json?.code,
+      Array.isArray(json?.issues) ? json.issues : undefined,
+    )
+  }
+
+  return json as T
+}
+
+export async function fetchPayCurrencies(): Promise<FiatCurrencyItem[]> {
+  const res = await requestPayJson<{ success: boolean; data: FiatCurrencyItem[] }>(
+    '/api/v1/pay/config/currencies',
+  )
+  return Array.isArray(res.data) ? res.data : []
+}
+
+export async function createPayIntent(payload: {
+  merchantId: string
+  amount: string
+  currency: string
+  rail: PayRail
+  idempotencyKey: string
+  payoutAddress?: string
+  sepaIban?: string
+}): Promise<{ data: PayIntentRecord; eventId: string }> {
+  return requestPayJson('/api/pay/intent', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': payload.idempotencyKey },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function settlePayIntent(
+  intentId: string,
+): Promise<{ data: PaySettlementRecord; eventId: string }> {
+  return requestPayJson('/api/pay/settle', {
+    method: 'POST',
+    body: JSON.stringify({ intentId }),
+  })
+}
+
+export async function refundPayIntent(payload: {
+  intentId: string
+  amount?: string
+  reason: string
+}): Promise<{ data: PayRefundRecord; eventId: string }> {
+  return requestPayJson('/api/pay/refund', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function fetchPayOutbox(): Promise<PayCloudEvent[]> {
+  const res = await requestPayJson<{ success: boolean; data: PayCloudEvent[] }>('/api/pay/outbox')
+  return Array.isArray(res.data) ? res.data : []
+}

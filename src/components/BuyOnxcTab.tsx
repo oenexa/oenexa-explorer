@@ -1,0 +1,521 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  PayApiError,
+  createPayIntent,
+  fetchPayCurrencies,
+  fetchPayOutbox,
+  refundPayIntent,
+  settlePayIntent,
+  type FiatCurrencyItem,
+  type PayCloudEvent,
+  type PayIntentRecord,
+  type PayRail,
+  type PayRefundRecord,
+  type PaySettlementRecord,
+  type PayValidationIssue,
+} from '../services/payClient'
+import { CopyButton } from './common/CopyButton'
+import { EmptyStateIllustration } from './ui/EmptyStateIllustration'
+import { SkeletonRows } from './ui/Skeleton'
+
+const CRYPTO_CURRENCIES = ['ONXC', 'USDC', 'USDT', 'BTC', 'ETH']
+
+function makeIdempotencyKey(): string {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+      : Math.random().toString(36).slice(2, 12)
+  return `idemp_web_${Date.now()}_${rand}`
+}
+
+export const BuyOnxcTab: React.FC = () => {
+  const [currencies, setCurrencies] = useState<FiatCurrencyItem[]>([])
+  const [loadingConfig, setLoadingConfig] = useState(true)
+  const [configError, setConfigError] = useState<string | null>(null)
+
+  // Form state
+  const [rail, setRail] = useState<PayRail>('CARD')
+  const [currency, setCurrency] = useState('EUR')
+  const [amount, setAmount] = useState('100.00')
+  const [merchantId, setMerchantId] = useState('mch_oenexa_web')
+  const [payoutAddress, setPayoutAddress] = useState('')
+  const [sepaIban, setSepaIban] = useState('')
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() => makeIdempotencyKey())
+
+  // Lifecycle state
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [validationIssues, setValidationIssues] = useState<PayValidationIssue[]>([])
+  const [activeIntent, setActiveIntent] = useState<PayIntentRecord | null>(null)
+  const [settlement, setSettlement] = useState<PaySettlementRecord | null>(null)
+  const [refund, setRefund] = useState<PayRefundRecord | null>(null)
+  const [refundReason, setRefundReason] = useState('Customer requested refund')
+  const [outbox, setOutbox] = useState<PayCloudEvent[]>([])
+
+  const loadGatewayData = useCallback(async () => {
+    setLoadingConfig(true)
+    setConfigError(null)
+    try {
+      const [curList, events] = await Promise.all([fetchPayCurrencies(), fetchPayOutbox()])
+      setCurrencies(curList)
+      setOutbox(events.slice(-8).reverse())
+    } catch (err: any) {
+      setConfigError(err?.message || 'Unable to reach oenexa-pay gateway at /api/v1/pay/config/currencies')
+    } finally {
+      setLoadingConfig(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadGatewayData()
+  }, [loadGatewayData])
+
+  const availableCurrencies = useMemo(() => {
+    if (rail === 'ONXC_NATIVE') {
+      return CRYPTO_CURRENCIES.map((code) => ({ code, label: `${code} (Crypto Rail)` }))
+    }
+    const targetRail = rail === 'SEPA_INSTANT' ? 'SEPA' : 'CARDS'
+    const filtered = currencies.filter((c) => c.paymentRails.includes(targetRail))
+    if (filtered.length === 0) {
+      return [{ code: 'EUR', label: 'EUR — Euro' }]
+    }
+    return filtered.map((c) => ({ code: c.code, label: `${c.code} — ${c.name} (${c.symbol})` }))
+  }, [rail, currencies])
+
+  useEffect(() => {
+    if (!availableCurrencies.some((c) => c.code === currency)) {
+      setCurrency(availableCurrencies[0]?.code ?? 'EUR')
+    }
+  }, [availableCurrencies, currency])
+
+  const handleCreateIntent = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSubmitting(true)
+    setFormError(null)
+    setValidationIssues([])
+    setSettlement(null)
+    setRefund(null)
+
+    try {
+      const res = await createPayIntent({
+        merchantId: merchantId.trim(),
+        amount: amount.trim(),
+        currency: currency.trim().toUpperCase(),
+        rail,
+        idempotencyKey: idempotencyKey.trim(),
+        ...(payoutAddress.trim() ? { payoutAddress: payoutAddress.trim() } : {}),
+        ...(sepaIban.trim() ? { sepaIban: sepaIban.trim() } : {}),
+      })
+      setActiveIntent(res.data)
+      const events = await fetchPayOutbox().catch(() => [])
+      setOutbox(events.slice(-8).reverse())
+    } catch (err: any) {
+      if (err instanceof PayApiError) {
+        setFormError(`${err.code ? `[${err.code}] ` : ''}${err.message}`)
+        setValidationIssues(err.issues ?? [])
+      } else {
+        setFormError(err?.message || 'Failed to create payment intent')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleSettle = async () => {
+    if (!activeIntent) return
+    setSubmitting(true)
+    setFormError(null)
+    try {
+      const res = await settlePayIntent(activeIntent.id)
+      setSettlement(res.data)
+      setActiveIntent((prev) => (prev ? { ...prev, status: 'SETTLED', settledAt: res.data.settledAt } : prev))
+      const events = await fetchPayOutbox().catch(() => [])
+      setOutbox(events.slice(-8).reverse())
+    } catch (err: any) {
+      setFormError(err?.message || 'Settlement failed')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleRefund = async () => {
+    if (!activeIntent) return
+    setSubmitting(true)
+    setFormError(null)
+    try {
+      const res = await refundPayIntent({
+        intentId: activeIntent.id,
+        reason: refundReason.trim() || 'Customer requested refund',
+      })
+      setRefund(res.data)
+      setActiveIntent((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'REFUNDED',
+              refundedAmount: res.data.amount,
+              refundedAt: res.data.refundedAt,
+            }
+          : prev,
+      )
+      const events = await fetchPayOutbox().catch(() => [])
+      setOutbox(events.slice(-8).reverse())
+    } catch (err: any) {
+      setFormError(err?.message || 'Refund failed')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <section className="tab-pane" aria-labelledby="buy-onxc-heading">
+      <div className="tab-header">
+        <div>
+          <span className="onx-eyebrow-label">OENEXA Pay • Tri-Rail Gateway</span>
+          <h1 id="buy-onxc-heading" className="tab-title">
+            Buy ONXC &amp; Payment Checkout
+          </h1>
+          <p className="tab-subtitle">
+            Create strictly validated payment intents across Card, SEPA Instant, and ONXC Native rails backed by{' '}
+            <code>oenexa-pay</code> and <code>db_oenexa_pay</code>.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn secondary btn-pill"
+          onClick={() => void loadGatewayData()}
+          disabled={loadingConfig}
+        >
+          {loadingConfig ? 'Syncing...' : 'Refresh Gateway'}
+        </button>
+      </div>
+
+      <div className="alert-box warning mb-3" role="status">
+        <span>
+          <strong>Gateway Validation &amp; Sandbox Mode:</strong> Strict input, currency-rail, Mod-97 IBAN, 0x address,
+          and <code>409</code> idempotency enforcement are live on <code>/api/pay/*</code>. Live Stripe card capture
+          and automatic on-chain ONXC treasury payouts remain fail-closed (<code>TREASURY_AUTODELIVERY_ENABLED=false</code>)
+          until live provider keys and KYC verification are activated.
+        </span>
+      </div>
+
+      {configError && (
+        <div className="alert-box error mb-3" role="alert">
+          <span>{configError}</span>
+          <button type="button" className="btn-sm secondary" onClick={() => void loadGatewayData()}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div className="shielded-grid mt-4">
+        <section className="card" aria-labelledby="create-intent-heading">
+          <div className="card-header-flex">
+            <h2 id="create-intent-heading" className="card-title">
+              Create Payment Intent
+            </h2>
+            <span className="badge success">{currencies.length || 52} ISO-4217 currencies</span>
+          </div>
+
+          <form onSubmit={(e) => void handleCreateIntent(e)} className="detail-table" style={{ gap: '0.9rem' }}>
+            <div>
+              <span className="metric-label">Payment Rail</span>
+              <div className="btn-group mt-3" role="group" aria-label="Select payment rail">
+                {(['CARD', 'SEPA_INSTANT', 'ONXC_NATIVE'] as PayRail[]).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`btn-sm btn-pill ${rail === r ? 'primary' : 'secondary'}`}
+                    onClick={() => setRail(r)}
+                  >
+                    {r === 'CARD' ? 'Card (Stripe)' : r === 'SEPA_INSTANT' ? 'SEPA Instant' : 'ONXC Native'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-grid">
+              <div>
+                <label htmlFor="pay-amount" className="metric-label">
+                  Amount
+                </label>
+                <input
+                  id="pay-amount"
+                  type="text"
+                  inputMode="decimal"
+                  className="form-input mt-3"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="100.00"
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="pay-currency" className="metric-label">
+                  Currency
+                </label>
+                <select
+                  id="pay-currency"
+                  className="form-input mt-3"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                >
+                  {availableCurrencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="pay-merchant" className="metric-label">
+                Merchant ID
+              </label>
+              <input
+                id="pay-merchant"
+                type="text"
+                className="form-input mt-3"
+                value={merchantId}
+                onChange={(e) => setMerchantId(e.target.value)}
+                placeholder="mch_oenexa_web"
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="pay-address" className="metric-label">
+                Destination ONXC Address (Optional 0x 20B/32B Hex)
+              </label>
+              <input
+                id="pay-address"
+                type="text"
+                className="form-input font-mono mt-3"
+                value={payoutAddress}
+                onChange={(e) => setPayoutAddress(e.target.value)}
+                placeholder="0x..."
+              />
+            </div>
+
+            {rail === 'SEPA_INSTANT' && (
+              <div>
+                <label htmlFor="pay-iban" className="metric-label">
+                  SEPA IBAN (Optional — ISO 7064 Mod-97 Validated)
+                </label>
+                <input
+                  id="pay-iban"
+                  type="text"
+                  className="form-input font-mono mt-3"
+                  value={sepaIban}
+                  onChange={(e) => setSepaIban(e.target.value)}
+                  placeholder="DE89370400440532013000"
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="pay-idempotency" className="metric-label">
+                Idempotency Key
+              </label>
+              <div className="btn-group mt-3">
+                <input
+                  id="pay-idempotency"
+                  type="text"
+                  className="form-input font-mono"
+                  style={{ flex: 1 }}
+                  value={idempotencyKey}
+                  onChange={(e) => setIdempotencyKey(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="btn-sm secondary"
+                  onClick={() => setIdempotencyKey(makeIdempotencyKey())}
+                >
+                  New Key
+                </button>
+              </div>
+            </div>
+
+            {formError && (
+              <div className="alert-box error" role="alert">
+                <div>
+                  <strong>{formError}</strong>
+                  {validationIssues.length > 0 && (
+                    <ul style={{ margin: '0.45rem 0 0 1.1rem', padding: 0 }}>
+                      {validationIssues.map((iss, i) => (
+                        <li key={`${iss.field}-${i}`}>
+                          <code>{iss.field}</code>: {iss.message}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="btn-group mt-3">
+              <button type="submit" className="btn primary btn-pill" disabled={submitting}>
+                {submitting ? 'Validating & Creating...' : 'Create Payment Intent'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section className="card" aria-labelledby="intent-receipt-heading">
+          <div className="card-header-flex">
+            <h2 id="intent-receipt-heading" className="card-title">
+              Payment Intent &amp; Settlement Lifecycle
+            </h2>
+            {activeIntent && (
+              <span className={`badge ${activeIntent.status === 'SETTLED' ? 'success' : 'type-badge'}`}>
+                {activeIntent.status}
+              </span>
+            )}
+          </div>
+
+          {!activeIntent ? (
+            <EmptyStateIllustration
+              title="No active payment intent"
+              description="Submit the form to create a validated payment intent on oenexa-pay and inspect settlement & refund transitions."
+            />
+          ) : (
+            <div className="detail-table">
+              <div className="detail-row">
+                <span className="detail-key">Intent ID</span>
+                <span className="detail-val">
+                  <code>{activeIntent.id}</code> <CopyButton value={activeIntent.id} label="intent ID" />
+                </span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Amount &amp; Currency</span>
+                <span className="detail-val text-cyan">
+                  {activeIntent.amount} {activeIntent.currency}
+                </span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Rail</span>
+                <span className="detail-val">{activeIntent.rail}</span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Idempotency Key</span>
+                <span className="detail-val break-all">{activeIntent.idempotencyKey}</span>
+              </div>
+              {activeIntent.payoutAddress && (
+                <div className="detail-row">
+                  <span className="detail-key">Destination Address</span>
+                  <span className="detail-val break-all">{activeIntent.payoutAddress}</span>
+                </div>
+              )}
+              {activeIntent.sepaIban && (
+                <div className="detail-row">
+                  <span className="detail-key">Validated SEPA IBAN</span>
+                  <span className="detail-val">{activeIntent.sepaIban}</span>
+                </div>
+              )}
+
+              {settlement && (
+                <>
+                  <div className="detail-row">
+                    <span className="detail-key">Settlement Ref</span>
+                    <span className="detail-val break-all">{settlement.txReference}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="detail-key">Net / Fee</span>
+                    <span className="detail-val">
+                      {settlement.netAmount} {settlement.currency} (Fee: {settlement.feeAmount})
+                    </span>
+                  </div>
+                </>
+              )}
+
+              {refund && (
+                <div className="detail-row">
+                  <span className="detail-key">Refunded</span>
+                  <span className="detail-val text-green">
+                    {refund.amount} {refund.currency} • {refund.reason}
+                  </span>
+                </div>
+              )}
+
+              <div className="btn-group mt-4">
+                {activeIntent.status === 'PENDING' && (
+                  <button
+                    type="button"
+                    className="btn primary btn-pill"
+                    onClick={() => void handleSettle()}
+                    disabled={submitting}
+                  >
+                    Settle Payment
+                  </button>
+                )}
+                {(activeIntent.status === 'SETTLED' || activeIntent.status === 'PARTIALLY_REFUNDED') && (
+                  <>
+                    <label htmlFor="refund-reason" className="sr-only">
+                      Refund reason
+                    </label>
+                    <input
+                      id="refund-reason"
+                      type="text"
+                      className="form-input"
+                      style={{ flex: 1, minWidth: '180px' }}
+                      value={refundReason}
+                      onChange={(e) => setRefundReason(e.target.value)}
+                      placeholder="Refund reason"
+                    />
+                    <button
+                      type="button"
+                      className="btn secondary btn-pill"
+                      onClick={() => void handleRefund()}
+                      disabled={submitting}
+                    >
+                      Refund Payment
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section className="card mt-4" aria-labelledby="pay-outbox-heading">
+        <div className="card-header-flex">
+          <h2 id="pay-outbox-heading" className="card-title">
+            Live Payment CloudEvents Outbox
+          </h2>
+          <span className="badge">{outbox.length} recent events</span>
+        </div>
+
+        {loadingConfig && outbox.length === 0 ? (
+          <SkeletonRows rows={3} />
+        ) : outbox.length === 0 ? (
+          <EmptyStateIllustration description="No payment events emitted yet. Create a payment intent above to inspect live CloudEvents." />
+        ) : (
+          <div className="table-responsive">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Event Type</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {outbox.map((ev) => (
+                  <tr key={ev.id}>
+                    <td className="font-mono">{ev.type}</td>
+                    <td className="font-mono">{ev.subject ?? '--'}</td>
+                    <td className="text-muted font-mono">{ev.time}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </section>
+  )
+}

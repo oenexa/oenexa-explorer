@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AppShell } from '../App'
+import { BuyOnxcTab } from '../components/BuyOnxcTab'
 import { LiveChainStrip } from '../components/dashboard/LiveChainStrip'
 import { BlockIntervalChart } from '../components/dashboard/BlockIntervalChart'
 import {
@@ -125,5 +126,44 @@ describe('Visual Redesign Components', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByText(/Route Not Found/i)).toBeInTheDocument()
+  })
+
+  it('renders BuyOnxcTab checkout form and surfaces live oenexa-pay validation issues', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const u = String(url)
+      if (u.includes('/api/v1/pay/config/currencies')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: [{ code: 'EUR', name: 'Euro', symbol: '€', decimals: 2, paymentRails: ['SEPA', 'CARDS'] }],
+          }),
+          { status: 200 },
+        )
+      }
+      if (u.includes('/api/pay/outbox')) {
+        return new Response(JSON.stringify({ success: true, data: [] }), { status: 200 })
+      }
+      if (u.includes('/api/pay/intent')) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            code: 'VALIDATION_ERROR',
+            error: 'Payment validation failed',
+            issues: [{ field: 'amount', code: 'NON_POSITIVE_AMOUNT', message: 'amount must be greater than zero.' }],
+          }),
+          { status: 400 },
+        )
+      }
+      return new Response('{}', { status: 404 })
+    })
+
+    render(<BuyOnxcTab />)
+    expect(await screen.findByText(/Buy ONXC & Payment Checkout/i)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/^Amount$/i), { target: { value: '-5' } })
+    fireEvent.click(screen.getByRole('button', { name: /Create Payment Intent/i }))
+
+    expect(await screen.findByText(/amount must be greater than zero/i)).toBeInTheDocument()
+    fetchSpy.mockRestore()
   })
 })

@@ -5,6 +5,7 @@ export type TabKey =
   | 'explorer'
   | 'validators'
   | 'wallet'
+  | 'buy'
   | 'shielded'
   | 'rpc-console'
   | 'reserves'
@@ -28,6 +29,7 @@ export const TABS: TabDefinition[] = [
   { key: 'explorer', label: 'Blocks' },
   { key: 'validators', label: 'Validators' },
   { key: 'wallet', label: 'Wallet' },
+  { key: 'buy', label: 'Buy ONXC' },
   { key: 'shielded', label: 'Shielded Privacy' },
   { key: 'rpc-console', label: 'RPC Console' },
   { key: 'reserves', label: 'Proof of Reserves' },

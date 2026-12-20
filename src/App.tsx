@@ -25,6 +25,9 @@ const ValidatorsTab = React.lazy(() =>
 const WalletTab = React.lazy(() =>
   import('./components/WalletTab').then((m) => ({ default: m.WalletTab })),
 )
+const BuyOnxcTab = React.lazy(() =>
+  import('./components/BuyOnxcTab').then((m) => ({ default: m.BuyOnxcTab })),
+)
 const ShieldedTab = React.lazy(() =>
   import('./components/ShieldedTab').then((m) => ({ default: m.ShieldedTab })),
 )
@@ -63,6 +66,7 @@ const TAB_TITLES: Record<TabKey, string> = {
   explorer: 'Block & Tx Explorer — OENEXA ONX Chain',
   validators: 'Validators & Staking — OENEXA ONX Chain',
   wallet: 'Quantum Wallet — OENEXA ONX Chain',
+  buy: 'Buy ONXC & Payment Gateway — OENEXA ONX Chain',
   shielded: 'Shielded Privacy — OENEXA ONX Chain',
   'rpc-console': 'RPC Console — OENEXA ONX Chain',
   reserves: 'Proof of Reserves — OENEXA ONX Chain',
@@ -77,6 +81,7 @@ const TAB_DESCRIPTIONS: Record<TabKey, string> = {
   explorer: 'Inspect ONX Chain blocks, ML-DSA-65 transactions, execution receipts, and account state.',
   validators: 'Monitor BFT consensus validators, staking rewards, unbonding parameters, and delegation totals.',
   wallet: 'Self-custodial client-side ML-DSA-65 Go WebAssembly keystore vault and transaction signer for ONXC.',
+  buy: 'Buy ONXC and test tri-rail Card, SEPA Instant, and ONXC Native payment validation via oenexa-pay.',
   shielded: 'Inspect shielded Turnstile reserve invariants and pre-mainnet Groth16 circuit activation status.',
   'rpc-console': 'Execute interactive JSON-RPC 2.0 calls directly against the connected oenexa-node endpoint.',
   reserves: 'Verify live on-chain ONXC transparent, shielded, burned, and Turnstile solvency reserves.',
@@ -461,6 +466,8 @@ export const AppShell: React.FC = () => {
                     }
                   />
                   <Route path="/wallet" element={<WalletTab client={client} />} />
+                  <Route path="/buy" element={<BuyOnxcTab />} />
+                  <Route path="/pay" element={<Navigate to="/buy" replace />} />
                   <Route path="/shielded" element={<ShieldedTab client={client} />} />
                   <Route path="/rpc-console" element={<RpcConsoleTab client={client} />} />
                   <Route path="/console" element={<Navigate to="/rpc-console" replace />} />

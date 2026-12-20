@@ -26,6 +26,7 @@ export const PRIMARY_NAV_ITEMS: PrimaryNavEntry[] = [
   { id: 'blocks', label: 'Blocks', tab: 'explorer' },
   { id: 'validators', label: 'Validators', tab: 'validators' },
   { id: 'wallet', label: 'Wallet', tab: 'wallet' },
+  { id: 'buy', label: 'Buy ONXC', tab: 'buy' },
   { id: 'build', label: 'Build', tab: 'developers', groupId: 'build' },
   { id: 'security', label: 'Security', tab: 'security', groupId: 'security' },
 ]
@@ -54,6 +55,12 @@ export const QUICK_NAV_ITEMS: Array<NavItem & { group: string }> = [
     label: 'Wallet',
     description: 'Non-custodial Argon2id + AES-256-GCM browser vault and ML-DSA-65 WASM signing.',
     tab: 'wallet',
+  },
+  {
+    group: 'Explore',
+    label: 'Buy ONXC & Pay',
+    description: 'Tri-rail payment gateway (Card, SEPA Instant, ONXC Native) with strict validation.',
+    tab: 'buy',
   },
 ]
 
