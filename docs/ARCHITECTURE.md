@@ -13,7 +13,7 @@ Stateless React 18 + Vite Single-Page Application and Nginx reverse-proxy contai
 - **Client-Side Post-Quantum Custody:** `WalletTab` delegates `Argon2id` encryption and `ML-DSA-65` transaction signing directly to `onx-wallet.wasm` (`/wasm/`), persisting only encrypted keystores in browser storage.
 - **Precision Accounting:** All ONXC values preserve integer `BigInt` precision (`1 ONXC = 10^9 nano-ONXC`).
 - **Fail-Closed Honesty:** Offline or failing RPC calls surface explicit errors rather than synthetic metrics or simulated transaction confirmations.
-- **Decision Records:** Key routing, WASM custody, and WCAG 2.2 AA design decisions are captured in [`docs/adr/`](docs/adr/).
+- **Decision Records:** Key routing, WASM custody, and WCAG 2.2 AA design decisions are captured in [`docs/adr/`](adr/).
 
 ## 3. Component Architecture & Data Flow
 ```mermaid

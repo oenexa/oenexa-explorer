@@ -230,7 +230,7 @@ export const ROADMAP_STATUS_ITEMS: RoadmapStatusItem[] = [
     capability: 'Multi-Validator Public Decentralization, External Audit & SDKs',
     status: 'Planned',
     summary: 'Public external validator onboarding, multi-region chaos/soak runs, external circuit audit, and standalone npm/PyPI/Go SDKs (Coming soon).',
-    proof: 'ROADMAP.md • AUDIT.md',
+    proof: 'docs/ROADMAP.md • docs/audit/PHASE1_READINESS_AUDIT.md',
   },
 ]
 

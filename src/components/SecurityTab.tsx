@@ -70,11 +70,11 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ client }) => {
               <span className="detail-key">Node Security Policy:</span>
               <span className="detail-val">
                 <a
-                  href="https://github.com/oenexa/oenexa-node/blob/main/SECURITY.md"
+                  href="https://github.com/oenexa/oenexa-node/blob/main/docs/SECURITY.md"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  github.com/oenexa/oenexa-node/SECURITY.md ↗
+                  github.com/oenexa/oenexa-node/docs/SECURITY.md ↗
                 </a>
               </span>
             </div>

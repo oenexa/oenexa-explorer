@@ -1,4 +1,4 @@
-﻿# Operations Runbook: oenexa-explorer
+# Operations Runbook: oenexa-explorer
 
 ## Incident Escalation Matrix
 - **Level 1:** SRE On-Call
