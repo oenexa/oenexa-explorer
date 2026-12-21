@@ -3,7 +3,7 @@
   "info": {
     "title": "OENEXA ONX Chain Explorer HTTP & Proxy Contract",
     "version": "3.1.0",
-    "description": "Decoupled stateless React 18 SPA and Nginx reverse-proxy gateway connecting to the sovereign ONX Chain Layer-1 daemon (oenexa-node) over same-origin JSON-RPC 2.0 (/rpc), WebSocket (/ws), SSE (/api/events), REST telemetry (/api/status), and local Go WASM wallet assets (/wasm/*)."
+    "description": "Decoupled stateless React 19 SPA and Nginx reverse-proxy gateway connecting to the sovereign ONX Chain Layer-1 daemon (oenexa-node) over same-origin JSON-RPC 2.0 (/rpc), WebSocket (/ws), SSE (/api/events), REST telemetry (/api/status), and local Go WASM wallet assets (/wasm/*)."
   },
   "servers": [
     {

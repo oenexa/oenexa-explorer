@@ -1,6 +1,6 @@
 # OENEXA • ONX Chain Explorer (`oenexa-explorer`)
 
-[![React Version](https://img.shields.io/badge/React-18.3.1-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![React Version](https://img.shields.io/badge/React-19.3.1-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6.3-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Vite](https://img.shields.io/badge/Vite-6.0.7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
@@ -13,7 +13,8 @@ Decoupled Layer-1 block explorer, validator/staking monitor, Turnstile audit int
 ## Architecture Overview
 
 In accordance with ONX Chain separation of concerns, `oenexa-explorer` runs strictly decoupled from the sovereign Go node (`oenexa-node`):
-- **Zero Consensus Coupling:** Static React 18 + Vite assets served via `nginx:1.27-alpine` with zero Node runtime state or validator keys in the client bundle.
+
+- **Zero Consensus Coupling:** Static React 19 + Vite assets served via `nginx:1.27-alpine` with zero Node runtime state or validator keys in the client bundle.
 - **Same-Origin Edge Proxy (`/rpc` & `/api/status`):** Defaults cleanly to `/rpc` behind reverse proxies (`Caddy` / `nginx.conf` / Vite dev proxy) so browsers never rely on direct `:8545` exposure.
 - **ONX Protocol Native Units:** Displays native `ONXC` with exact `BigInt` 9-decimal (`1 ONXC = 10^9 nano-ONXC`) accounting matching `oenexa-node`.
 

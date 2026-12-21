@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { QueryClientContext, useQuery } from '@tanstack/react-query'
+import { explorerQueryClient } from '../lib/queryClient'
+import { onRampCheckoutSchema } from '../schemas/forms'
 import {
   PayApiError,
   createOnRampOrder,
@@ -11,11 +14,8 @@ import {
   fetchPayOutbox,
   refundPayIntent,
   settlePayIntent,
-  type FiatCurrencyItem,
   type OnRampFeeScheduleData,
   type OnRampOrderData,
-  type OnRampQuoteData,
-  type OnRampReconciliationData,
   type PayCloudEvent,
   type PayIntentRecord,
   type PayRail,
@@ -49,15 +49,18 @@ function readStoredVaultAddress(): string | null {
   return null
 }
 
+/**
+ * Orchestrates ONXC tri-rail checkout, live quotes, settlement outbox, and admin fee schedule
+ * using TanStack Query caching with Zod client validation on on-ramp orders.
+ */
 export function useBuyOnxc() {
-  const [currencies, setCurrencies] = useState<FiatCurrencyItem[]>([])
-  const [loadingConfig, setLoadingConfig] = useState(true)
-  const [configError, setConfigError] = useState<string | null>(null)
-  const [reconciliation, setReconciliation] = useState<OnRampReconciliationData | null>(null)
-  const [feeSchedule, setFeeSchedule] = useState<OnRampFeeScheduleData | null>(null)
-  const [outbox, setOutbox] = useState<PayCloudEvent[]>([])
+  const ctxClient = useContext(QueryClientContext)
+  const activeQueryClient = ctxClient ?? explorerQueryClient
 
-  // Shared checkout inputs
+  const [instanceId] = useState(() => `buy-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`)
+  const [feeScheduleOverride, setFeeScheduleOverride] = useState<OnRampFeeScheduleData | null>(null)
+  const [outboxExtra, setOutboxExtra] = useState<PayCloudEvent[] | null>(null)
+
   const [rail, setRail] = useState<PayRail>('CARD')
   const [currency, setCurrency] = useState('EUR')
   const [amount, setAmount] = useState('100.00')
@@ -65,14 +68,11 @@ export function useBuyOnxc() {
   const [sepaIban, setSepaIban] = useState('')
   const [buyerUserId, setBuyerUserId] = useState('usr_verified_1')
 
-  // On-ramp quote & order state
-  const [quote, setQuote] = useState<OnRampQuoteData | null>(null)
   const [onRampOrder, setOnRampOrder] = useState<OnRampOrderData | null>(null)
   const [onRampError, setOnRampError] = useState<string | null>(null)
   const [onRampBusy, setOnRampBusy] = useState(false)
   const [returnStatus, setReturnStatus] = useState<string | null>(null)
 
-  // Merchant gateway validator state
   const [merchantId, setMerchantId] = useState('mch_oenexa_web')
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => makeIdempotencyKey())
   const [submitting, setSubmitting] = useState(false)
@@ -85,30 +85,44 @@ export function useBuyOnxc() {
 
   const vaultAddress = useMemo(() => readStoredVaultAddress(), [])
 
-  const loadGatewayData = useCallback(async () => {
-    setLoadingConfig(true)
-    setConfigError(null)
-    try {
-      const [curList, events, recon, fees] = await Promise.all([
-        fetchPayCurrencies(),
-        fetchPayOutbox(),
-        fetchOnRampReconciliation().catch(() => null),
-        fetchOnRampFeeSchedule().catch(() => null),
-      ])
-      setCurrencies(curList)
-      setOutbox(events.slice(-8).reverse())
-      if (recon) setReconciliation(recon)
-      if (fees) setFeeSchedule(fees)
-    } catch (err: any) {
-      setConfigError(err?.message || 'Unable to reach oenexa-pay gateway at /api/v1/pay/config/currencies')
-    } finally {
-      setLoadingConfig(false)
-    }
-  }, [])
+  const configQuery = useQuery(
+    {
+      queryKey: ['onx', 'payConfig', instanceId],
+      retry: false,
+      queryFn: async () => {
+        const [curList, events, recon, fees] = await Promise.all([
+          fetchPayCurrencies(),
+          fetchPayOutbox(),
+          fetchOnRampReconciliation().catch(() => null),
+          fetchOnRampFeeSchedule().catch(() => null),
+        ])
+        return {
+          currencies: curList,
+          outbox: events.slice(-8).reverse(),
+          reconciliation: recon,
+          feeSchedule: fees,
+        }
+      },
+    },
+    activeQueryClient,
+  )
 
-  useEffect(() => {
-    void loadGatewayData()
-  }, [loadGatewayData])
+  const cleanAmt = amount.trim()
+  const quoteEligible =
+    rail !== 'ONXC_NATIVE' && /^\d+(?:\.\d{1,8})?$/.test(cleanAmt) && Number(cleanAmt) > 0
+  const fiatRail: 'CARD' | 'SEPA_INSTANT' = rail === 'SEPA_INSTANT' ? 'SEPA_INSTANT' : 'CARD'
+
+  const quoteQuery = useQuery(
+    {
+      queryKey: ['onx', 'onRampQuote', instanceId, fiatRail, cleanAmt, currency],
+      enabled: quoteEligible,
+      retry: false,
+      staleTime: 10_000,
+      queryFn: () =>
+        fetchOnRampQuote({ rail: fiatRail, fiatAmount: cleanAmt, fiatCurrency: currency }),
+    },
+    activeQueryClient,
+  )
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -119,8 +133,15 @@ export function useBuyOnxc() {
     if (!orderParam) return
     fetchOnRampOrder(orderParam)
       .then((ord) => setOnRampOrder(ord))
-      .catch((err: any) => setOnRampError(err?.message || `Unable to load order ${orderParam}`))
+      .catch((err: unknown) =>
+        setOnRampError(err instanceof Error ? err.message : `Unable to load order ${orderParam}`),
+      )
   }, [])
+
+  const currencies = useMemo(() => configQuery.data?.currencies ?? [], [configQuery.data])
+  const outbox = outboxExtra ?? configQuery.data?.outbox ?? []
+  const reconciliation = configQuery.data?.reconciliation ?? null
+  const feeSchedule = feeScheduleOverride ?? configQuery.data?.feeSchedule ?? null
 
   const availableCurrencies = useMemo(() => {
     if (rail === 'ONXC_NATIVE') {
@@ -140,48 +161,51 @@ export function useBuyOnxc() {
     }
   }, [availableCurrencies, currency])
 
-  useEffect(() => {
-    if (rail === 'ONXC_NATIVE') {
-      setQuote(null)
-      return
-    }
-    const cleanAmt = amount.trim()
-    if (!/^\d+(?:\.\d{1,8})?$/.test(cleanAmt) || Number(cleanAmt) <= 0) {
-      setQuote(null)
-      return
-    }
-    let cancelled = false
-    fetchOnRampQuote({ rail, fiatAmount: cleanAmt, fiatCurrency: currency })
-      .then((q) => {
-        if (!cancelled) setQuote(q)
-      })
-      .catch(() => {
-        if (!cancelled) setQuote(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [rail, amount, currency])
+  const loadGatewayData = useCallback(async () => {
+    setFeeScheduleOverride(null)
+    setOutboxExtra(null)
+    await configQuery.refetch()
+  }, [configQuery])
+
+  const setFeeSchedule = useCallback((next: OnRampFeeScheduleData | null) => {
+    setFeeScheduleOverride(next)
+  }, [])
+
+  const refreshOutbox = useCallback(async () => {
+    const events = await fetchPayOutbox().catch(() => null)
+    if (events) setOutboxExtra(events.slice(-8).reverse())
+  }, [])
 
   const submitOnRampOrder = useCallback(async () => {
     if (rail === 'ONXC_NATIVE') return
+    const check = onRampCheckoutSchema.safeParse({
+      rail: rail === 'SEPA_INSTANT' ? 'SEPA_INSTANT' : 'CARD',
+      amount: amount.trim(),
+      currency: currency.trim().toUpperCase(),
+      buyerUserId: buyerUserId.trim(),
+      payoutAddress: payoutAddress.trim(),
+    })
+    if (!check.success) {
+      setOnRampError(check.error.issues[0]?.message ?? 'Invalid checkout details')
+      return
+    }
     setOnRampBusy(true)
     setOnRampError(null)
     try {
       const created = await createOnRampOrder({
-        userId: buyerUserId.trim(),
-        rail,
-        fiatAmount: amount.trim(),
-        fiatCurrency: currency.trim().toUpperCase(),
-        destinationAddress: payoutAddress.trim(),
+        userId: check.data.buyerUserId,
+        rail: check.data.rail,
+        fiatAmount: check.data.amount,
+        fiatCurrency: check.data.currency,
+        destinationAddress: check.data.payoutAddress,
         idempotencyKey: makeIdempotencyKey(),
       })
       setOnRampOrder(created)
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof PayApiError) {
         setOnRampError(`${err.code ? `[${err.code}] ` : ''}${err.message}`)
       } else {
-        setOnRampError(err?.message || 'On-ramp order creation failed')
+        setOnRampError(err instanceof Error ? err.message : 'On-ramp order creation failed')
       }
     } finally {
       setOnRampBusy(false)
@@ -205,19 +229,18 @@ export function useBuyOnxc() {
         ...(sepaIban.trim() ? { sepaIban: sepaIban.trim() } : {}),
       })
       setActiveIntent(res.data)
-      const events = await fetchPayOutbox().catch(() => [])
-      setOutbox(events.slice(-8).reverse())
-    } catch (err: any) {
+      await refreshOutbox()
+    } catch (err: unknown) {
       if (err instanceof PayApiError) {
         setFormError(`${err.code ? `[${err.code}] ` : ''}${err.message}`)
         setValidationIssues(err.issues ?? [])
       } else {
-        setFormError(err?.message || 'Failed to create payment intent')
+        setFormError(err instanceof Error ? err.message : 'Failed to create payment intent')
       }
     } finally {
       setSubmitting(false)
     }
-  }, [merchantId, amount, currency, rail, idempotencyKey, payoutAddress, sepaIban])
+  }, [merchantId, amount, currency, rail, idempotencyKey, payoutAddress, sepaIban, refreshOutbox])
 
   const settleActiveIntent = useCallback(async () => {
     if (!activeIntent) return
@@ -226,15 +249,16 @@ export function useBuyOnxc() {
     try {
       const res = await settlePayIntent(activeIntent.id)
       setSettlement(res.data)
-      setActiveIntent((prev) => (prev ? { ...prev, status: 'SETTLED', settledAt: res.data.settledAt } : prev))
-      const events = await fetchPayOutbox().catch(() => [])
-      setOutbox(events.slice(-8).reverse())
-    } catch (err: any) {
-      setFormError(err?.message || 'Settlement failed')
+      setActiveIntent((prev) =>
+        prev ? { ...prev, status: 'SETTLED', settledAt: res.data.settledAt } : prev,
+      )
+      await refreshOutbox()
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : 'Settlement failed')
     } finally {
       setSubmitting(false)
     }
-  }, [activeIntent])
+  }, [activeIntent, refreshOutbox])
 
   const refundActiveIntent = useCallback(async () => {
     if (!activeIntent) return
@@ -256,19 +280,25 @@ export function useBuyOnxc() {
             }
           : prev,
       )
-      const events = await fetchPayOutbox().catch(() => [])
-      setOutbox(events.slice(-8).reverse())
-    } catch (err: any) {
-      setFormError(err?.message || 'Refund failed')
+      await refreshOutbox()
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : 'Refund failed')
     } finally {
       setSubmitting(false)
     }
-  }, [activeIntent, refundReason])
+  }, [activeIntent, refundReason, refreshOutbox])
+
+  const configError =
+    configQuery.error instanceof Error
+      ? configQuery.error.message
+      : configQuery.error
+        ? String(configQuery.error)
+        : null
 
   return {
     currencies,
     availableCurrencies,
-    loadingConfig,
+    loadingConfig: configQuery.isLoading,
     configError,
     reconciliation,
     feeSchedule,
@@ -287,7 +317,7 @@ export function useBuyOnxc() {
     buyerUserId,
     setBuyerUserId,
     vaultAddress,
-    quote,
+    quote: quoteEligible ? (quoteQuery.data ?? null) : null,
     onRampOrder,
     onRampError,
     onRampBusy,

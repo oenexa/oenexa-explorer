@@ -1,6 +1,7 @@
+import React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { Badge, DataTable, Dialog, TabsPrimitive, Tooltip } from '../components/ui'
+import { Badge, Button, DataTable, Dialog, TabsPrimitive, Tooltip } from '../components/ui'
 import { QuickSearchModal } from '../components/QuickSearchModal'
 import { AdminFeePanel } from '../components/buy/AdminFeePanel'
 import { applyTheme } from '../hooks/useTheme'
@@ -19,10 +20,11 @@ describe('Enterprise UI Primitive Kit', () => {
     expect(screen.getByText('Enterprise Modal')).toBeInTheDocument()
     expect(screen.getByText('Modal body content')).toBeInTheDocument()
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(dialog, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(dialog)
+    const backdrop = screen.getByTestId('dialog-backdrop')
+    fireEvent.click(backdrop)
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
@@ -78,6 +80,7 @@ describe('Enterprise UI Primitive Kit', () => {
 
     const cardTab = screen.getByRole('tab', { name: 'Card' })
     expect(cardTab).toHaveAttribute('aria-selected', 'true')
+    expect(cardTab).not.toHaveAttribute('aria-controls')
     fireEvent.keyDown(cardTab, { key: 'ArrowRight' })
     expect(onChange).toHaveBeenCalledWith('SEPA')
   })
@@ -139,7 +142,7 @@ describe('Enterprise UI Primitive Kit', () => {
     expect(document.documentElement.getAttribute('data-theme-mode')).toBe('system')
   })
 
-  it('AdminFeePanel applies quick occasion presets and requires admin token before submission', () => {
+  it('AdminFeePanel applies quick occasion presets and requires admin token before submission', async () => {
     const onUpdated = vi.fn()
     render(
       <AdminFeePanel
@@ -163,7 +166,20 @@ describe('Enterprise UI Primitive Kit', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: /Apply Manual Fee Override/i }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/ONRAMP_ADMIN_TOKEN/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/ONRAMP_ADMIN_TOKEN/i)
     expect(onUpdated).not.toHaveBeenCalled()
+  })
+
+  it('Button forwards React 19 ref prop directly and applies CVA variants', () => {
+    const btnRef = React.createRef<HTMLButtonElement>()
+    render(
+      <Button ref={btnRef} variant="primary" size="pill-sm">
+        Confirm Transfer
+      </Button>,
+    )
+
+    expect(btnRef.current).toBeInstanceOf(HTMLButtonElement)
+    expect(btnRef.current).toHaveClass('primary', 'btn-sm', 'btn-pill')
+    expect(btnRef.current).toHaveAttribute('type', 'button')
   })
 })

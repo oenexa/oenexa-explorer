@@ -1,4 +1,5 @@
 import React from 'react'
+import { Cell, Pie, PieChart, Tooltip as RechartsTooltip } from 'recharts'
 import type { BlockInfo, QuantumSecurityReport, TotalDelegatedInfo } from '../../types/rpc'
 import { formatHexOrByteArray, formatNanoOnxc, truncateMiddleHash } from '../../utils/format'
 import { EmptyStateIllustration } from '../ui/EmptyStateIllustration'
@@ -97,10 +98,6 @@ export const ValidatorPowerDonut: React.FC<ValidatorPowerDonutProps> = ({
 }) => {
   const count = securityReport?.active_validators ?? activeValidators
   const slices = computeValidatorPowerSlices(blocks, securityReport, count)
-  const radius = 56
-  const circumference = 2 * Math.PI * radius
-
-  let cumulativeOffset = 0
 
   return (
     <section className="card" aria-labelledby="validator-donut-heading">
@@ -124,43 +121,42 @@ export const ValidatorPowerDonut: React.FC<ValidatorPowerDonutProps> = ({
         <EmptyStateIllustration description="Awaiting live validator set telemetry from onxc_recentBlocks or security report." />
       ) : (
         <div className="donut-layout">
-          <div className="donut-svg-wrap">
-            <svg
-              width="152"
-              height="152"
-              viewBox="0 0 152 152"
-              role="img"
-              aria-label={`Validator voting power donut showing ${slices.length} active proposer ${slices.length === 1 ? 'entry' : 'entries'}`}
-            >
-              <circle
-                cx="76"
-                cy="76"
-                r={radius}
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="16"
+          <div
+            className="donut-svg-wrap"
+            role="img"
+            aria-label={`Validator voting power donut showing ${slices.length} active proposer ${slices.length === 1 ? 'entry' : 'entries'}`}
+          >
+            <PieChart width={152} height={152}>
+              <Pie
+                data={slices}
+                dataKey="sharePct"
+                nameKey="label"
+                cx="50%"
+                cy="50%"
+                innerRadius={48}
+                outerRadius={64}
+                paddingAngle={slices.length > 1 ? 3 : 0}
+                stroke="none"
+                isAnimationActive={false}
+              >
+                {slices.map((slice) => (
+                  <Cell key={slice.id} fill={slice.color} />
+                ))}
+              </Pie>
+              <RechartsTooltip
+                contentStyle={{
+                  background: '#0e111d',
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  borderRadius: '10px',
+                  fontSize: '12px',
+                  color: '#f2f5fb',
+                }}
+                formatter={(value, _name, item) => [
+                  `${Number(value).toFixed(1)}% (${item?.payload?.countLabel ?? ''})`,
+                  item?.payload?.label ?? 'Validator',
+                ]}
               />
-              {slices.map((slice) => {
-                const dashLen = (slice.sharePct / 100) * circumference
-                const dashArray = `${dashLen} ${circumference - dashLen}`
-                const offset = -cumulativeOffset
-                cumulativeOffset += dashLen
-                return (
-                  <circle
-                    key={slice.id}
-                    cx="76"
-                    cy="76"
-                    r={radius}
-                    fill="none"
-                    stroke={slice.color}
-                    strokeWidth="16"
-                    strokeDasharray={dashArray}
-                    strokeDashoffset={offset}
-                    transform="rotate(-90 76 76)"
-                  />
-                )
-              })}
-            </svg>
+            </PieChart>
             <div className="donut-center-label">
               <span className="donut-center-value">{count ?? slices.length}</span>
               <span className="donut-center-sub">Active</span>

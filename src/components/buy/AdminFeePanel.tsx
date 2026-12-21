@@ -1,22 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { useForm, type Resolver } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   CheckCircle2,
-  Landmark,
   Lock,
   RotateCcw,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react'
+import { adminFeeOverrideSchema, type AdminFeeOverrideFormValues } from '../../schemas/forms'
 import {
   fetchAdminFeeAudit,
   resetAdminFeeOverride,
-  settleAdminSepaTransfer,
   updateAdminFeeOverride,
   type OnRampFeeAuditEntry,
   type OnRampFeeScheduleData,
 } from '../../services/payClient'
 import { Badge, DataTable, type DataTableColumn } from '../ui'
+import { AdminSepaSettleCard } from './AdminSepaSettleCard'
 
 export interface AdminFeePanelProps {
   feeSchedule: OnRampFeeScheduleData | null
@@ -42,43 +44,39 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
   feeSchedule,
   onFeeScheduleUpdated,
 }) => {
-  // Strictly in-memory token (never stored in localStorage or URL)
-  const [adminToken, setAdminToken] = useState('')
   const [auditLog, setAuditLog] = useState<OnRampFeeAuditEntry[]>([])
-
-  // Manual fee editor state
-  const [sepaFeeBps, setSepaFeeBps] = useState('15')
-  const [cardFeeBps, setCardFeeBps] = useState('250')
-  const [sepaFlatFeeMinor, setSepaFlatFeeMinor] = useState('0')
-  const [sepaMinFeeMinor, setSepaMinFeeMinor] = useState('0')
-  const [promoThresholdMinor, setPromoThresholdMinor] = useState('')
-  const [reason, setReason] = useState('')
-  const [updatedBy, setUpdatedBy] = useState('ops-admin')
-  const [expiryHours, setExpiryHours] = useState<string>('48')
-
-  // Status feedback
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
-  // Manual SEPA settlement form state
-  const [sepaRef, setSepaRef] = useState('')
-  const [sepaAmountEur, setSepaAmountEur] = useState('100.00')
-  const [debtorName, setDebtorName] = useState('')
-  const [debtorIban, setDebtorIban] = useState('')
-  const [debtorBic, setDebtorBic] = useState('')
-  const [sepaBusy, setSepaBusy] = useState(false)
-  const [sepaError, setSepaError] = useState<string | null>(null)
-  const [sepaSuccess, setSepaSuccess] = useState<string | null>(null)
+  const { register, watch, setValue, handleSubmit } = useForm<AdminFeeOverrideFormValues>({
+    resolver: zodResolver(adminFeeOverrideSchema) as Resolver<AdminFeeOverrideFormValues>,
+    defaultValues: {
+      adminToken: '',
+      sepaFeeBps: 15,
+      cardFeeBps: 250,
+      sepaFlatFeeMinor: 0,
+      sepaMinFeeMinor: 0,
+      promoThresholdMinor: '',
+      reason: '',
+      updatedBy: 'ops-admin',
+      expiryHours: '48',
+    },
+  })
+
+  const adminToken = watch('adminToken')
+  const sepaFeeBps = watch('sepaFeeBps')
+  const cardFeeBps = watch('cardFeeBps')
+  const sepaFlatFeeMinor = watch('sepaFlatFeeMinor')
 
   useEffect(() => {
     if (!feeSchedule) return
-    setSepaFeeBps(feeSchedule.sepaFeeBps)
-    setCardFeeBps(feeSchedule.cardFeeBps)
-    setSepaFlatFeeMinor(feeSchedule.sepaFlatFeeMinor)
-    setSepaMinFeeMinor(feeSchedule.sepaMinFeeMinor)
-    setPromoThresholdMinor(feeSchedule.promoZeroFeeThresholdMinor ?? '')
-  }, [feeSchedule])
+    setValue('sepaFeeBps', Number(feeSchedule.sepaFeeBps))
+    setValue('cardFeeBps', Number(feeSchedule.cardFeeBps))
+    setValue('sepaFlatFeeMinor', Number(feeSchedule.sepaFlatFeeMinor))
+    setValue('sepaMinFeeMinor', Number(feeSchedule.sepaMinFeeMinor))
+    setValue('promoThresholdMinor', feeSchedule.promoZeroFeeThresholdMinor ?? '')
+  }, [feeSchedule, setValue])
 
   const handleLoadAudit = async () => {
     if (!adminToken.trim()) {
@@ -101,52 +99,43 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
   }
 
   const applyPreset = (preset: {
-    sepaFeeBps: string
-    cardFeeBps?: string
-    sepaFlatFeeMinor: string
-    sepaMinFeeMinor: string
+    sepaFeeBps: number
+    sepaFlatFeeMinor: number
+    sepaMinFeeMinor: number
     promoThresholdMinor: string
     reason: string
-    expiryHours: string
+    expiryHours: AdminFeeOverrideFormValues['expiryHours']
   }) => {
-    setSepaFeeBps(preset.sepaFeeBps)
-    if (preset.cardFeeBps !== undefined) setCardFeeBps(preset.cardFeeBps)
-    setSepaFlatFeeMinor(preset.sepaFlatFeeMinor)
-    setSepaMinFeeMinor(preset.sepaMinFeeMinor)
-    setPromoThresholdMinor(preset.promoThresholdMinor)
-    setReason(preset.reason)
-    setExpiryHours(preset.expiryHours)
+    setValue('sepaFeeBps', preset.sepaFeeBps)
+    setValue('sepaFlatFeeMinor', preset.sepaFlatFeeMinor)
+    setValue('sepaMinFeeMinor', preset.sepaMinFeeMinor)
+    setValue('promoThresholdMinor', preset.promoThresholdMinor)
+    setValue('reason', preset.reason)
+    setValue('expiryHours', preset.expiryHours)
     setSuccessMsg(null)
     setError(null)
   }
 
-  const handleApplyOverride = async (ev: React.FormEvent) => {
-    ev.preventDefault()
-    if (!adminToken.trim()) {
-      setError('Enter your ONRAMP_ADMIN_TOKEN before applying a manual fee override.')
-      return
-    }
-    if (reason.trim().length < 3) {
-      setError('Provide an occasion / reason (at least 3 characters) for the audit log.')
-      return
-    }
+  const onApplyValid = async (values: AdminFeeOverrideFormValues) => {
     setBusy(true)
     setError(null)
     setSuccessMsg(null)
     try {
-      const updated = await updateAdminFeeOverride(adminToken.trim(), {
-        sepaFeeBps: Number(sepaFeeBps),
-        cardFeeBps: Number(cardFeeBps),
-        sepaFlatFeeMinor: Number(sepaFlatFeeMinor),
-        sepaMinFeeMinor: Number(sepaMinFeeMinor),
+      const updated = await updateAdminFeeOverride(values.adminToken.trim(), {
+        sepaFeeBps: values.sepaFeeBps,
+        cardFeeBps: values.cardFeeBps,
+        sepaFlatFeeMinor: values.sepaFlatFeeMinor,
+        sepaMinFeeMinor: values.sepaMinFeeMinor,
         promoZeroFeeThresholdMinor:
-          promoThresholdMinor.trim() === '' ? null : Number(promoThresholdMinor.trim()),
-        reason: reason.trim(),
-        updatedBy: updatedBy.trim() || 'ops-admin',
-        expiresAt: computeExpiresAt(expiryHours),
+          values.promoThresholdMinor.trim() === ''
+            ? null
+            : Number(values.promoThresholdMinor.trim()),
+        reason: values.reason.trim(),
+        updatedBy: values.updatedBy.trim() || 'ops-admin',
+        expiresAt: computeExpiresAt(values.expiryHours),
       })
       onFeeScheduleUpdated(updated)
-      const audit = await fetchAdminFeeAudit(adminToken.trim()).catch(() => null)
+      const audit = await fetchAdminFeeAudit(values.adminToken.trim()).catch(() => null)
       if (audit) setAuditLog(audit.auditLog)
       setSuccessMsg(
         `Manual fee override active: SEPA ${(Number(updated.sepaFeeBps) / 100).toFixed(2)}% | Card ${(Number(updated.cardFeeBps) / 100).toFixed(2)}%.`,
@@ -176,39 +165,6 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
       setError(err instanceof Error ? err.message : 'Unable to reset fee override.')
     } finally {
       setBusy(false)
-    }
-  }
-
-  const handleManualSepaSettle = async (ev: React.FormEvent) => {
-    ev.preventDefault()
-    if (!adminToken.trim()) {
-      setSepaError('Enter your ONRAMP_ADMIN_TOKEN in the admin section above first.')
-      return
-    }
-    const parsedEur = Number(sepaAmountEur)
-    if (!Number.isFinite(parsedEur) || parsedEur <= 0) {
-      setSepaError('Enter a valid positive EUR transfer amount (e.g. 100.00).')
-      return
-    }
-    const amountMinor = String(Math.round(parsedEur * 100))
-    setSepaBusy(true)
-    setSepaError(null)
-    setSepaSuccess(null)
-    try {
-      const res = await settleAdminSepaTransfer(adminToken.trim(), {
-        reference: sepaRef.trim().toUpperCase(),
-        amountMinor,
-        debtorName: debtorName.trim() || 'SEPA SENDER',
-        debtorIban: debtorIban.replace(/\s+/g, '').toUpperCase(),
-        debtorBic: debtorBic.trim().toUpperCase() || undefined,
-      })
-      setSepaSuccess(
-        `SEPA settlement processed (${res.status})${res.order ? ` — Order ${res.order.id} is now ${res.order.status}` : ''}.`,
-      )
-    } catch (err: unknown) {
-      setSepaError(err instanceof Error ? err.message : 'Manual SEPA settlement failed.')
-    } finally {
-      setSepaBusy(false)
     }
   }
 
@@ -264,7 +220,8 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
               <span>Admin Fee Schedule &amp; Occasion Overrides</span>
             </h2>
             <p className="tab-subtitle">
-              Fail-closed admin controls for promotional events, ultra-low SEPA campaigns, and custom fee overrides
+              Fail-closed admin controls for promotional events, ultra-low SEPA campaigns, and
+              custom fee overrides
             </p>
           </div>
           <Badge variant={feeSchedule?.overrideActive ? 'accent' : 'secondary'} dot>
@@ -284,9 +241,8 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
                 type="password"
                 autoComplete="off"
                 className="form-input font-mono"
-                value={adminToken}
-                onChange={(e) => setAdminToken(e.target.value)}
                 placeholder="Paste ONRAMP_ADMIN_TOKEN..."
+                {...register('adminToken')}
               />
               <button
                 type="button"
@@ -311,9 +267,9 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
               className="btn-sm secondary btn-pill"
               onClick={() =>
                 applyPreset({
-                  sepaFeeBps: '0',
-                  sepaFlatFeeMinor: '0',
-                  sepaMinFeeMinor: '0',
+                  sepaFeeBps: 0,
+                  sepaFlatFeeMinor: 0,
+                  sepaMinFeeMinor: 0,
                   promoThresholdMinor: '',
                   reason: 'Launch promotion — 0% SEPA Instant fee',
                   expiryHours: '48',
@@ -327,9 +283,9 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
               className="btn-sm secondary btn-pill"
               onClick={() =>
                 applyPreset({
-                  sepaFeeBps: '10',
-                  sepaFlatFeeMinor: '0',
-                  sepaMinFeeMinor: '0',
+                  sepaFeeBps: 10,
+                  sepaFlatFeeMinor: 0,
+                  sepaMinFeeMinor: 0,
                   promoThresholdMinor: '25000',
                   reason: 'Ultra-low 0.10% SEPA + 0% on orders >= €250',
                   expiryHours: '168',
@@ -343,9 +299,9 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
               className="btn-sm secondary btn-pill"
               onClick={() =>
                 applyPreset({
-                  sepaFeeBps: '0',
-                  sepaFlatFeeMinor: '25',
-                  sepaMinFeeMinor: '25',
+                  sepaFeeBps: 0,
+                  sepaFlatFeeMinor: 25,
+                  sepaMinFeeMinor: 25,
                   promoThresholdMinor: '',
                   reason: 'VIP flat €0.25 SEPA Instant fee',
                   expiryHours: '720',
@@ -357,7 +313,21 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
           </div>
         </div>
 
-        <form onSubmit={(ev) => void handleApplyOverride(ev)} className="mt-4">
+        <form
+          noValidate
+          className="mt-4"
+          onSubmit={(ev) => {
+            void handleSubmit(onApplyValid, (errs) => {
+              const firstMsg =
+                errs.adminToken?.message ||
+                errs.reason?.message ||
+                errs.sepaFeeBps?.message ||
+                errs.cardFeeBps?.message ||
+                'Verify admin fee schedule inputs.'
+              setError(firstMsg)
+            })(ev)
+          }}
+        >
           <div className="form-grid">
             <div className="buy-field">
               <label htmlFor="admin-sepa-bps" className="metric-label">
@@ -370,8 +340,7 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
                 max={1000}
                 step={1}
                 className="form-input font-mono"
-                value={sepaFeeBps}
-                onChange={(e) => setSepaFeeBps(e.target.value)}
+                {...register('sepaFeeBps', { valueAsNumber: true })}
               />
             </div>
 
@@ -386,8 +355,7 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
                 max={1000}
                 step={1}
                 className="form-input font-mono"
-                value={cardFeeBps}
-                onChange={(e) => setCardFeeBps(e.target.value)}
+                {...register('cardFeeBps', { valueAsNumber: true })}
               />
             </div>
 
@@ -402,8 +370,7 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
                 max={100000}
                 step={1}
                 className="form-input font-mono"
-                value={sepaFlatFeeMinor}
-                onChange={(e) => setSepaFlatFeeMinor(e.target.value)}
+                {...register('sepaFlatFeeMinor', { valueAsNumber: true })}
               />
             </div>
 
@@ -418,9 +385,8 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
                 max={100000000}
                 step={1}
                 className="form-input font-mono"
-                value={promoThresholdMinor}
-                onChange={(e) => setPromoThresholdMinor(e.target.value)}
                 placeholder="e.g. 25000 for €250.00"
+                {...register('promoThresholdMinor')}
               />
             </div>
 
@@ -432,9 +398,8 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
                 id="admin-fee-reason"
                 type="text"
                 className="form-input"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
                 placeholder="e.g. Weekend launch promo"
+                {...register('reason')}
               />
             </div>
 
@@ -442,12 +407,7 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
               <label htmlFor="admin-fee-expiry" className="metric-label">
                 Auto-Expiry Window
               </label>
-              <select
-                id="admin-fee-expiry"
-                className="form-input"
-                value={expiryHours}
-                onChange={(e) => setExpiryHours(e.target.value)}
-              >
+              <select id="admin-fee-expiry" className="form-input" {...register('expiryHours')}>
                 {EXPIRY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
@@ -465,9 +425,8 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
               id="admin-updated-by"
               type="text"
               className="form-input font-mono"
-              value={updatedBy}
-              onChange={(e) => setUpdatedBy(e.target.value)}
               placeholder="ops-admin"
+              {...register('updatedBy')}
             />
           </div>
 
@@ -518,112 +477,7 @@ export const AdminFeePanel: React.FC<AdminFeePanelProps> = ({
         )}
       </section>
 
-      <section className="card mt-4" aria-labelledby="admin-sepa-settle-heading">
-        <div className="card-header-flex">
-          <div>
-            <h2 id="admin-sepa-settle-heading" className="card-title ui-heading-with-icon">
-              <Landmark size={18} className="ui-accent-icon" aria-hidden="true" />
-              <span>Manual SEPA Instant Settlement (Bank Ops)</span>
-            </h2>
-            <p className="tab-subtitle">
-              Reconcile a verified inbound SEPA transfer manually — enforces Mod-97 IBAN, exact EUR parity, double-entry ledger, and ONXC delivery
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={(ev) => void handleManualSepaSettle(ev)} className="mt-3">
-          <div className="form-grid">
-            <div className="buy-field">
-              <label htmlFor="admin-sepa-ref" className="metric-label">
-                SEPA Reference (ONX-...)
-              </label>
-              <input
-                id="admin-sepa-ref"
-                type="text"
-                className="form-input font-mono"
-                value={sepaRef}
-                onChange={(e) => setSepaRef(e.target.value)}
-                placeholder="ONX-1A2B3C4D-9F0E"
-              />
-            </div>
-
-            <div className="buy-field">
-              <label htmlFor="admin-sepa-amount" className="metric-label">
-                Exact Amount Received (EUR)
-              </label>
-              <input
-                id="admin-sepa-amount"
-                type="text"
-                inputMode="decimal"
-                className="form-input font-mono"
-                value={sepaAmountEur}
-                onChange={(e) => setSepaAmountEur(e.target.value)}
-                placeholder="100.00"
-              />
-            </div>
-
-            <div className="buy-field">
-              <label htmlFor="admin-sepa-iban" className="metric-label">
-                Sender IBAN (Mod-97 Validated)
-              </label>
-              <input
-                id="admin-sepa-iban"
-                type="text"
-                className="form-input font-mono"
-                value={debtorIban}
-                onChange={(e) => setDebtorIban(e.target.value)}
-                placeholder="DE89370400440532013000"
-              />
-            </div>
-
-            <div className="buy-field">
-              <label htmlFor="admin-sepa-name" className="metric-label">
-                Sender Name &amp; Optional BIC
-              </label>
-              <div className="buy-inline-field">
-                <input
-                  id="admin-sepa-name"
-                  type="text"
-                  className="form-input"
-                  value={debtorName}
-                  onChange={(e) => setDebtorName(e.target.value)}
-                  placeholder="Sender Name"
-                />
-                <input
-                  aria-label="Sender BIC"
-                  type="text"
-                  className="form-input font-mono"
-                  value={debtorBic}
-                  onChange={(e) => setDebtorBic(e.target.value)}
-                  placeholder="BIC (optional)"
-                />
-              </div>
-            </div>
-          </div>
-
-          {sepaError && (
-            <div className="alert-box error mt-3" role="alert">
-              <span>{sepaError}</span>
-            </div>
-          )}
-
-          {sepaSuccess && (
-            <div className="alert-box success mt-3" role="status">
-              <span>{sepaSuccess}</span>
-            </div>
-          )}
-
-          <div className="btn-group mt-4">
-            <button
-              type="submit"
-              className="btn primary btn-pill"
-              disabled={sepaBusy || !sepaRef.trim() || !debtorIban.trim()}
-            >
-              {sepaBusy ? 'Settling SEPA Transfer...' : 'Settle Inbound SEPA & Deliver ONXC'}
-            </button>
-          </div>
-        </form>
-      </section>
+      <AdminSepaSettleCard adminToken={adminToken} />
     </div>
   )
 }

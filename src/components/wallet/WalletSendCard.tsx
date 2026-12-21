@@ -1,9 +1,12 @@
-import React, { useState } from 'react'
+import React from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { walletSendSchema, type WalletSendFormValues } from '../../schemas/forms'
 import type { ONXCClient } from '../../services/rpcClient'
+import { signTransactionWithKeystore } from '../../services/wasmWallet'
 import type { NormalizedFeeEstimate } from '../../types/rpc'
+import { parseOnxcToNano } from '../../utils/format'
 import type { StoredEncryptedWallet } from '../../utils/keystoreVault'
-import { signTransactionWithKeystore, type WasmTxType } from '../../services/wasmWallet'
-import { isHexAddress, parseOnxcToNano } from '../../utils/format'
 
 export type FeeTier = 'low' | 'standard' | 'fast'
 
@@ -24,20 +27,32 @@ export const WalletSendCard: React.FC<WalletSendCardProps> = ({
   onError,
   onSuccess,
 }) => {
-  const [sendTxType, setSendTxType] = useState<WasmTxType>('transfer')
-  const [sendTo, setSendTo] = useState('')
-  const [sendValueOnxc, setSendValueOnxc] = useState('')
-  const [sendFeeTier, setSendFeeTier] = useState<FeeTier>('standard')
-  const [sendNonceOverride, setSendNonceOverride] = useState('')
-  const [sendPassword, setSendPassword] = useState('')
-  const [sendingTx, setSendingTx] = useState(false)
+  const {
+    register,
+    watch,
+    setValue,
+    handleSubmit,
+    formState: { isSubmitting, errors },
+  } = useForm<WalletSendFormValues>({
+    resolver: zodResolver(walletSendSchema),
+    defaultValues: {
+      txType: 'transfer',
+      to: '',
+      valueOnxc: '',
+      feeTier: 'standard',
+      nonceOverride: '',
+      password: '',
+    },
+  })
 
-  const computeGasPrice = (activeGuide: NormalizedFeeEstimate | null): number => {
+  const sendTxType = watch('txType')
+
+  const computeGasPrice = (tier: FeeTier, activeGuide: NormalizedFeeEstimate | null): number => {
     const base = activeGuide?.baseFee ?? 10
     const tip =
-      sendFeeTier === 'fast'
+      tier === 'fast'
         ? (activeGuide?.fastTip ?? 5)
-        : sendFeeTier === 'low'
+        : tier === 'low'
           ? (activeGuide?.slowTip ?? 1)
           : (activeGuide?.standardTip ?? 2)
     return Math.max(1, Math.trunc(base + tip))
@@ -48,49 +63,22 @@ export const WalletSendCard: React.FC<WalletSendCardProps> = ({
     return `${Math.max(1, Math.trunc(feeGuide.baseFee + (tierTip ?? 0)))} nano-ONXC`
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const onValidSubmit = async (values: WalletSendFormValues) => {
     onError(null)
-
     if (!activeWallet) {
       onError('Create or import an encrypted ONXC wallet first to sign transactions locally')
       return
     }
-    if (!isHexAddress(sendTo)) {
-      onError('Destination address must be a valid 32-byte (64-hex) or 20-byte (40-hex) hex address')
-      return
-    }
-    let amountNano: string
-    try {
-      amountNano = parseOnxcToNano(sendValueOnxc)
-    } catch (err: any) {
-      onError(err?.message || 'Invalid ONXC value')
-      return
-    }
-    if (BigInt(amountNano) <= 0n) {
-      onError('Transaction value must be greater than 0 ONXC')
-      return
-    }
-    if (!sendPassword) {
-      onError('Enter your keystore password to authorize local ML-DSA-65 signing')
-      return
-    }
 
-    let explicitNonce: number | null = null
-    if (sendNonceOverride.trim()) {
-      const parsed = Number(sendNonceOverride.trim())
-      if (!Number.isInteger(parsed) || parsed < 0) {
-        onError('Nonce override must be a non-negative integer')
-        return
-      }
-      explicitNonce = parsed
-    }
+    const amountNano = parseOnxcToNano(values.valueOnxc)
+    const explicitNonce = values.nonceOverride.trim() ? Number(values.nonceOverride.trim()) : null
 
-    setSendingTx(true)
     try {
       const [info, liveNonce, freshGuide] = await Promise.all([
         client.getChainInfo().catch(() => null),
-        explicitNonce !== null ? Promise.resolve(explicitNonce) : client.getTransactionCount(activeWallet.address),
+        explicitNonce !== null
+          ? Promise.resolve(explicitNonce)
+          : client.getTransactionCount(activeWallet.address),
         feeGuide
           ? Promise.resolve(feeGuide)
           : typeof client.getNormalizedFeeEstimate === 'function'
@@ -100,39 +88,56 @@ export const WalletSendCard: React.FC<WalletSendCardProps> = ({
 
       const chainId = info?.chain_id && info.chain_id > 0 ? Number(info.chain_id) : 1
       const signed = await signTransactionWithKeystore({
-        txType: sendTxType,
+        txType: values.txType,
         keystoreJson: activeWallet.keystoreJson,
-        password: sendPassword,
-        to: sendTo.trim(),
+        password: values.password,
+        to: values.to.trim(),
         amountNano,
         nonce: liveNonce,
-        gasPrice: computeGasPrice(freshGuide),
+        gasPrice: computeGasPrice(values.feeTier, freshGuide),
         chainId,
       })
 
       const txHash = await client.sendRawTransaction(signed.rawTxHex)
-      setSendValueOnxc('')
-      setSendNonceOverride('')
+      setValue('valueOnxc', '')
+      setValue('nonceOverride', '')
       await onSuccess(txHash || signed.txHash, activeWallet.address)
-    } catch (err: any) {
-      onError(err?.message || 'Client-side transaction signing or broadcast failed')
+    } catch (err: unknown) {
+      onError(
+        err instanceof Error ? err.message : 'Client-side transaction signing or broadcast failed',
+      )
     } finally {
-      setSendPassword('')
-      setSendingTx(false)
+      setValue('password', '')
     }
+  }
+
+  const onInvalidSubmit = (formErrors: typeof errors) => {
+    const firstMsg =
+      formErrors.to?.message ||
+      formErrors.valueOnxc?.message ||
+      formErrors.nonceOverride?.message ||
+      formErrors.password?.message ||
+      'Check transaction fields and retry'
+    onError(firstMsg)
   }
 
   return (
     <div className="card mt-4">
       <h3 className="card-title">Send / Stake ONXC (Local WASM ML-DSA-65 Signing)</h3>
       <p className="tab-subtitle mb-3">
-        Transactions are signed inside your browser via WebAssembly using your active encrypted keystore and broadcast directly via <code>onxc_sendRawTransaction</code>.
+        Transactions are signed inside your browser via WebAssembly using your active encrypted
+        keystore and broadcast directly via <code>onxc_sendRawTransaction</code>.
       </p>
-      <form onSubmit={(e) => void handleSubmit(e)}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          void handleSubmit(onValidSubmit, onInvalidSubmit)(e)
+        }}
+      >
         <div className="form-grid">
           <div className="form-group">
             <label htmlFor="send-tx-type">Transaction Action</label>
-            <select id="send-tx-type" value={sendTxType} onChange={(e) => setSendTxType(e.target.value as WasmTxType)} className="form-input">
+            <select id="send-tx-type" className="form-input" {...register('txType')}>
               <option value="transfer">Transfer ONXC (21 gas)</option>
               <option value="stake">Delegate / Stake ONXC (100 gas)</option>
               <option value="unstake">Unstake ONXC (100 gas)</option>
@@ -142,15 +147,29 @@ export const WalletSendCard: React.FC<WalletSendCardProps> = ({
             <label htmlFor="send-to-address">
               {sendTxType === 'transfer' ? 'Recipient Address (Hex)' : 'Validator Address (Hex)'}
             </label>
-            <input id="send-to-address" type="text" value={sendTo} onChange={(e) => setSendTo(e.target.value)} placeholder="0x..." className="form-input font-mono" />
+            <input
+              id="send-to-address"
+              type="text"
+              placeholder="0x..."
+              aria-invalid={Boolean(errors.to)}
+              className="form-input font-mono"
+              {...register('to')}
+            />
           </div>
           <div className="form-group">
             <label htmlFor="send-value-onxc">Value to Send (ONXC)</label>
-            <input id="send-value-onxc" type="text" value={sendValueOnxc} onChange={(e) => setSendValueOnxc(e.target.value)} placeholder="1.5" className="form-input font-mono" />
+            <input
+              id="send-value-onxc"
+              type="text"
+              placeholder="1.5"
+              aria-invalid={Boolean(errors.valueOnxc)}
+              className="form-input font-mono"
+              {...register('valueOnxc')}
+            />
           </div>
           <div className="form-group">
             <label htmlFor="send-fee-tier">Gas Price Tier (nano-ONXC / gas)</label>
-            <select id="send-fee-tier" value={sendFeeTier} onChange={(e) => setSendFeeTier(e.target.value as FeeTier)} className="form-input">
+            <select id="send-fee-tier" className="form-input" {...register('feeTier')}>
               <option value="low">Low ({tierPriceLabel(feeGuide?.slowTip)})</option>
               <option value="standard">Standard ({tierPriceLabel(feeGuide?.standardTip)})</option>
               <option value="fast">Fast ({tierPriceLabel(feeGuide?.fastTip)})</option>
@@ -158,16 +177,35 @@ export const WalletSendCard: React.FC<WalletSendCardProps> = ({
           </div>
           <div className="form-group">
             <label htmlFor="send-nonce-override">Nonce Override (Optional)</label>
-            <input id="send-nonce-override" type="text" value={sendNonceOverride} onChange={(e) => setSendNonceOverride(e.target.value)} placeholder={nonce !== null ? `Auto (confirmed: ${nonce})` : 'Auto-fetch from node'} className="form-input font-mono" />
+            <input
+              id="send-nonce-override"
+              type="text"
+              placeholder={nonce !== null ? `Auto (confirmed: ${nonce})` : 'Auto-fetch from node'}
+              aria-invalid={Boolean(errors.nonceOverride)}
+              className="form-input font-mono"
+              {...register('nonceOverride')}
+            />
           </div>
           <div className="form-group">
             <label htmlFor="send-keystore-password">Authorize with Keystore Password</label>
-            <input id="send-keystore-password" type="password" value={sendPassword} onChange={(e) => setSendPassword(e.target.value)} placeholder={activeWallet ? `Password for ${activeWallet.label}` : 'Create or import a wallet above'} className="form-input" autoComplete="current-password" />
+            <input
+              id="send-keystore-password"
+              type="password"
+              placeholder={
+                activeWallet
+                  ? `Password for ${activeWallet.label}`
+                  : 'Create or import a wallet above'
+              }
+              aria-invalid={Boolean(errors.password)}
+              className="form-input"
+              autoComplete="current-password"
+              {...register('password')}
+            />
           </div>
         </div>
         <div className="btn-group mt-3">
-          <button type="submit" className="btn primary" disabled={sendingTx || !activeWallet}>
-            {sendingTx ? 'Signing & Broadcasting...' : 'Sign & Broadcast Transaction'}
+          <button type="submit" className="btn primary" disabled={isSubmitting || !activeWallet}>
+            {isSubmitting ? 'Signing & Broadcasting...' : 'Sign & Broadcast Transaction'}
           </button>
         </div>
       </form>

@@ -14,6 +14,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { NAV_GROUPS, QUICK_NAV_ITEMS } from '../data/siteContent'
+import { rpcEndpointSchema } from '../schemas/forms'
 import { sanitizeRpcEndpoint } from '../utils/format'
 import type { TabKey } from './Tabs'
 import { Badge } from './ui/Badge'
@@ -159,14 +160,15 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
 
   const handleSaveRpc = () => {
     if (!onEndpointChange) return
-    try {
-      const cleaned = sanitizeRpcEndpoint(rpcDraft)
-      setRpcError(null)
-      onEndpointChange(cleaned)
-      setEditingRpc(false)
-    } catch (err: unknown) {
-      setRpcError(err instanceof Error ? err.message : 'Invalid RPC endpoint')
+    const result = rpcEndpointSchema.safeParse({ endpoint: rpcDraft })
+    if (!result.success) {
+      setRpcError(result.error.issues[0]?.message ?? 'Invalid RPC endpoint')
+      return
     }
+    const cleaned = sanitizeRpcEndpoint(result.data.endpoint)
+    setRpcError(null)
+    onEndpointChange(cleaned)
+    setEditingRpc(false)
   }
 
   return (
@@ -294,7 +296,9 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
 
       <div id="cmdk-results-list" aria-label="Navigation results" className="cmdk-results">
         {filtered.length === 0 ? (
-          <p className="empty-text">No matching navigation pages. Press Enter to query ONX Chain Explorer.</p>
+          <p className="empty-text">
+            No matching navigation pages. Press Enter to query ONX Chain Explorer.
+          </p>
         ) : (
           filtered.map((item, idx) => {
             const isSelected = idx === activeIndex

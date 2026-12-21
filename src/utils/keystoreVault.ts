@@ -26,6 +26,8 @@ const FORBIDDEN_SECRET_KEYS = [
 ]
 
 function sanitizeLabel(raw: string | undefined, address: string): string {
+  // Strip ASCII control characters from user-supplied wallet labels before display/export.
+  // eslint-disable-next-line no-control-regex
   const cleaned = (raw ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 48)
   if (cleaned) return cleaned
   return `ONXC Wallet ${address.slice(0, 8)}...${address.slice(-4)}`

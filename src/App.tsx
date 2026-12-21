@@ -1,4 +1,6 @@
-import React, { Suspense, useState, useEffect, useCallback, useMemo } from 'react'
+import React, { Suspense, useEffect, useCallback, useMemo, useState } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { MotionConfig, motion } from 'motion/react'
 import {
   BrowserRouter,
   Navigate,
@@ -14,6 +16,10 @@ import { Footer } from './components/ui/Footer'
 import { Breadcrumbs } from './components/ui/Breadcrumbs'
 import { SkeletonCard } from './components/ui/Skeleton'
 import { NotFoundView } from './components/ui/NotFoundView'
+import { explorerQueryClient } from './lib/queryClient'
+import { resolveInitialRpcEndpoint, useExplorerStore } from './store/explorerStore'
+
+export { resolveInitialRpcEndpoint }
 
 import { DashboardTab } from './components/DashboardTab'
 const ExplorerTab = React.lazy(() =>
@@ -47,16 +53,13 @@ const SecurityTab = React.lazy(() =>
   import('./components/SecurityTab').then((m) => ({ default: m.SecurityTab })),
 )
 import { ONXCClient } from './services/rpcClient'
-import { ONXBlockStream, type StreamTransport } from './services/blockStream'
-import type { BlockInfo, ChainInfo } from './types/rpc'
-import { sanitizeRpcEndpoint } from './utils/format'
+import { ONXBlockStream } from './services/blockStream'
 import {
   buildAppUrl,
   detectBasePrefix,
   parseAppRoute,
   type ExplorerQueryKind,
 } from './utils/navigation'
-import { readStorage, removeStorage, writeStorage } from './utils/storage'
 import './App.css'
 
 const rpcEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {}
@@ -77,16 +80,25 @@ const TAB_TITLES: Record<TabKey, string> = {
 }
 
 const TAB_DESCRIPTIONS: Record<TabKey, string> = {
-  dashboard: 'Live ONX Chain dashboard, block cadence, BFT validators, and post-quantum security telemetry.',
-  explorer: 'Inspect ONX Chain blocks, ML-DSA-65 transactions, execution receipts, and account state.',
-  validators: 'Monitor BFT consensus validators, staking rewards, unbonding parameters, and delegation totals.',
-  wallet: 'Self-custodial client-side ML-DSA-65 Go WebAssembly keystore vault and transaction signer for ONXC.',
+  dashboard:
+    'Live ONX Chain dashboard, block cadence, BFT validators, and post-quantum security telemetry.',
+  explorer:
+    'Inspect ONX Chain blocks, ML-DSA-65 transactions, execution receipts, and account state.',
+  validators:
+    'Monitor BFT consensus validators, staking rewards, unbonding parameters, and delegation totals.',
+  wallet:
+    'Self-custodial client-side ML-DSA-65 Go WebAssembly keystore vault and transaction signer for ONXC.',
   buy: 'Buy ONXC and test tri-rail Card, SEPA Instant, and ONXC Native payment validation via oenexa-pay.',
-  shielded: 'Inspect shielded Turnstile reserve invariants and pre-mainnet Groth16 circuit activation status.',
-  'rpc-console': 'Execute interactive JSON-RPC 2.0 calls directly against the connected oenexa-node endpoint.',
-  reserves: 'Verify live on-chain ONXC transparent, shielded, burned, and Turnstile solvency reserves.',
-  developers: 'Live ONX Chain developer hub, dynamic fee telemetry, WASM contracts, and verified endpoints.',
-  network: 'Real-time ONX Network health, active peers, protocol parameters, and node version status.',
+  shielded:
+    'Inspect shielded Turnstile reserve invariants and pre-mainnet Groth16 circuit activation status.',
+  'rpc-console':
+    'Execute interactive JSON-RPC 2.0 calls directly against the connected oenexa-node endpoint.',
+  reserves:
+    'Verify live on-chain ONXC transparent, shielded, burned, and Turnstile solvency reserves.',
+  developers:
+    'Live ONX Chain developer hub, dynamic fee telemetry, WASM contracts, and verified endpoints.',
+  network:
+    'Real-time ONX Network health, active peers, protocol parameters, and node version status.',
   security: 'Post-quantum cryptography primitives, Turnstile enforcement, and security posture.',
   'not-found': 'Requested route was not found on the OENEXA ONX Chain portal.',
 }
@@ -96,7 +108,10 @@ interface ErrorBoundaryState {
   message: string
 }
 
-class ExplorerErrorBoundary extends React.Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+class ExplorerErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
   state: ErrorBoundaryState = { hasError: false, message: '' }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
@@ -120,44 +135,6 @@ class ExplorerErrorBoundary extends React.Component<{ children: React.ReactNode 
     }
     return this.props.children
   }
-}
-
-export function resolveInitialRpcEndpoint(): string {
-  if (typeof window !== 'undefined') {
-    const saved = readStorage('onxc_rpc_endpoint')
-    if (saved) {
-      const s = saved.trim().toLowerCase()
-      const host = (window.location.hostname || '').toLowerCase()
-      const port = window.location.port || ''
-      const isRemoteHost = host !== '' && host !== 'localhost' && host !== '127.0.0.1'
-      const isProxiedPort = port !== '8545'
-      const isStaticWeb = (s.includes(':8080') || s.includes(':5173') || s.includes(':3000')) && !s.includes('/rpc')
-      const isStaleLocalOnRemote = isRemoteHost && (s.includes('://localhost') || s.includes('://127.0.0.1'))
-      const isUnreachableDirectRpc = isRemoteHost && isProxiedPort && s.includes(':8545')
-      const isMixedContentOnHttps = window.location.protocol === 'https:' && s.startsWith('http://') && !s.includes('://localhost') && !s.includes('://127.0.0.1')
-      if (
-        !isStaticWeb &&
-        !isStaleLocalOnRemote &&
-        !isUnreachableDirectRpc &&
-        !isMixedContentOnHttps &&
-        (s.startsWith('http://') || s.startsWith('https://') || (s.startsWith('/') && !s.startsWith('//')))
-      ) {
-        return saved.trim()
-      }
-      removeStorage('onxc_rpc_endpoint')
-    }
-
-    if (rpcEnv.VITE_RPC_URL && rpcEnv.VITE_RPC_URL.trim() !== '') {
-      return rpcEnv.VITE_RPC_URL.trim()
-    }
-
-    if (window.location.port === '8545') {
-      return window.location.origin
-    }
-
-    return '/rpc'
-  }
-  return rpcEnv.VITE_RPC_URL?.trim() || 'http://localhost:8545'
 }
 
 const LegacyBlockRedirect: React.FC = () => {
@@ -203,19 +180,29 @@ export const AppShell: React.FC = () => {
     navigate('/blocks')
   }, [navigate])
 
-  const initialEndpoint = useMemo(() => resolveInitialRpcEndpoint(), [])
+  const endpoint = useExplorerStore((s) => s.endpoint)
+  const setEndpoint = useExplorerStore((s) => s.setEndpoint)
+  const connected = useExplorerStore((s) => s.connected)
+  const setConnected = useExplorerStore((s) => s.setConnected)
+  const height = useExplorerStore((s) => s.height)
+  const chainInfo = useExplorerStore((s) => s.chainInfo)
+  const streamTransport = useExplorerStore((s) => s.streamTransport)
+  const setStreamTransport = useExplorerStore((s) => s.setStreamTransport)
+  const streamPaused = useExplorerStore((s) => s.streamPaused)
+  const toggleStreamPaused = useExplorerStore((s) => s.toggleStreamPaused)
+  const streamBlocks = useExplorerStore((s) => s.streamBlocks)
+  const lastUpdateMs = useExplorerStore((s) => s.lastUpdateMs)
+  const applyPolledChainInfo = useExplorerStore((s) => s.applyPolledChainInfo)
+  const ingestStreamBlock = useExplorerStore((s) => s.ingestStreamBlock)
 
-  const [endpoint, setEndpoint] = useState<string>(initialEndpoint)
   const client = useMemo(() => new ONXCClient(endpoint), [endpoint])
 
-  const handleEndpointChange = (url: string) => {
-    const cleaned = sanitizeRpcEndpoint(url)
-    setEndpoint(cleaned)
-    setHeight(0)
-    setChainInfo(null)
-    setStreamBlocks([])
-    writeStorage('onxc_rpc_endpoint', cleaned)
-  }
+  const handleEndpointChange = useCallback(
+    (url: string) => {
+      setEndpoint(url)
+    },
+    [setEndpoint],
+  )
 
   const navigateToExplorer = useCallback(
     (query: string, kind?: ExplorerQueryKind) => {
@@ -226,13 +213,6 @@ export const AppShell: React.FC = () => {
     [location.pathname, location.search, navigate],
   )
 
-  const [connected, setConnected] = useState(false)
-  const [height, setHeight] = useState(0)
-  const [chainInfo, setChainInfo] = useState<ChainInfo | null>(null)
-  const [streamTransport, setStreamTransport] = useState<StreamTransport>('polling')
-  const [streamPaused, setStreamPaused] = useState(false)
-  const [streamBlocks, setStreamBlocks] = useState<BlockInfo[]>([])
-  const [lastUpdateMs, setLastUpdateMs] = useState<number>(() => Date.now())
   const [nowMs, setNowMs] = useState<number>(() => Date.now())
 
   useEffect(() => {
@@ -243,27 +223,11 @@ export const AppShell: React.FC = () => {
   const checkLiveness = useCallback(async () => {
     try {
       const info = await client.getChainInfo()
-      const polledHeight = info.height ?? 0
-      setChainInfo((prev) => {
-        if (prev && (prev.height ?? 0) > polledHeight) {
-          return {
-            ...info,
-            height: prev.height,
-            tipHash: prev.tipHash,
-            tip_hash: prev.tip_hash,
-            baseFee: prev.baseFee,
-            base_fee: prev.base_fee,
-          }
-        }
-        return info
-      })
-      setConnected(true)
-      setLastUpdateMs(Date.now())
-      setHeight((prev) => (prev > polledHeight ? prev : polledHeight))
+      applyPolledChainInfo(info)
     } catch {
       setConnected(false)
     }
-  }, [client])
+  }, [client, applyPolledChainInfo, setConnected])
 
   useEffect(() => {
     if (streamPaused) {
@@ -276,29 +240,15 @@ export const AppShell: React.FC = () => {
       {
         onTransportChange: (mode) => setStreamTransport(mode),
         onBlock: (blk) => {
-          const tipHeight = blk.height + 1
-          setConnected(true)
-          setLastUpdateMs(Date.now())
-          setHeight((prev) => Math.max(prev, tipHeight))
-          setChainInfo((prev) => ({
-            ...(prev ?? { height: tipHeight }),
-            height: Math.max(prev?.height ?? 0, tipHeight),
-            tipHash: blk.hash,
-            tip_hash: blk.hash,
-            baseFee: blk.base_fee ?? blk.baseFee ?? prev?.baseFee,
-            base_fee: blk.base_fee ?? blk.baseFee ?? prev?.base_fee,
-          }))
-          setStreamBlocks((prev) => {
-            const filtered = prev.filter((item) => item.height !== blk.height)
-            return [blk, ...filtered].slice(0, 12)
-          })
+          ingestStreamBlock(blk)
+          void explorerQueryClient.invalidateQueries({ queryKey: ['onx'] })
         },
       },
       rpcEnv.VITE_WS_URL,
     )
     stream.start()
     return () => stream.stop()
-  }, [endpoint, streamPaused])
+  }, [endpoint, streamPaused, setStreamTransport, ingestStreamBlock])
 
   useEffect(() => {
     void checkLiveness()
@@ -316,7 +266,7 @@ export const AppShell: React.FC = () => {
     const nextTitle =
       activeTab === 'explorer' && cleanQ
         ? `Inspect ${cleanQ} — OENEXA ONX Chain Explorer`
-        : TAB_TITLES[activeTab] ?? TAB_TITLES.dashboard
+        : (TAB_TITLES[activeTab] ?? TAB_TITLES.dashboard)
     document.title = nextTitle
 
     const metaDesc = document.querySelector('meta[name="description"]')
@@ -324,7 +274,7 @@ export const AppShell: React.FC = () => {
       const desc =
         activeTab === 'explorer' && cleanQ
           ? `Live ONX Chain inspection for ${explorerQueryKind ?? 'query'} ${cleanQ}.`
-          : TAB_DESCRIPTIONS[activeTab] ?? TAB_DESCRIPTIONS.dashboard
+          : (TAB_DESCRIPTIONS[activeTab] ?? TAB_DESCRIPTIONS.dashboard)
       metaDesc.setAttribute('content', desc)
     }
   }, [activeTab, explorerQuery, explorerQueryKind])
@@ -350,7 +300,7 @@ export const AppShell: React.FC = () => {
         activeTab={activeTab}
         stale={isStale}
         streamTransport={streamTransport}
-        onToggleStream={() => setStreamPaused((prev) => !prev)}
+        onToggleStream={toggleStreamPaused}
         onEndpointChange={handleEndpointChange}
         onQuickSearch={navigateToExplorer}
         onSelectTab={handleSelectTab}
@@ -365,7 +315,13 @@ export const AppShell: React.FC = () => {
             onSelectTab={handleSelectTab}
             onResetExplorer={handleResetExplorer}
           />
-          <div id={activeTab !== 'not-found' ? `tabpanel-${activeTab}` : undefined}>
+          <motion.div
+            key={activeTab}
+            id={activeTab !== 'not-found' ? `tabpanel-${activeTab}` : undefined}
+            initial={{ opacity: 0.92, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+          >
             <ExplorerErrorBoundary>
               <Suspense fallback={<SkeletonCard title="Loading module..." />}>
                 <Routes>
@@ -383,7 +339,7 @@ export const AppShell: React.FC = () => {
                           liveInfo={chainInfo}
                           streamBlocks={streamBlocks}
                           streamTransport={streamTransport}
-                          onToggleStream={() => setStreamPaused((prev) => !prev)}
+                          onToggleStream={toggleStreamPaused}
                           onInspectQuery={navigateToExplorer}
                           onSelectTab={handleSelectTab}
                         />
@@ -478,7 +434,7 @@ export const AppShell: React.FC = () => {
                 </Routes>
               </Suspense>
             </ExplorerErrorBoundary>
-          </div>
+          </motion.div>
         </main>
       </div>
 
@@ -491,9 +447,13 @@ export const App: React.FC = () => {
   const basename =
     typeof window !== 'undefined' ? detectBasePrefix(window.location.pathname) || '/' : '/'
   return (
-    <BrowserRouter basename={basename}>
-      <AppShell />
-    </BrowserRouter>
+    <QueryClientProvider client={explorerQueryClient}>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter basename={basename}>
+          <AppShell />
+        </BrowserRouter>
+      </MotionConfig>
+    </QueryClientProvider>
   )
 }
 

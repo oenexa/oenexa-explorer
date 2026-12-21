@@ -86,9 +86,9 @@ async function requestPayJson<T>(url: string, init?: RequestInit): Promise<T> {
     },
   })
 
-  let json: any = null
+  let json: Record<string, any>
   try {
-    json = await res.json()
+    json = (await res.json()) as Record<string, any>
   } catch {
     throw new PayApiError(`Unexpected non-JSON response (HTTP ${res.status})`, res.status)
   }

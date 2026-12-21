@@ -1,4 +1,6 @@
 import React, { useRef } from 'react'
+import * as RadixTabs from '@radix-ui/react-tabs'
+import { cn } from '../../lib/utils'
 
 export interface TabPrimitiveItem<T extends string = string> {
   id: T
@@ -6,6 +8,8 @@ export interface TabPrimitiveItem<T extends string = string> {
   icon?: React.ReactNode
   badge?: string | number
   disabled?: boolean
+  /** Optional ID of the controlled tabpanel element when an external panel ID exists in DOM. */
+  controlsId?: string
 }
 
 export interface TabsPrimitiveProps<T extends string = string> {
@@ -17,6 +21,7 @@ export interface TabsPrimitiveProps<T extends string = string> {
   className?: string
 }
 
+/** Accessible tab strip built on `@radix-ui/react-tabs` with full keyboard roving focus. */
 export function TabsPrimitive<T extends string = string>({
   items,
   value,
@@ -28,9 +33,7 @@ export function TabsPrimitive<T extends string = string>({
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const handleKeyDown = (ev: React.KeyboardEvent, idx: number) => {
-    const enabledIndices = items
-      .map((item, i) => (item.disabled ? -1 : i))
-      .filter((i) => i >= 0)
+    const enabledIndices = items.map((item, i) => (item.disabled ? -1 : i)).filter((i) => i >= 0)
     if (enabledIndices.length === 0) return
 
     const pos = enabledIndices.indexOf(idx)
@@ -54,40 +57,39 @@ export function TabsPrimitive<T extends string = string>({
   }
 
   return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className={`ui-tabs ui-tabs-${variant} ${className}`.trim()}
-    >
-      {items.map((item, idx) => {
-        const selected = item.id === value
-        return (
-          <button
-            key={item.id}
-            ref={(el) => {
-              tabRefs.current[idx] = el
-            }}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            tabIndex={selected ? 0 : -1}
-            disabled={item.disabled}
-            className={`ui-tab-btn${selected ? ' is-active' : ''}`}
-            onClick={() => onChange(item.id)}
-            onKeyDown={(ev) => handleKeyDown(ev, idx)}
-          >
-            {item.icon && (
-              <span className="ui-tab-icon" aria-hidden="true">
-                {item.icon}
-              </span>
-            )}
-            <span>{item.label}</span>
-            {item.badge !== undefined && (
-              <span className="ui-tab-badge">{item.badge}</span>
-            )}
-          </button>
-        )
-      })}
-    </div>
+    <RadixTabs.Root value={value} onValueChange={(next) => onChange(next as T)}>
+      <RadixTabs.List
+        aria-label={ariaLabel}
+        className={cn('ui-tabs', `ui-tabs-${variant}`, className)}
+      >
+        {items.map((item, idx) => {
+          const selected = item.id === value
+          return (
+            <RadixTabs.Trigger
+              key={item.id}
+              ref={(el) => {
+                tabRefs.current[idx] = el
+              }}
+              value={item.id}
+              aria-controls={item.controlsId}
+              disabled={item.disabled}
+              className={cn('ui-tab-btn', selected && 'is-active')}
+              onClick={() => {
+                if (!item.disabled && item.id !== value) onChange(item.id)
+              }}
+              onKeyDown={(ev) => handleKeyDown(ev, idx)}
+            >
+              {item.icon && (
+                <span className="ui-tab-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+              )}
+              <span>{item.label}</span>
+              {item.badge !== undefined && <span className="ui-tab-badge">{item.badge}</span>}
+            </RadixTabs.Trigger>
+          )
+        })}
+      </RadixTabs.List>
+    </RadixTabs.Root>
   )
 }

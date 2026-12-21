@@ -11,3 +11,11 @@ if (typeof HTMLCanvasElement !== 'undefined') {
     value: vi.fn(() => null),
   })
 }
+
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}

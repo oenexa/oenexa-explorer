@@ -1932,6 +1932,8 @@ select.form-input option {
 
 .interval-chart-wrap {
   width: 100%;
+  max-width: 100%;
+  overflow: hidden;
   padding-top: var(--space-2);
 }
 
@@ -2544,10 +2546,7 @@ select.form-input option {
 }
 
 .ui-tooltip-bubble {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 40;
+  z-index: 120;
   width: max-content;
   max-width: 240px;
   padding: 0.45rem 0.65rem;
@@ -2564,14 +2563,6 @@ select.form-input option {
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--motion-fast) var(--motion-ease);
-}
-
-.ui-tooltip-top {
-  bottom: calc(100% + 8px);
-}
-
-.ui-tooltip-bottom {
-  top: calc(100% + 8px);
 }
 
 .ui-tooltip-bubble.is-visible {
