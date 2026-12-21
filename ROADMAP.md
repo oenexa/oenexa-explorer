@@ -52,5 +52,15 @@
 - [x] Decomposed `WalletTab` into focused components + `useEncryptedVault` hook, added sortable/paginated recent blocks table (`RecentBlocksCard`), route-level `React.lazy` code splitting, honest offline fallbacks, and dynamic consensus unbonding interval display.
 - [x] Synchronized `api/v1/openapi.json` (`39` RPC methods + `/wasm/*` + probe routes) with `oenexa-node` via Vitest contract parity tests, aligned unified `v3.1.0` metadata, and documented ADRs (`docs/adr/`).
 
+## Phase 13: Attractive Redesign, Declarative Router & Enterprise UI Kit (v3.1.0 — Completed)
+- [x] Migrated routing to `react-router-dom@7.18.8` with canonical path routes, `/explorer/` basename, and legacy `?tab=&q=` redirects.
+- [x] Implemented atmospheric violet/mint glass design system, Hero with live count-up, `LiveChainStrip`, SVG Area Block-Interval chart, Validator Voting Power donut, Supply Cap bar, and metric sparklines (Lighthouse Desktop `100/100/100/100`, Mobile `99/100/100/100`).
+- [x] Built reusable enterprise UI primitives (`Dialog`, `DataTable`, `TabsPrimitive`, `Tooltip`, `Badge`) with `lucide-react` icons and upgraded keyboard Command Palette (`Ctrl/Cmd+K`).
+- [x] Added automatic OS Light/Dark theme (`prefers-color-scheme` + header toggle) with WCAG 2.2 AA `0` serious/critical violations in both modes, and removed redundant `LiveTerminal`.
+
+## Phase 14: Buy ONXC Tri-Rail On-Ramp & Admin Fee Operations UI (v3.1.0 — Completed)
+- [x] Added `/buy` 3-workspace console (`Buy ONXC`, `Gateway Validator`, `Admin Fee & SEPA Ops`) backed by `oenexa-pay` PostgreSQL double-entry accounting.
+- [x] Integrated live ultra-low SEPA Instant fee schedule (`0.15%`), EPC069-12 SEPA QR payload copy, 1-click occasion presets, fail-closed `X-Admin-Token` manual fee overrides, audit log `DataTable`, and manual SEPA settlement UI.
+
 ## Future Backlog
 - [ ] Scheduled multi-browser visual regression diffs in CI against staging `oenexa-node` Docker Compose.
