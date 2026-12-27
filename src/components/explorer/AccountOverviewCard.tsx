@@ -1,5 +1,5 @@
 import React from 'react'
-import type { DelegationRecord } from '../../types/rpc'
+import type { AddressTxItem, DelegationRecord } from '../../types/rpc'
 import { formatHexOrByteArray, formatNanoOnxc } from '../../utils/format'
 import { CopyButton } from '../common/CopyButton'
 import { HashDisplay } from '../common/HashDisplay'
@@ -10,6 +10,9 @@ export interface AccountOverviewCardProps {
   rawNanoOnxc: string
   nonce: number
   delegations: DelegationRecord[]
+  transactions?: AddressTxItem[]
+  onInspectTransaction?: (hash: string) => void
+  onInspectBlock?: (height: number) => void
 }
 
 export const AccountOverviewCard: React.FC<AccountOverviewCardProps> = ({
@@ -18,12 +21,18 @@ export const AccountOverviewCard: React.FC<AccountOverviewCardProps> = ({
   rawNanoOnxc,
   nonce,
   delegations,
+  transactions = [],
+  onInspectTransaction,
+  onInspectBlock,
 }) => {
   return (
     <div className="card mt-4">
       <div className="card-header-flex">
         <h3 className="card-title">ONXC Account Overview</h3>
-        <span className="badge success">Confirmed Nonce: {nonce}</span>
+        <div className="btn-group">
+          <span className="badge success">BFT Finalized Balance</span>
+          <span className="badge secondary">Confirmed Nonce: {nonce}</span>
+        </div>
       </div>
 
       <div className="detail-table">
@@ -76,6 +85,67 @@ export const AccountOverviewCard: React.FC<AccountOverviewCardProps> = ({
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {transactions.length > 0 && (
+        <div className="mt-4">
+          <h4 className="card-title mb-2">Finalized Transaction History ({transactions.length})</h4>
+          <div className="table-responsive">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tx Hash</th>
+                  <th scope="col">Direction</th>
+                  <th scope="col">Amount (ONXC)</th>
+                  <th scope="col">Block</th>
+                  <th scope="col">Finality</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.map((tx) => (
+                  <tr key={tx.hash}>
+                    <td>
+                      {onInspectTransaction ? (
+                        <button
+                          type="button"
+                          className="link-code-btn text-cyan"
+                          onClick={() => onInspectTransaction(tx.hash)}
+                        >
+                          {tx.hash.slice(0, 14)}…{tx.hash.slice(-6)}
+                        </button>
+                      ) : (
+                        <code>{tx.hash}</code>
+                      )}
+                    </td>
+                    <td>
+                      <span className={`badge ${tx.direction === 'INBOUND' ? 'success' : 'secondary'}`}>
+                        {tx.direction}
+                      </span>
+                    </td>
+                    <td className="font-mono">{formatNanoOnxc(tx.amount_nano_onxc, 6)} ONXC</td>
+                    <td>
+                      {onInspectBlock ? (
+                        <button
+                          type="button"
+                          className="link-code-btn"
+                          onClick={() => onInspectBlock(tx.block_height)}
+                        >
+                          #{tx.block_height.toLocaleString('en-US')}
+                        </button>
+                      ) : (
+                        `#${tx.block_height}`
+                      )}
+                    </td>
+                    <td>
+                      <span className="badge success">
+                        {tx.status === '0x0' ? 'REVERTED' : `FINALIZED (${tx.confirmations} conf)`}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

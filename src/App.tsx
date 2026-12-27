@@ -13,7 +13,7 @@ import {
 import { Header } from './components/Header'
 import type { TabKey } from './components/Tabs'
 import { Footer } from './components/ui/Footer'
-import { Breadcrumbs } from './components/ui/Breadcrumbs'
+import { Breadcrumbs } from './components/ui'
 import { SkeletonCard } from './components/ui/Skeleton'
 import { NotFoundView } from './components/ui/NotFoundView'
 import { explorerQueryClient } from './lib/queryClient'

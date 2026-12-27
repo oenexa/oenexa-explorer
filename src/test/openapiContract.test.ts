@@ -24,6 +24,7 @@ const EXPECTED_RPC_METHODS = [
   'onxc_chainInfo',
   'onxc_feeEstimate',
   'onxc_gasPrice',
+  'onxc_getAddressTransactions',
   'onxc_getBalance',
   'onxc_getCirculatingSupply',
   'onxc_getConsensusStatus',
@@ -42,11 +43,13 @@ const EXPECTED_RPC_METHODS = [
   'onxc_getTurnstileStatus',
   'onxc_recentBlocks',
   'onxc_sendRawTransaction',
+  'onxc_verifyPayment',
+  'onxc_verifyWalletBindingSignature',
   'web3_clientVersion',
 ] as const
 
 describe('OpenAPI & Version Contract Parity', () => {
-  it('matches package.json version and exposes all 39 canonical JSON-RPC methods plus WASM & probe routes', () => {
+  it('matches package.json version and exposes all 42 canonical JSON-RPC methods plus WASM & probe routes', () => {
     expect(explorerOpenApi.info.version).toBe(pkgJson.version)
     expect(pkgJson.version).toBe('3.1.0')
 
