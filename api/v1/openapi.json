@@ -44,6 +44,7 @@
               "onxc_chainInfo",
               "onxc_feeEstimate",
               "onxc_gasPrice",
+              "onxc_getAddressTransactions",
               "onxc_getBalance",
               "onxc_getCirculatingSupply",
               "onxc_getConsensusStatus",
@@ -62,6 +63,8 @@
               "onxc_getTurnstileStatus",
               "onxc_recentBlocks",
               "onxc_sendRawTransaction",
+              "onxc_verifyPayment",
+              "onxc_verifyWalletBindingSignature",
               "web3_clientVersion"
             ]
           },

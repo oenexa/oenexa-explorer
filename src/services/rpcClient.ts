@@ -15,6 +15,7 @@ import type {
   StakingInfo,
   DelegationRecord,
   TotalDelegatedInfo,
+  AddressTxItem,
   CallTxParams,
   NodeRestStatus,
 } from '../types/rpc'
@@ -150,6 +151,9 @@ export class ONXCClient {
   async getBalanceDetail(address: string): Promise<BalanceDetail> {
     const res = await this.dispatch<any>('onxc_getBalance', [address])
     if (typeof res === 'object' && res !== null) {
+      if (typeof res.balance_nano_str === 'string' && res.balance_nano_str !== '') {
+        return { rawNanoOnxc: res.balance_nano_str, isExactNanoOnxc: true }
+      }
       if (res.balance_nano_onxc !== undefined) {
         return { rawNanoOnxc: String(res.balance_nano_onxc), isExactNanoOnxc: true }
       }
@@ -252,6 +256,11 @@ export class ONXCClient {
 
   async getTransactionByHash(hash: string): Promise<TransactionInfo | null> {
     return this.dispatch<TransactionInfo | null>('onxc_getTransactionByHash', [hash])
+  }
+
+  async getAddressTransactions(address: string, limit: number = 25): Promise<AddressTxItem[]> {
+    const res = await this.dispatch<AddressTxItem[] | null>('onxc_getAddressTransactions', [address, limit])
+    return Array.isArray(res) ? res : []
   }
 
   async callContract(params: CallTxParams, blockTag: string = 'latest'): Promise<string> {

@@ -122,10 +122,31 @@ export interface ShieldedBalanceInfo {
   tree_root: string
 }
 
+export interface AddressTxItem {
+  hash: string
+  type: number
+  direction: 'INBOUND' | 'OUTBOUND' | 'SELF' | string
+  status: string
+  nonce: number
+  from: string
+  to: string
+  amount_nano_onxc: string
+  amount_onxc: number
+  block_height: number
+  block_hash?: string
+  confirmations: number
+  timestamp: number
+  memo_hex?: string
+  memo_utf8?: string
+}
+
 export interface TurnstileStatus {
   transparent_supply_nano_onxc: number
+  transparent_supply_nano_str?: string
   shielded_supply_nano_onxc: number
+  shielded_supply_nano_str?: string
   total_supply_nano_onxc: number
+  total_supply_nano_str?: string
   invariant_preserved: boolean
   status: string
 }

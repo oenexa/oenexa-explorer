@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import type { ONXCClient } from '../services/rpcClient'
-import type { BlockInfo, DelegationRecord, TransactionInfo, TxReceipt } from '../types/rpc'
+import type { AddressTxItem, BlockInfo, DelegationRecord, TransactionInfo, TxReceipt } from '../types/rpc'
 import { formatNanoOnxc, isHexAddress, isHexHash64 } from '../utils/format'
 import { BlockDetailCard } from './explorer/BlockDetailCard'
 import { TxReceiptCard } from './explorer/TxReceiptCard'
@@ -23,6 +23,7 @@ interface AccountInspection {
   rawNanoOnxc: string
   nonce: number
   delegations: DelegationRecord[]
+  transactions: AddressTxItem[]
 }
 
 interface TxInspection {
@@ -103,11 +104,14 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
       resetResults()
 
       try {
-        const [balRes, nonceRes, delRes] = await Promise.allSettled([
+        const [balRes, nonceRes, delRes, txRes] = await Promise.allSettled([
           client.getBalanceDetail(clean),
           client.getTransactionCount(clean),
           typeof client.getDelegations === 'function'
             ? client.getDelegations(clean)
+            : Promise.resolve([]),
+          typeof client.getAddressTransactions === 'function'
+            ? client.getAddressTransactions(clean, 25)
             : Promise.resolve([]),
         ])
 
@@ -119,6 +123,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
           balanceOnxc: formatNanoOnxc(bal.rawNanoOnxc, 4, !bal.isExactNanoOnxc),
           nonce: nonceRes.status === 'fulfilled' ? nonceRes.value : 0,
           delegations: delRes.status === 'fulfilled' ? delRes.value : [],
+          transactions: txRes.status === 'fulfilled' ? txRes.value : [],
         })
       } catch (err: any) {
         setError(err?.message || 'Address lookup failed')
@@ -367,7 +372,13 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         />
       )}
 
-      {accountView && <AccountOverviewCard {...accountView} />}
+      {accountView && (
+        <AccountOverviewCard
+          {...accountView}
+          onInspectTransaction={(h) => void inspectTransaction(h)}
+          onInspectBlock={(h) => void handleSearch(undefined, String(h))}
+        />
+      )}
 
       <RecentBlocksCard
         blocks={displayedRecentBlocks}

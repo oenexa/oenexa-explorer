@@ -149,11 +149,13 @@ export const ProofOfReservesTab: React.FC<ProofOfReservesTabProps> = ({ client }
         <div className="metric-card">
           <span className="metric-label">Total Accounted ONXC</span>
           <span className="metric-value highlight">
-            {turnstile ? `${formatNanoOnxc(turnstile.total_supply_nano_onxc, 4)} ONXC` : 'N/A'}
+            {turnstile
+              ? `${formatNanoOnxc(turnstile.total_supply_nano_str ?? turnstile.total_supply_nano_onxc, 4)} ONXC`
+              : 'N/A'}
           </span>
           <span className="metric-foot">
             {turnstile
-              ? `Transparent: ${formatNanoOnxc(turnstile.transparent_supply_nano_onxc, 2)} ONXC`
+              ? `Transparent: ${formatNanoOnxc(turnstile.transparent_supply_nano_str ?? turnstile.transparent_supply_nano_onxc, 2)} ONXC`
               : 'Connect live node RPC'}
           </span>
         </div>
@@ -161,7 +163,9 @@ export const ProofOfReservesTab: React.FC<ProofOfReservesTabProps> = ({ client }
         <div className="metric-card">
           <span className="metric-label">Shielded Pool Reserve</span>
           <span className="metric-value">
-            {turnstile ? `${formatNanoOnxc(turnstile.shielded_supply_nano_onxc, 4)} ONXC` : 'N/A'}
+            {turnstile
+              ? `${formatNanoOnxc(turnstile.shielded_supply_nano_str ?? turnstile.shielded_supply_nano_onxc, 4)} ONXC`
+              : 'N/A'}
           </span>
           <span className="metric-foot">
             {shieldedInfo ? `${shieldedInfo.tree_leaf_count} commitment leaves` : 'Commitment accumulator'}
