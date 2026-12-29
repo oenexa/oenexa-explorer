@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom'
+import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
+
+// Give React.lazy route chunks sufficient budget under parallel Vitest / 2-vCPU CI load
+// without loosening any functional assertions.
+configure({ asyncUtilTimeout: 5000 })
 
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = vi.fn()
