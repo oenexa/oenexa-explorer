@@ -68,7 +68,7 @@ export function parseStreamBlockPayload(rawData: string): BlockInfo | null {
         ? parsed.block
         : parsed
 
-  if (candidate && typeof candidate === 'object' && typeof candidate.height === 'number') {
+  if (candidate && typeof candidate === 'object' && Number.isSafeInteger(candidate.height) && candidate.height >= 0) {
     return candidate as BlockInfo
   }
   return null

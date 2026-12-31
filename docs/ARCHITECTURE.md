@@ -25,3 +25,9 @@ flowchart LR
     Edge -->|"Static SPA / CSP"| Nginx["oenexa-explorer (Nginx Alpine)"]
     Nginx -->|"/rpc, /api/status, /livez, /readyz"| Node["oenexa-node (JSON-RPC 2.0 :8545)"]
 ```
+
+## Block stream integrity
+
+Follow src/services/blockStream.ts from transport selection to parseStreamBlockPayload. A native head carries a zero-based numeric index. The parser drops negative, fractional or unsafe heights before notifying subscribers. A valid number alone does not verify a block. Compare the chain and block hash with the trusted node after reconnecting.
+
+Run npm test and npm run build on Node 26. If the test environment lacks localStorage, set NODE_OPTIONS=--no-experimental-webstorage for that test process so the DOM environment supplies storage. Check src/test/blockStream.test.ts for malformed and valid frames. Watch for stale views or reconnect loops when producers change formats. Roll back by reverting the parser and tests together, then replay a known frame against staging.
