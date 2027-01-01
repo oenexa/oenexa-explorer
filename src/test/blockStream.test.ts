@@ -128,3 +128,12 @@ describe('ONXBlockStream WebSocket & SSE client', () => {
     stream.stop()
   })
 })
+
+it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])('Given height %s, When parsing a head, Then discard it', height => {
+  // Given
+  const payload = JSON.stringify({ type: 'newHead', block: { height } })
+  // When
+  const block = parseStreamBlockPayload(payload)
+  // Then
+  expect(block).toBeNull()
+})
