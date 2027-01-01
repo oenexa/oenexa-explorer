@@ -55,6 +55,28 @@ test.describe('WCAG 2.2 AA Accessibility & Multi-Viewport Verification', () => {
     }
   })
 
+  test('button contrast colors change atomically on dark and light themes', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const root = page.locator('html')
+    const primary = page.locator('.btn.primary').filter({ hasText: /Explore ONX Chain/i })
+    await expect(primary).toBeVisible()
+
+    for (const scheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(root).toHaveAttribute('data-theme', scheme)
+      const transitions = await primary.evaluate((button) =>
+        getComputedStyle(button).transitionProperty.split(',').map((property) => property.trim()),
+      )
+      expect(transitions).toEqual(['transform', 'box-shadow', 'border-color'])
+    }
+
+    await page.goto('/block/105', { waitUntil: 'networkidle' })
+    const refresh = page.locator('.btn-sm.secondary').filter({ hasText: /Refresh Feed/i })
+    await expect(refresh).toBeVisible()
+    await expect(refresh).toHaveCSS('transition-property', 'transform, box-shadow, border-color')
+  })
+
   test('renders cleanly without horizontal overflow across 390, 768, 1280, 1440, and 1920px viewports', async ({
     page,
   }, testInfo) => {
